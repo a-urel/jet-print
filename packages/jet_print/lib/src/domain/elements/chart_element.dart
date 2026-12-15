@@ -26,6 +26,28 @@ enum ChartType {
   pie,
 }
 
+/// How a [ChartElement] is laid out. Saved per chart, by [name], and only when
+/// it is not [classic].
+enum ChartLook {
+  /// The layout every chart had before this choice existed, and the default.
+  ///
+  /// It does not change within a major version: a saved classic chart keeps
+  /// printing as it does today.
+  classic,
+
+  /// The newer layout, used only where a report's author chooses it.
+  ///
+  /// Unlike [classic], this layout may improve within a major version: a minor
+  /// release may change how a saved modern chart prints, with an entry in the
+  /// CHANGELOG, and a patch release never does. Keep [classic] where a page
+  /// must stay fixed.
+  ///
+  /// A report with a modern chart is written at report schema version 4, which
+  /// a build older than this choice refuses rather than opening the report and
+  /// dropping the look when it saves.
+  modern,
+}
+
 /// One resolved series point: a [label] (category) and its numeric [value].
 /// Produced at fill time from a [ChartElement]'s category/value expressions;
 /// never serialized (a fill-time artifact, like a [TextElement]'s resolved text).
@@ -72,6 +94,7 @@ class ChartElement extends ReportElement with ValueEquality {
     this.showValueLabels = false,
     this.showLegend = false,
     this.seriesColor = kDefaultChartColor,
+    this.look = ChartLook.classic,
     this.points = const <ChartPoint>[],
     this.unknownChartType,
     super.name,
@@ -110,6 +133,9 @@ class ChartElement extends ReportElement with ValueEquality {
   /// The bar/line series color (pie derives a per-slice palette).
   final JetColor seriesColor;
 
+  /// How the chart is laid out; [ChartLook.classic] unless chosen.
+  final ChartLook look;
+
   /// The resolved series. Empty until the fill phase fills it; never serialized.
   final List<ChartPoint> points;
 
@@ -133,6 +159,7 @@ class ChartElement extends ReportElement with ValueEquality {
     bool? showValueLabels,
     bool? showLegend,
     JetColor? seriesColor,
+    ChartLook? look,
     List<ChartPoint>? points,
     String? Function()? unknownChartType,
     String? Function()? name,
@@ -150,6 +177,7 @@ class ChartElement extends ReportElement with ValueEquality {
         showValueLabels: showValueLabels ?? this.showValueLabels,
         showLegend: showLegend ?? this.showLegend,
         seriesColor: seriesColor ?? this.seriesColor,
+        look: look ?? this.look,
         points: points ?? this.points,
         unknownChartType: pick(
             unknownChartType, chartType == null ? this.unknownChartType : null),
@@ -181,6 +209,7 @@ class ChartElement extends ReportElement with ValueEquality {
         showValueLabels,
         showLegend,
         seriesColor,
+        look,
         points,
         unknownChartType,
       ];

@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import '../elements/chart_element.dart' show ChartLook;
 import '../report_definition.dart';
 import 'built_in_element_codecs.dart';
 import 'element_codec.dart';
@@ -34,11 +35,12 @@ abstract final class JetReportFormat {
   /// older one forward, and rejects a newer one.
   ///
   /// [encodeDefinition] stamps each document with the lowest version that
-  /// holds it, as the first key, `schemaVersion`: `3` for a report on roll
-  /// paper (`PageFormat.continuous`), and `2` for every other report, exactly
-  /// as builds before roll paper wrote it. So a report a `1.0` build could
-  /// open, it still can, and a roll report it could not represent is refused
-  /// there rather than opened as a sheet and flattened on save.
+  /// holds it, as the first key, `schemaVersion`: `4` for a report with a
+  /// modern chart ([ChartLook.modern]), else `3` for one on roll paper
+  /// (`PageFormat.continuous`), and `2` for every other report, exactly as
+  /// builds before roll paper wrote it. So a report an older build could open,
+  /// it still can, and one it could not represent is refused there rather than
+  /// opened without its roll or its chart's look and saved that way.
   ///
   /// A host that stores reports can keep the stamped version beside each one
   /// — a `schema_version` column, say — and compare it with this constant to
@@ -62,7 +64,7 @@ abstract final class JetReportFormat {
     return registry;
   }
 
-  // --- Reified model (schema v2, v3 for roll paper) ------------
+  // --- Reified model (schema v2, v3 for roll paper, v4 for a modern chart) ---
   // The same pre-wired element registry serves both formats. A v1 document
   // (schemaVersion 1) is walked forward by the 1→2 migration into a
   // [ReportDefinition]; a v2 document decodes the section tree directly.

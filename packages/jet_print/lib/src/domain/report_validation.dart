@@ -16,6 +16,7 @@ import '../expression/aggregate/aggregate_functions.dart';
 import '../expression/expression.dart';
 import '../expression/expression_exception.dart';
 import 'band.dart';
+import 'band_list.dart';
 import 'column_layout.dart';
 import 'crosstab/crosstab.dart';
 import 'crosstab/crosstab_group.dart';
@@ -598,46 +599,6 @@ Set<String> _recordFieldRefs(ReportElement el, {required bool aggregateSink}) {
   return const <String>{};
 }
 
-/// Every [Band] in [def], in document order (furniture, body once-bands, then
-/// the scope tree). Used to find stray `columnLayout`s.
-List<Band> _allBands(ReportDefinition def) {
-  final List<Band> bands = <Band>[];
-  void add(Band? b) {
-    if (b != null) bands.add(b);
-  }
-
-  add(def.furniture.pageHeader);
-  add(def.furniture.pageFooter);
-  add(def.furniture.columnHeader);
-  add(def.furniture.columnFooter);
-  add(def.furniture.background);
-  add(def.body.title);
-  add(def.body.summary);
-  add(def.body.noData);
-  void walk(DetailScope s) {
-    for (final GroupLevel g in s.groups) {
-      add(g.header);
-      add(g.footer);
-    }
-    add(s.footer);
-    for (final ScopeNode node in s.children) {
-      switch (node) {
-        case BandNode(band: final Band b):
-          add(b);
-        case NestedScope(scope: final DetailScope child):
-          walk(child);
-        case CrosstabNode():
-          break; // a crosstab owns no bands
-        case UnknownScopeNode():
-          break; // an unknown node's bands, if any, are opaque
-      }
-    }
-  }
-
-  walk(def.body.root);
-  return bands;
-}
-
 /// Validates the spec-034 label grid: the active band's geometry
 /// and a fallback warning for any `columnLayout` carried by a band that is not
 /// the active label band.
@@ -645,7 +606,7 @@ void _validateColumns(ReportDefinition def, List<Diagnostic> out) {
   final Band? active =
       def.soleDetailBand?.columnLayout != null ? def.soleDetailBand : null;
 
-  for (final Band b in _allBands(def)) {
+  for (final Band b in bandsOf(def)) {
     if (b.columnLayout != null && !identical(b, active)) {
       out.add(Diagnostic(
         DiagnosticSeverity.warning,

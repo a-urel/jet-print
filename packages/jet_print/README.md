@@ -221,9 +221,9 @@ void openReport(JetReportDesignerController controller, String json) =>
     controller.open(JetReportFormat.decodeDefinitionJson(json));
 ```
 
-Each document records the schema version that wrote it, and
-`JetReportFormat.schemaVersion` is the version this build writes. Older
-documents are migrated as they load; a newer one throws
+Each document records the lowest schema version that holds it, and
+`JetReportFormat.schemaVersion` is the newest one this build reads and writes.
+Older documents are migrated as they load; a newer one throws
 `ReportFormatException`.
 
 ## Bind your data
