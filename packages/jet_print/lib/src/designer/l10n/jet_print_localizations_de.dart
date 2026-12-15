@@ -949,6 +949,15 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get chartTypePie => 'Torte';
 
   @override
+  String get propertiesChartLook => 'Darstellung';
+
+  @override
+  String get chartLookClassic => 'Klassisch';
+
+  @override
+  String get chartLookModern => 'Modern';
+
+  @override
   String get propertiesChartCollection => 'Sammlung';
 
   @override

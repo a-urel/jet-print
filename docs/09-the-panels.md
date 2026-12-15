@@ -62,6 +62,11 @@ three ways to author a binding are one path. That `ValueDisplay` is `reverseComp
 canvas takes only `.text`, the panel reads `.editable` too and renders the input `readOnly` when it
 is false, so a binding outside the grammar cannot be typed over.
 
+Not every edit shows on the canvas. The chart inspector's *Look* row is a `ShadSelect<ChartLook>`
+that calls `setChartOptions(id, look: v)`, one undoable step like the rest, but the canvas draws a
+chart as a placeholder because a chart has no points before a report is filled. Both looks have the
+same placeholder there; only the preview and the exports show the difference.
+
 ## The panel dispatches on the selection
 
 `designer/layout/panels/properties_panel.dart` → `PropertiesPanel` is one `State` whose `build`

@@ -31,8 +31,9 @@ themselves.
 - **Expressions and totals.** `$F{field}`, `$P{parameter}` and
   `$V{PAGE_NUMBER}` references, functions, and `SUM`/`AVG`/`COUNT`/`MIN`/`MAX`
   per group or for the whole report, with ICU number and date formats.
-- **Elements.** Text, shapes, images, bar, line and pie charts, crosstab
-  (pivot) tables, watermarks, and 20+ barcode and QR symbologies.
+- **Elements.** Text, shapes, images, bar, line and pie charts in a classic or
+  a modern look, crosstab (pivot) tables, watermarks, and 20+ barcode and QR
+  symbologies.
 - **Data from anywhere.** In-memory rows, JSON, your own Dart objects, or a
   paged source.
 - **Real output.** PDFs with selectable text and embedded fonts, PNG pages, and

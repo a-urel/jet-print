@@ -24,6 +24,7 @@ import 'l10n/app_localizations.dart';
 import 'label_sample.dart';
 import 'ledger_sample.dart';
 import 'menu_sample.dart';
+import 'modern_sales_chart_sample.dart';
 import 'nested_list_sample.dart';
 import 'packing_slip_sample.dart';
 import 'payroll_sample.dart';
@@ -35,6 +36,7 @@ import 'rendered_kitchen_ticket_example.dart';
 import 'rendered_label_example.dart';
 import 'rendered_ledger_example.dart';
 import 'rendered_menu_example.dart';
+import 'rendered_modern_sales_chart_example.dart';
 import 'rendered_nested_list_example.dart';
 import 'rendered_packing_slip_example.dart';
 import 'rendered_payroll_example.dart';
@@ -304,6 +306,15 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
                 renderSalesChartDefinition(definition: d, fonts: widget.fonts)),
       ),
       (
+        value: 'grafik-modern',
+        icon: LucideIcons.chartColumn,
+        body: tab(
+            modernSalesChartDefinition(),
+            salesChartSchema,
+            (d) => renderModernSalesChartDefinition(
+                definition: d, fonts: widget.fonts)),
+      ),
+      (
         value: 'pivot',
         icon: LucideIcons.table,
         body: tab(pivotDefinition(), pivotSchema,
@@ -338,6 +349,7 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
       l10n.tabKitchenTicket,
       'Custom',
       'Sales Chart',
+      'Sales charts, modern look',
       'Sales Pivot',
       l10n.tabEmpty,
     ];

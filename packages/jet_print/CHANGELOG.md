@@ -4,6 +4,68 @@ All notable changes to the `jet_print` library are documented here. The format i
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+A second look for charts, chosen per chart. Every existing report prints and
+saves exactly as before: the new look is off unless an author picks it.
+
+### Added
+
+- **Charts have a *Modern* look.** Each bar, line or pie chart now has
+  `ChartElement.look`, either `ChartLook.classic`, the default, or
+  `ChartLook.modern`. Select a chart in the designer and pick *Look* under its
+  type (English, German and Turkish), or call
+  `setChartOptions(id, look: ChartLook.modern)`. A chart newly placed from the
+  toolbox is classic. The design canvas shows the same placeholder for both;
+  the preview shows the look that prints. A modern chart has a larger, centred
+  title, value labels centred over their bars, category names centred under the
+  bar or point, a marker on each point of a line, and a compact, centred
+  legend. It also differs from a classic one in what it prints:
+  - The value axis need not start at zero. When the values of a bar or line
+    chart lie close together it starts just below them, as in Excel: for 2100,
+    2200 and 2400 it starts at 1900, so the bars compare much more steeply
+    than the values do. Classic always starts at zero.
+  - A negative value in a bar or line chart is drawn below zero, where classic
+    draws it at zero. A pie counts a negative value by its size, where classic
+    leaves out the slice.
+  - Bar and line charts keep decimals, with the render locale's decimal
+    separator, so `1.25` prints as `1,25` under `Locale('tr')`; classic rounds
+    to a whole number. Very large numbers are shortened: `1234567890123`
+    prints as `1.23457E+12`, where classic prints every digit.
+  - Crowded category names are wrapped, turned, cut with `…` or thinned out
+    instead of printed over each other. This gives no warning.
+  - A title or value label that has no room is left out, and one legend entry
+    without room leaves out the whole legend. The render diagnostics then carry
+    one warning for that chart: `Chart: some texts did not fit and were left
+    out`.
+  - A chart too small for any plot, about 16 pt or less in width or height,
+    prints empty and without a warning; classic still draws something.
+  - Pie slices are separated by a thin white outline. On a coloured background
+    it shows as a white ring around the pie, and with very many slices the
+    middle of the pie turns white.
+
+### Compatibility
+
+- **A report with a modern chart is written at schema version 4; every other
+  report is written as before.** `1.1.0` refuses a version 4 report with a
+  `ReportFormatException`, rather than opening it and dropping the look when it
+  saves. `JetReportFormat.schemaVersion` is now `4`: the newest version this
+  build reads and writes, not one every document carries. Keep a chart classic
+  while some installations still run `1.1.0` or older.
+
+- **The modern look may improve within `1.x`.** A minor release may change how
+  a saved modern chart prints, with an entry here; a patch release never does.
+  Classic keeps the full promise of `1.0.0`: its output does not change before
+  `2.0`. Keep classic where a page must stay fixed.
+  [Decision 0007](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0007-charts-through-jet-charts-core.md)
+  records why.
+
+- **Two new dependencies, `jet_charts_core` and `jet_core`.** They lay out the
+  modern charts and are not part of the public API. An app that also takes
+  either of them from git must use the hosted version or a
+  `dependency_overrides` entry, because pub treats the two sources as different
+  packages.
+
 ## 1.1.0
 
 Roll paper for receipt and kitchen-ticket printers, the Turkish lira sign in

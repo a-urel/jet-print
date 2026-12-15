@@ -9,6 +9,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/jet_print.dart';
+import 'package:jet_print/src/rendering/engine/rendered_report.dart'
+    show frameOf;
+import 'package:jet_print/src/rendering/frame/primitive.dart'
+    show TextRunPrimitive;
+import 'package:jet_print/src/rendering/text/text_measurer.dart' show TextLine;
 import 'package:jet_print_playground/demo_nav_list.dart';
 import 'package:jet_print_playground/main.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -72,6 +77,8 @@ void main() {
         'Menu',
         'Kitchen ticket',
         'Custom',
+        'Sales Chart',
+        'Sales charts, modern look',
         'Sales Pivot',
       ]) {
         expect(navItem(label), findsOneWidget, reason: '"$label" nav entry');
@@ -118,6 +125,45 @@ void main() {
   );
 
   testWidgets(
+    'each sales demo opens its own report',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(1850, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const JetPrintPlaygroundApp());
+      await tester.pumpAndSettle();
+
+      // Labels and bodies are two lists zipped by index, so an entry added to
+      // one only would shift every demo after it.
+      for (final (String label, String report, String printed)
+          in const <(String, String, String)>[
+        ('Sales Chart', 'Sales Chart', 'Jan'),
+        ('Sales charts, modern look', 'Sales charts, modern look', 'Jan'),
+        ('Sales Pivot', 'Sales Pivot', 'Q1'),
+      ]) {
+        await tester.ensureVisible(navItem(label));
+        await tester.tap(navItem(label));
+        await tester.pumpAndSettle();
+        final JetReportDesigner designer =
+            tester.widget<JetReportDesigner>(find.byType(JetReportDesigner));
+        expect(designer.controller!.definition.name, report, reason: label);
+
+        // The preview must render this demo's rows, not a neighbour's.
+        final JetReportWorkspace workspace =
+            tester.widget<JetReportWorkspace>(find.byType(JetReportWorkspace));
+        final RenderedReport rendered =
+            await workspace.renderReport(designer.controller!.definition);
+        final List<String> texts = <String>[
+          for (final TextRunPrimitive run in frameOf(rendered.pageAt(0))
+              .primitives
+              .whereType<TextRunPrimitive>())
+            run.lines.map((TextLine l) => l.text).join(),
+        ];
+        expect(texts, contains(printed), reason: label);
+      }
+    },
+  );
+
+  testWidgets(
     'at phone width the hamburger drawer reaches every demo',
     (WidgetTester tester) async {
       // A phone-portrait surface (below the 600px shell breakpoint).
@@ -149,6 +195,8 @@ void main() {
         'Menu',
         'Kitchen ticket',
         'Custom',
+        'Sales Chart',
+        'Sales charts, modern look',
         'Sales Pivot',
         'Empty',
       ]) {

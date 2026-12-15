@@ -18,13 +18,16 @@ import 'chart_model_mapper.dart';
 /// The primitives of [el] with the modern look, placed at [bounds] in paint
 /// order and tagged with the element's id.
 ///
-/// Empty when [bounds] has no finite, positive area. [palette] colours the
+/// Empty when [bounds] has no finite, positive area, or is too small for core
+/// to place a plot; neither is reported. [palette] colours the
 /// slices of a pie. Numbers are written with the decimal separator of the
 /// current `Intl` locale, which the report engine sets around every page build.
 ///
-/// [onWarning] is told, in one message, how many of the title, the legend
-/// entries and the value labels had no room and are missing. Category and axis
-/// labels that were thinned out are expected and not reported.
+/// [onWarning] is called once when the title, a legend entry or a value label
+/// had no room and is missing. The message does not say how many, so a chart
+/// repeated over records that lose different numbers of texts still gives the
+/// report one warning. Category and axis labels that were thinned out are
+/// expected and not reported.
 List<FramePrimitive> modernChart(
   ChartElement el, {
   required JetRect bounds,
@@ -46,13 +49,8 @@ List<FramePrimitive> modernChart(
     locale: _formatLocale(),
   );
 
-  final int missing = layout.hidden
-      .where((core.ChartHiddenLabel label) => _mustShow(label.id))
-      .length;
-  if (missing > 0) {
-    onWarning?.call(missing == 1
-        ? 'Chart: 1 text did not fit and was left out'
-        : 'Chart: $missing texts did not fit and were left out');
+  if (layout.hidden.any((core.ChartHiddenLabel l) => _mustShow(l.id))) {
+    onWarning?.call('Chart: some texts did not fit and were left out');
   }
 
   return convertChartPrimitives(

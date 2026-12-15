@@ -326,9 +326,34 @@ void main() {
       expect(warning.severity, DiagnosticSeverity.warning);
       expect(warning.elementId, 'c');
       expect(
-          warning.message,
-          matches(RegExp(r'^Chart: (1 text did not fit and was|'
-              r'\d+ texts did not fit and were) left out$')));
+          warning.message, 'Chart: some texts did not fit and were left out');
+    });
+
+    test('records that lose different numbers of texts share one warning', () {
+      List<String> drawn(List<(String, double)> rows) {
+        final List<String> warnings = <String>[];
+        _draw(
+            _chart(
+                title: 'A title far too long for a chart of this size',
+                labels: true,
+                points: <ChartPoint>[
+                  for (final (String label, double value) in rows)
+                    ChartPoint(label, value),
+                ]),
+            bounds: const JetRect(x: 0, y: 0, width: 80, height: 40),
+            onWarning: warnings.add);
+        return warnings;
+      }
+
+      // One text is missing here and several there; the words are the same, so
+      // the report keeps a single warning for the element.
+      expect(drawn(const <(String, double)>[('a', 10)]),
+          <String>['Chart: some texts did not fit and were left out']);
+      expect(
+          drawn(<(String, double)>[
+            for (int i = 0; i < 12; i++) ('c$i', 1000.0 + i),
+          ]),
+          <String>['Chart: some texts did not fit and were left out']);
     });
 
     test('thinned category labels alone are not reported', () {

@@ -70,4 +70,18 @@ void main() {
     expect(els[1], isA<ChartElement>());
     c.dispose();
   });
+
+  test('a duplicated and a pasted chart keep their look', () {
+    final JetReportDesignerController c = _open()
+      ..setChartOptions('chart1', look: ChartLook.modern)
+      ..select('chart1')
+      ..duplicate()
+      ..select('chart1')
+      ..copy()
+      ..paste();
+
+    expect(_els(c).cast<ChartElement>().map((ChartElement e) => e.look),
+        <ChartLook>[ChartLook.modern, ChartLook.modern, ChartLook.modern]);
+    c.dispose();
+  });
 }

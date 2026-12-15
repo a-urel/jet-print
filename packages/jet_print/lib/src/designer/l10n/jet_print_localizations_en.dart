@@ -946,6 +946,15 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
   String get chartTypePie => 'Pie';
 
   @override
+  String get propertiesChartLook => 'Look';
+
+  @override
+  String get chartLookClassic => 'Classic';
+
+  @override
+  String get chartLookModern => 'Modern';
+
+  @override
   String get propertiesChartCollection => 'Collection';
 
   @override

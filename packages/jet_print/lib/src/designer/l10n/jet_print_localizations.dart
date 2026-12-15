@@ -1901,6 +1901,24 @@ abstract class JetPrintLocalizations {
   /// **'Pie'**
   String get chartTypePie;
 
+  /// Chart properties: how the chart is laid out, classic or modern.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get propertiesChartLook;
+
+  /// Chart look option: the original chart layout, the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get chartLookClassic;
+
+  /// Chart look option: the newer chart layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern'**
+  String get chartLookModern;
+
   /// Chart properties: the collection field the chart iterates to build its series.
   ///
   /// In en, this message translates to:
