@@ -137,6 +137,11 @@ matrix `os:` and the update job's `runs-on:`), expect the leg to go red on the
 dense-text goldens, and regenerate them through the CI job in
 `docs/recipes/update-goldens.md`.
 
+**Two goldens are provisional.** `modern_chart_preview_light.png` and
+`modern_chart_page1_2x.png` were generated on macOS 27, because the CI job could
+not run at the time. Regenerate both through the `update goldens (macos)` job
+before they reach `main`, look at them, and delete this paragraph.
+
 **And a pin fails only if the comparator throws a `TestFailure`.**
 `matchesGoldenFile` compares inside `TestWidgetsFlutterBinding.runAsync`, which
 turns any other exception into a reported `FlutterError` and completes with

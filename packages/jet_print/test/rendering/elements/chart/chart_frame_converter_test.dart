@@ -30,7 +30,8 @@ void main() {
   const JetRect bounds = JetRect(x: 40, y: 100, width: 300, height: 180);
 
   List<FramePrimitive> convert(List<core.ChartPrimitive> primitives) =>
-      convertChartPrimitives(primitives, bounds: bounds, measurer: measurer);
+      convertChartPrimitives(primitives,
+          bounds: bounds, measurer: ChartEngineMeasurer(measurer));
 
   List<FramePrimitive> laidOut(core.ChartKind kind, {String? elementId}) =>
       convertChartPrimitives(
@@ -48,7 +49,7 @@ void main() {
             )
             .primitives,
         bounds: bounds,
-        measurer: measurer,
+        measurer: ChartEngineMeasurer(measurer),
         elementId: elementId,
       );
 

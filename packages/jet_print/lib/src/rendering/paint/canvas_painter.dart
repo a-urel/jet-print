@@ -334,6 +334,8 @@ class CanvasPainter implements ReportPainter {
           ui.Paint()
             ..color = ui.Color(stroke.argb)
             ..strokeWidth = p.strokeWidth
+            ..strokeJoin =
+                p.roundJoin ? ui.StrokeJoin.round : ui.StrokeJoin.miter
             ..style = ui.PaintingStyle.stroke);
     }
   }

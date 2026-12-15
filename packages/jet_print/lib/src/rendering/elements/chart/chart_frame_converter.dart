@@ -1,8 +1,9 @@
 /// Converts a jet_charts_core layout into frame primitives, so the canvas,
 /// preview, PNG and PDF keep drawing one recorded picture.
 ///
-/// Nothing calls it yet: `ChartElementRenderer` still lays every chart out with
-/// `chart_geometry.dart` (`docs/decisions/0007`).
+/// Only charts with the modern look come through here (`modern_chart.dart`);
+/// classic ones are still laid out with `chart_geometry.dart`
+/// (`docs/decisions/0007`).
 library;
 
 import 'dart:math' as math;
@@ -18,15 +19,25 @@ import '../../text/text_measurer.dart';
 
 /// Adapts the engine's [TextMeasurer] to jet_charts_core's, so a chart is laid
 /// out with the very font bytes the PDF embeds.
+///
+/// Remembers every text it has laid out: core asks for the same label several
+/// times while it looks for a layout that fits, and the converter needs its
+/// lines once more. Create one per chart.
 class ChartEngineMeasurer implements core.TextMeasurer {
   /// Creates the adapter over [_measurer].
-  const ChartEngineMeasurer(this._measurer);
+  ChartEngineMeasurer(this._measurer);
 
   final TextMeasurer _measurer;
+  final Map<(String, core.ChartTextStyle), MeasuredText> _done =
+      <(String, core.ChartTextStyle), MeasuredText>{};
+
+  /// The lines of [text] in [style], as the engine lays them out.
+  MeasuredText lines(String text, core.ChartTextStyle style) =>
+      _done[(text, style)] ??= _measurer.measure(text, _jetStyle(style));
 
   @override
   core.ChartSize measure(String text, core.ChartTextStyle style) {
-    final MeasuredText m = _measurer.measure(text, _jetStyle(style));
+    final MeasuredText m = lines(text, style);
     return core.ChartSize(m.size.width, m.size.height);
   }
 }
@@ -61,12 +72,15 @@ core.ChartTheme reportChartTheme(List<JetColor> palette) =>
 /// Converts core [primitives] (chart-local coordinates) into frame primitives
 /// placed at [bounds], in paint order, each tagged with [elementId].
 ///
+/// Polylines and arcs get round joins, as core's own Flutter painter gives them.
+/// A mitred one would spike past a sharp peak in a PDF and not on the canvas.
+///
 /// [measurer] breaks the text into lines; pass the one the layout was measured
 /// with, or the text will not fit the boxes the layout gave it.
 List<FramePrimitive> convertChartPrimitives(
   List<core.ChartPrimitive> primitives, {
   required JetRect bounds,
-  required TextMeasurer measurer,
+  required ChartEngineMeasurer measurer,
   String? elementId,
 }) {
   final List<FramePrimitive> out = <FramePrimitive>[];
@@ -116,6 +130,7 @@ List<FramePrimitive> convertChartPrimitives(
           stroke: p.stroke == null ? null : _color(p.stroke!),
           strokeWidth: p.strokeWidth,
           dashPattern: p.dash,
+          roundJoin: true,
           elementId: elementId,
           clip: clip,
         ));
@@ -123,7 +138,7 @@ List<FramePrimitive> convertChartPrimitives(
         out.add(_arc(p, at(p.center), elementId, clip));
       case core.TextPrimitive():
         final JetTextStyle st = _jetStyle(p.style);
-        final MeasuredText m = measurer.measure(p.text, st);
+        final MeasuredText m = measurer.lines(p.text, p.style);
         out.add(TextRunPrimitive(
           bounds: page(p.rect),
           lines: m.lines,
@@ -250,6 +265,7 @@ PathPrimitive _arc(
     fill: a.fill == null ? null : _color(a.fill!),
     stroke: a.stroke == null ? null : _color(a.stroke!),
     strokeWidth: a.strokeWidth,
+    roundJoin: true,
     elementId: elementId,
     clip: clip,
   );

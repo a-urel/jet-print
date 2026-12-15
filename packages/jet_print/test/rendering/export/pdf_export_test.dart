@@ -139,4 +139,15 @@ void main() {
               0.01));
     });
   });
+
+  test('a modern chart exports to PDF and its labels are extractable',
+      () async {
+    final PdfInspector pdf =
+        PdfInspector(await exporter.toPdf(modernChartReport()));
+    expect(
+        pdf.allText,
+        containsAll(
+            <String>['Quarterly sales', 'North', 'South', '125', '240']));
+    expect(pdf.imageDrawsOn(0), isEmpty);
+  });
 }

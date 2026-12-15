@@ -1,5 +1,7 @@
 // ChartElementRenderer: measure returns box; bar→RectPrimitives+LinePrimitives;
 // line→PathPrimitive; pie→PathPrimitives per slice; empty series doesn't throw.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/src/domain/elements/chart_element.dart';
 import 'package:jet_print/src/domain/geometry.dart';
@@ -10,6 +12,9 @@ import 'package:jet_print/src/rendering/frame/frame_builder.dart';
 import 'package:jet_print/src/rendering/frame/primitive.dart';
 import 'package:jet_print/src/rendering/text/font_registry.dart';
 import 'package:jet_print/src/rendering/text/metrics_text_measurer.dart';
+
+import '../../../support/workspace.dart';
+import '../chart/classic_charts.dart';
 
 void main() {
   final RenderContext ctx = RenderContext(
@@ -178,5 +183,62 @@ void main() {
     final int textsOff = primsOff.whereType<TextRunPrimitive>().length;
     final int textsOn = primsOn.whereType<TextRunPrimitive>().length;
     expect(textsOn, greaterThan(textsOff));
+  });
+
+  group('look', () {
+    // The fixture was recorded at b717c17f, before jet_charts_core was used
+    // here. Do not regenerate it: saved reports keep their output in 1.x
+    // (docs/decisions/0004).
+    test('classic output does not depend on this package', () {
+      expect(
+          classicChartsText(),
+          File('${findWorkspaceRoot().path}/packages/jet_print/test/fixtures/'
+                  'classic_charts_b717c17f.txt')
+              .readAsStringSync());
+    }, testOn: 'vm');
+
+    test('classic strokes keep their joins', () {
+      for (final ChartType type in ChartType.values) {
+        final FrameBuilder out = FrameBuilder(PageFormat.a4Portrait);
+        renderer.emit(chart(type), ctx, bounds, out);
+        expect(
+            out
+                .build()
+                .primitives
+                .whereType<PathPrimitive>()
+                .where((PathPrimitive p) => p.roundJoin),
+            isEmpty);
+      }
+    });
+
+    List<FramePrimitive> emit(ChartElement el) {
+      final FrameBuilder out = FrameBuilder(PageFormat.a4Portrait);
+      renderer.emit(el, ctx, bounds, out);
+      return out.build().primitives;
+    }
+
+    test('a modern chart without points draws the same placeholder as classic',
+        () {
+      for (final ChartType type in ChartType.values) {
+        ChartElement empty(ChartLook look) => ChartElement(
+              id: 'c1',
+              bounds: bounds,
+              chartType: type,
+              collectionField: 'm',
+              valueExpression: r'$F{v}',
+              title: 'Sales',
+              look: look,
+            );
+        expect(emit(empty(ChartLook.modern)), emit(empty(ChartLook.classic)));
+      }
+    });
+
+    test('a modern chart draws its title once', () {
+      final Iterable<TextRunPrimitive> titles = emit(chart(ChartType.bar)
+              .copyWith(look: ChartLook.modern, title: () => 'Sales'))
+          .whereType<TextRunPrimitive>()
+          .where((TextRunPrimitive t) => t.lines.first.text == 'Sales');
+      expect(titles, hasLength(1));
+    });
   });
 }

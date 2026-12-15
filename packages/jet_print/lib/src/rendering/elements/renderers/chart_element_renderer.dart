@@ -1,6 +1,7 @@
 /// Renders a [ChartElement] by replaying pure [chart_geometry] into frame
 /// primitives (rects/paths/lines/text) — no widget chart library, so canvas,
-/// preview, and export agree by construction.
+/// preview, and export agree by construction. A chart with the modern look is
+/// laid out by [modernChart] instead and ends in the same primitives.
 library;
 
 import 'dart:math' as math;
@@ -12,6 +13,7 @@ import '../../../domain/styles/text_style.dart';
 import '../../frame/frame_builder.dart';
 import '../../frame/primitive.dart';
 import '../chart/chart_geometry.dart';
+import '../chart/modern_chart.dart';
 import '../element_renderer.dart';
 import '../placeholder.dart';
 import '../render_context.dart';
@@ -62,6 +64,19 @@ class ChartElementRenderer extends ElementRenderer<ChartElement> {
   @override
   void emit(
       ChartElement el, RenderContext ctx, JetRect bounds, FrameBuilder out) {
+    // Without points both looks are the placeholder below.
+    if (el.look == ChartLook.modern && el.points.isNotEmpty) {
+      modernChart(
+        el,
+        bounds: bounds,
+        measurer: ctx.measurer,
+        palette: kChartPalette,
+        onWarning: (String message) =>
+            ctx.warn?.call(message, elementId: el.id),
+      ).forEach(out.add);
+      return;
+    }
+
     final double titleGutter = el.title != null ? kChartTitleGutter : 0;
     final double legendGutter = el.showLegend ? kChartLegendGutter : 0;
     final bool axes = el.showAxes && el.chartType != ChartType.pie;

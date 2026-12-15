@@ -10,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:jet_print/src/data/in_memory_data_source.dart';
 import 'package:jet_print/src/domain/band.dart';
 import 'package:jet_print/src/domain/detail_scope.dart';
+import 'package:jet_print/src/domain/elements/chart_element.dart';
 import 'package:jet_print/src/domain/elements/image_element.dart';
 import 'package:jet_print/src/domain/elements/image_source.dart';
 import 'package:jet_print/src/domain/elements/text_element.dart';
@@ -392,3 +393,45 @@ RenderedReport performanceReport({int records = 1000}) {
     ]),
   );
 }
+
+/// One page holding a bar chart with the modern look.
+RenderedReport modernChartReport() => const JetReportEngine().renderDefinition(
+      const ReportDefinition(
+        name: 'Modern chart',
+        page:
+            PageFormat(width: 400, height: 300, margins: JetEdgeInsets.all(16)),
+        body: ReportBody(
+          root: DetailScope(
+            id: 'root',
+            children: <ScopeNode>[
+              BandNode(Band(
+                id: 'b',
+                type: BandType.detail,
+                height: 200,
+                elements: <ReportElement>[
+                  ChartElement(
+                    id: 'chart',
+                    bounds: JetRect(x: 0, y: 0, width: 360, height: 200),
+                    chartType: ChartType.bar,
+                    collectionField: 'regions',
+                    valueExpression: r'$F{v}',
+                    categoryExpression: r'$F{n}',
+                    title: 'Quarterly sales',
+                    showValueLabels: true,
+                    look: ChartLook.modern,
+                  ),
+                ],
+              )),
+            ],
+          ),
+        ),
+      ),
+      JetInMemoryDataSource(<Map<String, Object?>>[
+        <String, Object?>{
+          'regions': <Map<String, Object?>>[
+            <String, Object?>{'n': 'North', 'v': 125},
+            <String, Object?>{'n': 'South', 'v': 240},
+          ],
+        },
+      ]),
+    );

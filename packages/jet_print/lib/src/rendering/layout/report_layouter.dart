@@ -510,7 +510,17 @@ class ReportLayouter {
   LazyLayout layoutLazyDefinition(ReportDefinition def, FilledReport filled,
       {JetElementPrintCallback? onElementPrint}) {
     final ReportDiagnostics diagnostics = ReportDiagnostics();
-    final RenderContext ctx = RenderContext(measurer: _measurer);
+    // A page may be built more than once, and an element may be drawn once per
+    // row: what a renderer reports is recorded once per element and message.
+    final Set<(String?, String)> warned = <(String?, String)>{};
+    final RenderContext ctx = RenderContext(
+      measurer: _measurer,
+      warn: (String message, {String? elementId}) {
+        if (warned.add((elementId, message))) {
+          diagnostics.warning(message, elementId: elementId);
+        }
+      },
+    );
     final BandMeasurer bandMeasurer = BandMeasurer(_renderers, ctx);
 
     final PageFormat page = def.page;

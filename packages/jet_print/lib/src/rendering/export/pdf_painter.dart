@@ -327,8 +327,15 @@ class PdfPainter implements ReportPainter {
         g.setStrokeColor(_pdfColor(stroke));
         g.setLineWidth(p.strokeWidth);
         _withDash(g, p.dashPattern, () {
+          // Graphics state, like the dash: scoped, and not touched at all for
+          // a path that does not ask for it.
+          if (p.roundJoin) {
+            g.saveContext();
+            g.setLineJoin(PdfLineJoin.round);
+          }
           replay();
           g.strokePath();
+          if (p.roundJoin) g.restoreContext();
         });
       });
     }
