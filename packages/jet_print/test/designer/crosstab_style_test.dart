@@ -3,6 +3,9 @@
 // element-inspector suite (properties_editor_test.dart) only covers
 // indirectly, and owns the pump/finder helpers later crosstab-style tasks
 // build on.
+
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/jet_print.dart';

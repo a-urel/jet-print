@@ -18,3 +18,7 @@ preferred-supported-locales:
 # Non-nullable `of(context)` getter — the app always wires the delegate and reads
 # strings unconditionally, so a nullable getter would be noise.
 nullable-getter: false
+# The generated delegates list names two classes Flutter deprecated in 3.47
+# (AGENTS.md, Traps, says why they stay). An ignore written into the output by
+# hand would be lost on the next run, so the generator writes it.
+header: "// ignore_for_file: deprecated_member_use"

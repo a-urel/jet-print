@@ -8,6 +8,8 @@
 // goldens.
 import 'dart:async';
 
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show MaterialApp;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

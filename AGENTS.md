@@ -229,7 +229,7 @@ Real ones, each of which has cost time before.
   `findWorkspaceRoot()` from `test/support/workspace.dart`). Golden paths are
   exempt: `matchesGoldenFile` resolves relative to the test file.
 - **Per-package lockfiles are not committed** — only the root `pubspec.lock`.
-  Resolve it with the Flutter version CI pins (3.47.7, kept on the
+  Resolve it with the Flutter version CI pins (3.50.1, kept on the
   maintainers' own minor so the lockfile they write is the one CI accepts;
   the 3.44.0 floor the pubspecs declare has a `floor` job of its own, which
   re-resolves instead of enforcing): each SDK pins its own
@@ -241,6 +241,13 @@ Real ones, each of which has cost time before.
   packages rewrites the lockfile to that SDK's pins without asking. That is
   `flutter pub get`, and also `flutter test`, `analyze` and `run`, which run an
   implicit `pub get` unless given `--no-pub`. Don't commit that diff.
+- **`package:flutter/material.dart` is deprecated, and stays.** Flutter 3.47
+  moved Material and Cupertino to `material_ui` and `cupertino_ui` on pub.dev.
+  Each import here carries an `ignore` instead of moving: the packages would be
+  a new runtime dependency of `jet_print`, they need Dart 3.12 where the pubspec
+  promises `^3.6.0`, and their releases since September 2026 need Flutter 3.47,
+  above the 3.44 floor. The ignores are per line on purpose, so that any other
+  deprecation still fails `flutter analyze`.
 - **Run `git` from the repo root.** `flutter` commands leave the shell inside a
   package directory.
 

@@ -7,6 +7,9 @@
 // position and size in either mode. The test can't see the private shell type,
 // so it asserts parity through the shared, stable region keys — the observable
 // proxy for "one shell renders both".
+
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';

@@ -12,6 +12,8 @@
 // test seam.
 import 'dart:typed_data';
 
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

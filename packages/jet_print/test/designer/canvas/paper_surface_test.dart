@@ -3,6 +3,9 @@
 // glare against the dark canvas while dark print content stays legible. (The
 // actual exported/printed artifact is always white — that is the render
 // pipeline, not this design-time chrome.)
+
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

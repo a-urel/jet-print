@@ -126,12 +126,13 @@ tolerance absorbs that for most goldens, but not for the densest text: in
 October 2026 a macOS 27 host failed `pivot_light.png` at 0.53–0.56% against a
 `macos-26-arm64` runner — under both Flutter 3.44.0 and 3.47.6, with layout
 identical and the diff confined to glyph edges — while CI passed the same
-commit. A golden that fails locally and passes on the macOS leg at the same
-commit is a host mismatch. Regenerating it would turn CI red; read the leg
-instead. An image update within macOS 26 can shift glyph edges too; it shows as
-the leg going red with no code change, and comparing the *Runner Image* version
-with the last green run's names it. Moving the pin to a newer major is the
-planned form of the same event: change both pins in `ci.yml` together (the
+commit. Flutter 3.50.1 on macOS 27.2 gives the same 0.53%, with no channel off
+by more than 23 of 255. A golden that fails locally and passes on the macOS leg
+at the same commit is a host mismatch. Regenerating it would turn CI red; read
+the leg instead. An image update within macOS 26 can shift glyph edges too; it
+shows as the leg going red with no code change, and comparing the *Runner Image*
+version with the last green run's names it. Moving the pin to a newer major is
+the planned form of the same event: change both pins in `ci.yml` together (the
 matrix `os:` and the update job's `runs-on:`), expect the leg to go red on the
 dense-text goldens, and regenerate them through the CI job in
 `docs/recipes/update-goldens.md`.
@@ -248,6 +249,13 @@ golden gets. Raising it without an answer is the bug you have not found yet.
 - `test_fonts.dart`, `fixture_font_data.dart` — deterministic fonts, so text
   metrics don't depend on the host.
 - `golden_config_io.dart` / `golden_config_web.dart` — per-platform golden setup.
+- `late_font_test_binding.dart` — the binding every test runs under, installed by
+  `flutter_test_config.dart` here and in the playground. Mounting the designer
+  loads fonts; when one lands after a test's body has ended, the binding draws
+  the frame the framework then asks for. Without it Flutter 3.50 fails the test
+  for "an animation still running". Its header has the mechanism.
+  Both configs also pin the host language to English, because Chrome would
+  otherwise report the machine's.
 
 Fixtures live in `test/fixtures/`.
 

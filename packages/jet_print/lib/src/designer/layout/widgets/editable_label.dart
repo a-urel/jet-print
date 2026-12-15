@@ -6,6 +6,8 @@
 /// result to `null` (clearing the name → fallback label).
 library;
 
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 

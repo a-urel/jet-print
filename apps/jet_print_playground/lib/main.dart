@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
+// Deprecated since Flutter 3.47; why it stays: AGENTS.md, Traps.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ThemeMode, Scaffold, Drawer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -120,8 +122,11 @@ class _JetPrintPlaygroundAppState extends State<JetPrintPlaygroundApp> {
         AppLocalizations.delegate,
         // …alongside the library's designer chrome strings.
         JetPrintLocalizations.delegate,
+        // Deprecated like the material import above, and kept for its reason.
+        // ignore: deprecated_member_use
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: JetPrintLocalizations.supportedLocales,
