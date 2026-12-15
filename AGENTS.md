@@ -99,8 +99,11 @@ test is the thing to argue with — change it deliberately and say so.
   either.
 
 - **Third-party packages stay behind one adapter.** `package:barcode` is reachable
-  only from `lib/src/rendering/elements/barcode/package_barcode_encoder.dart`.
-  Enforced by `test/architecture/barcode_dependency_isolation_test.dart`.
+  only from `lib/src/rendering/elements/barcode/package_barcode_encoder.dart`,
+  and `package:jet_charts_core` and `package:jet_core` only from the directory
+  `lib/src/rendering/elements/chart/`.
+  Enforced by `test/architecture/barcode_dependency_isolation_test.dart` and
+  `test/architecture/jet_charts_dependency_isolation_test.dart`.
 
 - **User-visible changes update `packages/jet_print/CHANGELOG.md`** in the same
   change, and public symbols carry dartdoc.
@@ -136,6 +139,7 @@ name — and the list is the point, so a new guard belongs in it:
 |---|---|
 | `layer_boundaries_test.dart` | dependencies point inward; only four rendering files touch `dart:ui` |
 | `barcode_dependency_isolation_test.dart` | `package:barcode` is reachable from one adapter |
+| `jet_charts_dependency_isolation_test.dart` | `package:jet_charts_core` and `package:jet_core` are reachable from one directory, and the barrel exports nothing from it |
 | `built_in_element_registration_test.dart` | the two built-in element lists cannot drift apart |
 | `canvas_painter_single_construction_test.dart` | one place builds a `CanvasPainter`, so one place releases it |
 | `cache_key_isolation_test.dart` | nothing caches on a frame primitive, whose `==` walks its lists |

@@ -301,6 +301,24 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.20.3"
+  jet_charts_core:
+    dependency: transitive
+    description:
+      path: "packages/jet_charts_core"
+      ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
+      resolved-ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
+      url: "https://github.com/a-urel/jet-office.git"
+    source: git
+    version: "0.1.0-dev.3"
+  jet_core:
+    dependency: transitive
+    description:
+      path: "packages/jet_core"
+      ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
+      resolved-ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
+      url: "https://github.com/a-urel/jet-office.git"
+    source: git
+    version: "0.1.0-dev.1"
   jni:
     dependency: transitive
     description:

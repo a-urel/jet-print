@@ -101,6 +101,23 @@ dependencies:
   # vector_math is a direct transitive dep of `pdf`; declared here because
   # pdf_painter.dart imports it directly for Matrix4 PDF transforms (Task 8).
   vector_math: ^2.2.0
+  # Chart layout for the modern look. Pure Dart, imported only
+  # under lib/src/rendering/elements/chart/ (docs/decisions/0007). Git sources
+  # until both are on pub.dev, so this pubspec must not reach `main` as it is:
+  # pub.dev rejects a package with a git dependency. The analyzer says so too;
+  # each ignore goes away with its git source. Keep both on one full sha.
+  jet_charts_core:
+    # ignore: invalid_dependency
+    git:
+      url: https://github.com/a-urel/jet-office.git
+      path: packages/jet_charts_core
+      ref: 3f7bea589c94d49b49395c82c79aa64388f734ea
+  jet_core:
+    # ignore: invalid_dependency
+    git:
+      url: https://github.com/a-urel/jet-office.git
+      path: packages/jet_core
+      ref: 3f7bea589c94d49b49395c82c79aa64388f734ea
 
 dev_dependencies:
   flutter_test:
