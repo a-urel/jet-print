@@ -286,9 +286,12 @@ Take the row, not the front door.
 | **Add a playground demo** | [`docs/recipes/add-playground-demo.md`](docs/recipes/add-playground-demo.md) |
 | **A golden failed** | [`docs/recipes/update-goldens.md`](docs/recipes/update-goldens.md) |
 
-The element and expression registries are first-party: no host can register a
-type or function, so adding one is a change to this repository, made with the
-two recipes above ([`decisions/0002`](docs/decisions/0002-extension-seam-closed-for-1-0.md)).
+The element registry is first-party: no host can register a type, so adding one
+is a change to this repository
+([`decisions/0002`](docs/decisions/0002-extension-seam-closed-for-1-0.md)). A
+host does add its own expression functions, through `RenderOptions.functions`
+([`decisions/0009`](docs/decisions/0009-hosts-may-register-expression-functions.md));
+the recipe above is for a function the library itself ships.
 
 ## Going deeper
 

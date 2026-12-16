@@ -328,23 +328,27 @@ Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page footer.
 
 ## What you can extend
 
-Four seams are open to your app:
+Five seams are open to your app:
 
 - **Data.** Implement `JetDataSource`, whose `open` returns a `DataSet`
   cursor, to read rows from a database, an API or anything else, and pass it
   to `renderDefinition`.
 - **Fonts.** `RenderOptions.fonts` adds your own font families. The preview,
   PDF and print all draw with the same font files.
+- **Expression functions.** `RenderOptions.functions` takes your own
+  `JetFunction`s, for what only your app can compute, such as a total in words:
+  `{INWORDS(SUM([total]))}`. Pass the same list to `JetReportDesigner.functions`
+  or `JetReportWorkspace.functions`, so that the expression editor offers them.
+  The report saves only the call, never the function.
 - **Elements as they print.** `RenderOptions.onElementPrint` is called for each
   element just before it is painted, with the row it came from, and can change
   or hide it.
 - **The print dialog.** `JetReportPrinter(presenter: ...)` takes a
   `PrintDialogPresenter` that replaces the system print dialog.
 
-Element types and expression functions are not on that list. Both are a fixed
-set that ships with the library: there is no API for registering your own, and
-adding one means changing the
-[jet_print repository](https://github.com/a-urel/jet-print) itself. That keeps
+Element types are not on that list. They are a fixed set that ships with the
+library: there is no API for registering your own, and adding one means changing
+the [jet_print repository](https://github.com/a-urel/jet-print) itself. That keeps
 the saved-JSON format limited to types this library defines, which is how a
 report saved by one version still opens in another.
 

@@ -11,9 +11,13 @@
 library;
 
 import '../../expression/aggregate/aggregate_functions.dart';
+import '../../expression/host_functions.dart';
 
 /// The palette section an [ExpressionFunction] belongs to.
-enum ExpressionFunctionGroup { string, math, logic, aggregate }
+///
+/// [host] holds the functions the host passed to the designer
+/// ([hostFunctionEntries]); the built-in catalog has no entry in it.
+enum ExpressionFunctionGroup { string, math, logic, aggregate, host }
 
 /// One palette entry: the registry [name], its [group], a human [signature]
 /// label, the friendly-syntax [insertSnippet] dropped into the editor, and the
@@ -81,3 +85,10 @@ final List<ExpressionFunction> expressionFunctionCatalog = <ExpressionFunction>[
     if (aggregateCalculationFor(n) != null)
       _fn(n, ExpressionFunctionGroup.aggregate, '$n(expression)'),
 ];
+
+/// The palette entries for a host's own [functions], in the host's order.
+List<ExpressionFunction> hostFunctionEntries(Iterable<JetFunction> functions) =>
+    <ExpressionFunction>[
+      for (final JetFunction f in functions)
+        _fn(f.name, ExpressionFunctionGroup.host, '${f.name}()'),
+    ];

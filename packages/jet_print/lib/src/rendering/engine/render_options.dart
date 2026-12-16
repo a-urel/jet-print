@@ -9,6 +9,7 @@ library;
 
 import 'dart:ui' show Locale;
 
+import '../../expression/host_functions.dart';
 import '../text/jet_font.dart';
 import 'element_print_callback.dart';
 
@@ -30,6 +31,7 @@ class RenderOptions {
     this.knownFields,
     this.unresolvedFieldToken = '#ERROR',
     this.fonts = const <JetFontFamily>[],
+    this.functions = const <JetFunction>[],
     this.onElementPrint,
     this.currencySymbol,
   });
@@ -95,6 +97,15 @@ class RenderOptions {
   /// `JetReportDesigner.fonts`/`JetReportWorkspace.fonts` so the designer picker
   /// and the render chain offer and resolve the same families.
   final List<JetFontFamily> fonts;
+
+  /// The host's own expression functions, callable in every expression of this
+  /// render beside the built-in ones.
+  ///
+  /// Pass the **same** list to `JetReportDesigner.functions` or
+  /// `JetReportWorkspace.functions`, so that the expression editor offers what
+  /// the render can compute. A list that breaks a rule of [JetFunction] throws
+  /// an [ArgumentError] when the render starts.
+  final List<JetFunction> functions;
 
   /// Host hook invoked once per element at emit time, on preview/export/print
   /// alike. Null (default) means no hook and byte-identical

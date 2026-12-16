@@ -140,6 +140,10 @@ export 'src/domain/styles/text_style.dart'
 export 'src/domain/unknown_element.dart' show UnknownElement;
 export 'src/domain/value_type.dart' show JetFieldType;
 export 'src/domain/watermark.dart' show Watermark;
+// --- Host functions (#135): a host's own expression functions. Pass the same
+// `List<JetFunction>` to `RenderOptions.functions` and to
+// `JetReportDesigner`/`JetReportWorkspace.functions`. ---
+export 'src/expression/host_functions.dart' show JetFunction;
 export 'src/expression/value.dart'
     show JetValue, JetNull, JetBool, JetNumber, JetString, JetDate, JetError;
 // --- Print (012): present the system print dialog for the exported PDF —

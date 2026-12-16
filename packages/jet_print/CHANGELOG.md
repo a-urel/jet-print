@@ -11,6 +11,27 @@ line or pie chart prints differently after this upgrade**, without any change
 to the report. Reports without a chart print and save exactly as with `1.1.0`.
 What the upgrade asks of you is under *Migration*.
 
+### Added
+
+- **Your own expression functions** (#135). `RenderOptions.functions` takes a
+  list of `JetFunction`s: a name, the number of arguments and a Dart function.
+  A report can then read `{INWORDS(SUM([total]))}`, with your app writing the
+  words. `JetReportDesigner.functions` and `JetReportWorkspace.functions` take
+  the same list, and the expression editor offers the functions in a group of
+  their own.
+  - The report saves only the call. An app that does not pass the function
+    prints `!ERR` there, as for any unknown function, and the diagnostics name
+    it.
+  - A wrong number of arguments and anything your function throws print `!ERR`
+    in that element, with a diagnostic; the rest of the report prints.
+  - The names of the built-in functions are reserved. A reserved, malformed or
+    repeated name throws an `ArgumentError` when the render starts.
+- `validate` takes the same list as `functions`, and then reports every call to
+  a function that is neither built in nor in the list. Without it, `validate`
+  says nothing about function names, as before.
+- The expression editor names an unknown function before you insert the
+  expression. `1.1.0` showed it as valid.
+
 ### Changed
 
 - **Breaking (output): every chart prints in the new layout.** The chart keeps

@@ -254,6 +254,9 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get exprGroupAggregate => 'Toplam';
 
   @override
+  String get exprGroupHost => 'Uygulama';
+
+  @override
   String get exprStatusValid => 'Geçerli';
 
   @override
@@ -262,6 +265,11 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   @override
   String exprStatusUnresolved(String name) {
     return 'Alan veri kaynağında yok: $name';
+  }
+
+  @override
+  String exprStatusUnknownFunction(String name) {
+    return 'Bilinmeyen fonksiyon: $name';
   }
 
   @override

@@ -82,6 +82,41 @@ class Expression {
     return (fields: fields, params: params, variables: variables);
   }
 
+  /// The names this expression calls, in source order without repeats — every
+  /// call, at any depth, including inline aggregates. Used to find a call no
+  /// function answers before the report is rendered.
+  Set<String> get calledFunctions {
+    final Set<String> names = <String>{};
+    void walk(Expr node) {
+      switch (node) {
+        case LiteralExpr():
+        case FieldRefExpr():
+        case ParamRefExpr():
+        case VariableRefExpr():
+          break;
+        case UnaryExpr(operand: final Expr o):
+          walk(o);
+        case BinaryExpr(left: final Expr l, right: final Expr r):
+          walk(l);
+          walk(r);
+        case ConditionalExpr(
+            condition: final Expr c,
+            thenBranch: final Expr t,
+            elseBranch: final Expr e
+          ):
+          walk(c);
+          walk(t);
+          walk(e);
+        case CallExpr(name: final String n, arguments: final List<Expr> args):
+          names.add(n);
+          args.forEach(walk);
+      }
+    }
+
+    walk(_root);
+    return names;
+  }
+
   /// The `$F{}` field names that appear as the operand of an aggregate call
   /// (`SUM`/`AVG`/`COUNT`/`MIN`/`MAX`) anywhere in this expression — including
   /// aggregate sub-terms of a compound expression (`SUM($F{x}) + 1`). A field

@@ -5,10 +5,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../data/data_schema.dart';
 import '../domain/report_definition.dart';
+import '../expression/host_functions.dart';
 import '../rendering/text/font_registry.dart';
 import '../rendering/text/jet_font.dart';
 import 'controller/jet_report_designer_controller.dart';
 import 'designer_font_scope.dart';
+import 'designer_function_scope.dart';
 import 'designer_schema_scope.dart';
 import 'designer_scope.dart';
 import 'font_preload.dart';
@@ -92,6 +94,7 @@ class JetReportDesigner extends StatefulWidget {
     this.dataSchema,
     this.fonts = const <JetFontFamily>[],
     this.showBuiltInFonts = true,
+    this.functions = const <JetFunction>[],
   });
 
   /// An externally-owned controller. When provided, the host owns its lifecycle
@@ -147,6 +150,14 @@ class JetReportDesigner extends StatefulWidget {
   /// with no/unknown family always renders; it is just hidden from the picker.
   final bool showBuiltInFonts;
 
+  /// The host's own expression functions, offered by the expression editor in a
+  /// group of their own and accepted by its live check.
+  ///
+  /// Pass the **same** list to `RenderOptions.functions`, which computes them.
+  /// A list that breaks a rule of [JetFunction] throws an [ArgumentError] when
+  /// the designer is built.
+  final List<JetFunction> functions;
+
   @override
   State<JetReportDesigner> createState() => _JetReportDesignerState();
 }
@@ -168,6 +179,7 @@ class _JetReportDesignerState extends State<JetReportDesigner> {
   @override
   void initState() {
     super.initState();
+    checkHostFunctions(widget.functions);
     // Layer the host families on top of the bundled defaults,
     // last-registration-wins — before any build, so the picker and canvas see
     // them and `preloadUiFontFamilies` below previews them in their own type.
@@ -183,6 +195,9 @@ class _JetReportDesignerState extends State<JetReportDesigner> {
   @override
   void didUpdateWidget(JetReportDesigner oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(widget.functions, oldWidget.functions)) {
+      checkHostFunctions(widget.functions);
+    }
     if (widget.controller != oldWidget.controller) {
       _controller.removeListener(_handlePropertiesFocusRequest);
       if (_ownsController) _controller.dispose();
@@ -270,24 +285,28 @@ class _JetReportDesignerState extends State<JetReportDesigner> {
       child: DesignerFontScope(
         fonts: _fonts,
         showBuiltIns: widget.showBuiltInFonts,
-        child: DesignerScope(
-          controller: _controller,
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final Widget shell = _buildShell(context);
-              if (constraints.maxWidth >= _minShellWidth) return shell;
-              // Too narrow: lay the shell out at its minimum width and let the user
-              // reach the off-screen edge by scrolling, rather than overflowing.
-              return SingleChildScrollView(
-                key: const ValueKey<String>('jet_print.designer.shellHScroll'),
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: _minShellWidth,
-                  height: constraints.maxHeight,
-                  child: shell,
-                ),
-              );
-            },
+        child: DesignerFunctionScope(
+          functions: widget.functions,
+          child: DesignerScope(
+            controller: _controller,
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final Widget shell = _buildShell(context);
+                if (constraints.maxWidth >= _minShellWidth) return shell;
+                // Too narrow: lay the shell out at its minimum width and let the user
+                // reach the off-screen edge by scrolling, rather than overflowing.
+                return SingleChildScrollView(
+                  key:
+                      const ValueKey<String>('jet_print.designer.shellHScroll'),
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: _minShellWidth,
+                    height: constraints.maxHeight,
+                    child: shell,
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

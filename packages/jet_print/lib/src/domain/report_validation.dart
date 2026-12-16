@@ -15,6 +15,7 @@ import '../data/field_def.dart';
 import '../expression/aggregate/aggregate_functions.dart';
 import '../expression/expression.dart';
 import '../expression/expression_exception.dart';
+import '../expression/host_functions.dart';
 import 'band.dart';
 import 'band_list.dart';
 import 'column_layout.dart';
@@ -23,6 +24,7 @@ import 'crosstab/crosstab_group.dart';
 import 'crosstab/crosstab_measure.dart';
 import 'detail_scope.dart';
 import 'diagnostic.dart';
+import 'elements/chart_element.dart';
 import 'elements/image_element.dart';
 import 'elements/image_source.dart';
 import 'elements/text_element.dart';
@@ -64,7 +66,14 @@ import 'scope_total.dart';
 /// published-total name (a `ScopeTotal`) — those are legitimately not
 /// in the schema. When [schema] is null, behavior is unchanged (backward
 /// compatible with all existing callers).
-List<Diagnostic> validate(ReportDefinition def, {JetDataSchema? schema}) {
+///
+/// When [functions] is provided — the list the host passes to
+/// `RenderOptions.functions`, or an empty one — a call to a name that is neither
+/// built in nor in that list is an **error**, because it would print `!ERR`.
+/// When it is null, function names are not checked: without the host's list an
+/// unknown name cannot be told from a function the host has.
+List<Diagnostic> validate(ReportDefinition def,
+    {JetDataSchema? schema, Iterable<JetFunction>? functions}) {
   final List<Diagnostic> out = <Diagnostic>[];
   final Map<String, int> idCounts = <String, int>{};
 
@@ -380,6 +389,7 @@ List<Diagnostic> validate(ReportDefinition def, {JetDataSchema? schema}) {
 
   _validateColumns(def, out);
   _validateVariables(def, out);
+  if (functions != null) _validateFunctions(def, functions, out);
 
   // I1 — duplicate ids (reported once per offending id, in first-seen order).
   for (final MapEntry<String, int> e in idCounts.entries) {
@@ -427,6 +437,82 @@ void _validateVariables(ReportDefinition def, List<Diagnostic> out) {
       }
     }
   }
+}
+
+/// Reports every call in [def] to a name that is neither built in nor one of
+/// [functions], once per name and owner. An expression that does not parse is
+/// skipped here: rendering reports it.
+void _validateFunctions(ReportDefinition def, Iterable<JetFunction> functions,
+    List<Diagnostic> out) {
+  final bool Function(String) isKnown = functionNameLookup(functions);
+
+  void check(String owner, List<String?> expressions, {String? elementId}) {
+    final Set<String> unknown = <String>{};
+    for (final String? source in expressions) {
+      if (source == null) continue;
+      try {
+        unknown.addAll(Expression.parse(source)
+            .calledFunctions
+            .where((String name) => !isKnown(name)));
+      } on ExpressionException {
+        continue;
+      }
+    }
+    for (final String name in unknown) {
+      out.add(Diagnostic(
+          DiagnosticSeverity.error, '$owner calls unknown function "$name"',
+          elementId: elementId));
+    }
+  }
+
+  for (final ReportVariable v in def.variables) {
+    check('variable "${v.name}"', <String?>[v.expression]);
+  }
+  for (final Band b in bandsOf(def)) {
+    check('band "${b.id}"', <String?>[b.visible.expression], elementId: b.id);
+    for (final ReportElement el in b.elements) {
+      check(
+          'element "${el.id}"',
+          <String?>[
+            el.visible.expression,
+            if (el is TextElement) el.expression,
+            if (el is ChartElement) ...<String?>[
+              el.valueExpression,
+              el.categoryExpression,
+            ],
+          ],
+          elementId: el.id);
+    }
+  }
+  void walk(DetailScope scope) {
+    for (final GroupLevel g in scope.groups) {
+      check('group "${g.id}"', <String?>[g.key]);
+    }
+    for (final ScopeTotal t in scope.totals) {
+      check('published total "${t.name}"', <String?>[t.expression]);
+    }
+    for (final ScopeNode node in scope.children) {
+      switch (node) {
+        case NestedScope(scope: final DetailScope inner):
+          walk(inner);
+        case CrosstabNode(crosstab: final Crosstab ct):
+          check(
+              'crosstab "${ct.id}"',
+              <String?>[
+                ct.visible.expression,
+                for (final CrosstabGroup g in ct.rowGroups) g.expression,
+                for (final CrosstabGroup g in ct.columnGroups) g.expression,
+                for (final CrosstabMeasure m in ct.measures) m.expression,
+              ],
+              elementId: ct.id);
+        case BandNode():
+        case UnknownScopeNode():
+          break;
+      }
+    }
+  }
+
+  walk(def.body.root);
 }
 
 /// Validates [ct] (spec A crosstab), appending diagnostics to [out]. Every

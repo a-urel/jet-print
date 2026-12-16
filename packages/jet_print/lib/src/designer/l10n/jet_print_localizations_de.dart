@@ -254,6 +254,9 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get exprGroupAggregate => 'Aggregat';
 
   @override
+  String get exprGroupHost => 'Anwendung';
+
+  @override
   String get exprStatusValid => 'Gültig';
 
   @override
@@ -263,6 +266,11 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   @override
   String exprStatusUnresolved(String name) {
     return 'Feld nicht in der Datenquelle: $name';
+  }
+
+  @override
+  String exprStatusUnknownFunction(String name) {
+    return 'Unbekannte Funktion: $name';
   }
 
   @override

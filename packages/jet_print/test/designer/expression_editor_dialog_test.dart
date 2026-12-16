@@ -4,10 +4,16 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jet_print/jet_print.dart' show FieldDef, JetFieldType;
+import 'package:jet_print/jet_print.dart'
+    show FieldDef, JetFieldType, JetFunction, JetString, JetValue;
 import 'package:jet_print/src/designer/l10n/jet_print_localizations.dart';
 import 'package:jet_print/src/designer/layout/panels/expression_editor_dialog.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
+JetValue _blank(List<JetValue> _) => const JetString('');
+
+const JetFunction _inWords =
+    JetFunction(name: 'INWORDS', minArgs: 1, maxArgs: 1, evaluate: _blank);
 
 const Key _editorKey = ValueKey<String>('jet_print.designer.exprEditor.input');
 const Key _statusKey = ValueKey<String>('jet_print.designer.exprEditor.status');
@@ -65,6 +71,20 @@ void main() {
     });
     test('malformed template is a syntax error', () {
       expect(statusFor('{SUM([qty}', names), isA<StatusSyntaxError>());
+    });
+    test('a call to an unknown function is flagged and named', () {
+      final EditorStatus s = statusFor('{INWORDS([qty])}', names);
+      expect(s, isA<StatusUnknownFunction>());
+      expect((s as StatusUnknownFunction).name, 'INWORDS');
+    });
+    test('a function the host passed is known, at any depth', () {
+      expect(
+          statusFor('{UPPER(INWORDS(SUM([qty])))}', names,
+              functions: const <JetFunction>[_inWords]),
+          isA<StatusValid>());
+    });
+    test('an out-of-scope field is reported before an unknown function', () {
+      expect(statusFor('{NOPE([bogus])}', names), isA<StatusUnresolved>());
     });
     test('plain literal text is valid', () {
       expect(statusFor('hello', names), isA<StatusValid>());
