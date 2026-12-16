@@ -1,6 +1,6 @@
 # 0009 — A host may register its own expression functions
 
-**Status:** Proposed — 2026-12-16
+**Status:** Accepted — 2026-12-16
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0010 — A watermark's text can be an expression over the parameters
 
-**Status:** Proposed — 2026-12-16
+**Status:** Accepted — 2026-12-16
 
 ## Context
 
