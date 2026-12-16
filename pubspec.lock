@@ -304,21 +304,19 @@ packages:
   jet_charts_core:
     dependency: transitive
     description:
-      path: "packages/jet_charts_core"
-      ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
-      resolved-ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
-      url: "https://github.com/a-urel/jet-office.git"
-    source: git
-    version: "0.1.0-dev.3"
+      name: jet_charts_core
+      sha256: cb4ba1d8d814ea1f62c22ba328f1eb1303a3158ff1da3c503937deb6ffd10698
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   jet_core:
     dependency: transitive
     description:
-      path: "packages/jet_core"
-      ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
-      resolved-ref: "3f7bea589c94d49b49395c82c79aa64388f734ea"
-      url: "https://github.com/a-urel/jet-office.git"
-    source: git
-    version: "0.1.0-dev.1"
+      name: jet_core
+      sha256: "541eb661b71e91ce495372d23a5560e8219c12c4edbf50cb41c7e08eb8b3064a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   jni:
     dependency: transitive
     description:
