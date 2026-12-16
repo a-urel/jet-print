@@ -19,16 +19,24 @@ import '../value.dart';
 /// a number/date or the pattern is malformed. This is the shared formatting
 /// core; callers decide what to do with a null (the property falls back to the
 /// unformatted value; `FORMAT` raises a [JetError]).
+///
+/// A locale without its symbols is no fault of the pattern and still throws.
 JetString? tryJetFormat(JetValue value, String pattern) {
   try {
-    return switch (value) {
-      JetNumber(value: final double v) =>
-        JetString(_formatNumber(_numberFormat(pattern), v)),
-      JetDate(value: final DateTime v) =>
-        JetString(DateFormat(pattern).format(v)),
-      _ => null,
-    };
+    switch (value) {
+      case JetNumber(value: final double v):
+        final NumberFormat? format = _numberFormat(pattern);
+        return format == null ? null : JetString(_formatNumber(format, v));
+      case JetDate(value: final DateTime v):
+        return JetString(DateFormat(pattern).format(v));
+      default:
+        return null;
+    }
   } on FormatException {
+    return null;
+  } on UnsupportedError {
+    // What intl reads but cannot print: a weekday of six letters (`EEEEEE`),
+    // and the smallest double there is with an exponent.
     return null;
   }
 }
@@ -47,15 +55,37 @@ final Object _currencySymbolKey = Object();
 T runWithCurrencySymbol<T>(String? symbol, T Function() body) =>
     runZoned(body, zoneValues: <Object?, Object?>{_currencySymbolKey: symbol});
 
+/// The most decimals intl can print: it holds them in a 64-bit integer, and one
+/// more gives wrong digits first and a division by zero later. The web has no
+/// such integer; the limit is the same there, so that a report prints alike.
+const int _maxDecimals = 18;
+
+/// [pattern] read by intl, or null when it is malformed in a way intl does not
+/// report as such.
+NumberFormat? _readNumberPattern(String pattern) {
+  final NumberFormat format;
+  try {
+    format = NumberFormat(pattern);
+  } on RangeError {
+    // The part for negative numbers ends before its digits (`#,##0.00;-`), and
+    // intl reads on past the end of the pattern.
+    return null;
+  }
+  // A percent or per mille sign moves two or three of the decimals up.
+  final int moved = switch (format.multiplier) { 1 => 0, 100 => 2, _ => 3 };
+  return format.maximumFractionDigits + moved > _maxDecimals ? null : format;
+}
+
 /// The [NumberFormat] for [pattern], printing the scoped currency symbol for
-/// `¤` when one is bound.
+/// `¤` when one is bound, or null when the pattern is malformed.
 ///
 /// intl's currency constructor also replaces the pattern's fraction digits
 /// with the currency's own (two for the lira), so a `#,##0 ¤` would print
 /// `1.234,50 ₺`. The pattern's digits are put back from a plain parse of the
 /// same pattern: only the sign may change.
-NumberFormat _numberFormat(String pattern) {
-  final NumberFormat plain = NumberFormat(pattern);
+NumberFormat? _numberFormat(String pattern) {
+  final NumberFormat? plain = _readNumberPattern(pattern);
+  if (plain == null) return null;
   final Object? symbol = Zone.current[_currencySymbolKey];
   if (symbol is! String || !pattern.contains('¤')) return plain;
   return NumberFormat.currency(symbol: symbol, customPattern: pattern)

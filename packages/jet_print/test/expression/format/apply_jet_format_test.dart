@@ -121,4 +121,79 @@ void main() {
     expect(runWithCurrencySymbol('₺', () => runWithCurrencySymbol('€', fmt)),
         '€5,00');
   });
+
+  group('a pattern intl fails on in its own way is a malformed pattern', () {
+    // intl answers most bad patterns with a FormatException. These it accepts
+    // or stumbles over, with a RangeError, an UnsupportedError or a wrong
+    // number.
+    void expectMalformed(JetValue value, String pattern) {
+      expect(tryJetFormat(value, pattern), isNull, reason: pattern);
+      expect(applyJetFormat(value, pattern), value, reason: pattern);
+      expect(runWithCurrencySymbol('₺', () => tryJetFormat(value, pattern)),
+          isNull,
+          reason: pattern);
+    }
+
+    test('a part for negative numbers that stops before its digits', () {
+      for (final String pattern in <String>[
+        '#,##0.00;-',
+        '#,##0;',
+        '#,##0.00;(',
+        "#,##0.00;'",
+        '#,##0.00;-#',
+        '¤#,##0.00;-¤',
+        '##;',
+        '0E0;-',
+      ]) {
+        for (final double v in <double>[1234.5, -1234.5, 0]) {
+          expectMalformed(JetNumber(v), pattern);
+        }
+      }
+    });
+
+    test('more decimals than a number has', () {
+      for (final String pattern in <String>[
+        '0.${'0' * 19}',
+        '0.${'#' * 19}',
+        '0.${'0' * 17}%',
+        '0.${'0' * 64}',
+        '0.${'0' * 400}',
+      ]) {
+        expectMalformed(const JetNumber(5.25), pattern);
+      }
+      expect(tryJetFormat(const JetNumber(5.25), '0.${'0' * 18}')!.value,
+          '5.25${'0' * 16}');
+      expect(tryJetFormat(const JetNumber(0.25), '0.${'0' * 16}%')!.value,
+          '25.${'0' * 16}%');
+    });
+
+    test('a weekday of six letters or more', () {
+      final JetDate date = JetDate(DateTime(2026, 6, 11));
+      expectMalformed(date, 'EEEEEE');
+      expectMalformed(date, 'EEEEEEE, d');
+    });
+  });
+
+  test('the smallest number there is does not stop an exponent pattern', () {
+    expect(() => tryJetFormat(const JetNumber(5e-324), '0E0'), returnsNormally);
+  });
+
+  test('odd patterns intl can read stay as they are', () {
+    const JetNumber n = JetNumber(-5.25);
+    expect(tryJetFormat(n, "'")!.value, '-5');
+    expect(tryJetFormat(n, "#,##0.00'")!.value, '-5.25');
+    expect(tryJetFormat(n, '#,##0.00;(#,##0.00)')!.value, '(5.25)');
+    expect(tryJetFormat(n, "0.00';'")!.value, '-5.25;');
+    expect(tryJetFormat(JetDate(DateTime(2026, 6, 11)), "'")!.value,
+        isA<String>());
+    expect(tryJetFormat(JetDate(DateTime(2026, 6, 11)), "'EEEEEE' yyyy")!.value,
+        'EEEEEE 2026');
+  });
+
+  test('a locale without its data is no fault of the pattern', () {
+    expect(
+        () => Intl.withLocale(
+            'xx', () => tryJetFormat(const JetNumber(5), '#,##0.00')),
+        throwsArgumentError);
+  });
 }

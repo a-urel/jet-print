@@ -27,4 +27,11 @@ void main() {
     expect(_eval('FORMAT(5)'), isA<JetError>());
     expect(_eval('FORMAT(5, 5)'), isA<JetError>());
   });
+
+  test('a pattern that cannot be read is an error that names it', () {
+    for (final String pattern in <String>['#,##0.00;-', '#,##0;', '###0.0.0']) {
+      expect(_eval("FORMAT(1234.5, '$pattern')"),
+          JetError('FORMAT failed: invalid pattern "$pattern"'));
+    }
+  });
 }

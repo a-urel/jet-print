@@ -109,6 +109,13 @@ What the upgrade asks of you is under *Migration*.
 
 ### Fixed
 
+- **A number pattern with an unfinished part for negative numbers no longer
+  stops the report.** `#,##0.00;-` or `#,##0;` threw a `RangeError` while the
+  report was filled. Such a pattern is now treated like any other malformed
+  one: the text prints its value unformatted, and `FORMAT` prints `!ERR` with a
+  diagnostic. The same holds for a date pattern with `EEEEEE` and for more than
+  18 decimals, which printed wrong digits from 19 on. A complete part for
+  negative numbers repeats the digits: `#,##0.00;-#,##0.00`.
 - **Printing on the web no longer keeps every printed PDF in memory** (#137).
   `JetReportPrinter` without a presenter now frees the document when the print
   dialog closes or, where the browser does not tell, at the next print: at most
