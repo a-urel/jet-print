@@ -16,10 +16,13 @@ What the upgrade asks of you is under *Migration*.
 - **Breaking (output): every chart prints in the new layout.** The chart keeps
   its place and size on the page, so texts, tables and page breaks around it do
   not move. Inside its box, an existing chart changes like this:
-  - The title is larger and centred, and the plot below it is a little smaller.
-    Value labels are centred over their bars, category names under the bar or
-    point, and the legend is one compact, centred row. Each point of a line has
-    a marker.
+  - The title is larger and centred, and the plot or pie below it is smaller.
+    Bars are much narrower, with wide gaps between them. Value labels are
+    centred over their bars, category names under the bar or point, and the
+    legend is one compact, centred row. Lines are thicker, with a marker on
+    each point. Percentages on dark pie slices are white.
+  - The value axis can end at another number and have other steps: one that
+    ended at 2500 may now end at 3000.
   - **Some numbers read differently.** Bar and line charts keep decimals, with
     the render locale's decimal separator: `0.12` prints as `0.12`, or `0,12`
     under `Locale('tr')`, where `1.1.0` rounded it to `0`. Very large numbers
