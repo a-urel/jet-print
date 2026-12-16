@@ -70,17 +70,16 @@ Five subclasses extend it, and there are no others:
 That is the entire alphabet a page is written in. Everything this library can
 print is spelled with those five:
 
-- A **chart** is paths for the series, lines for axes and gridlines, rectangles
-  for bars and text runs for labels, all assembled from pure geometry by
-  `rendering/elements/renderers/chart_element_renderer.dart` → `ChartElementRenderer`.
-  A chart whose `look` is `ChartLook.modern` is laid out by `jet_charts_core`
-  instead, and `rendering/elements/chart/modern_chart.dart` → `modernChart` turns
-  that layout into the same primitives: bars and legend swatches become
+- A **chart** is laid out by `jet_charts_core`, and
+  `rendering/elements/chart/chart_primitives.dart` → `chartPrimitives` turns
+  that layout into these primitives: bars and legend swatches become
   rectangles; gridlines, the series line, its markers and the pie slices become
   paths; labels become text runs, rotated when they are crowded. Bars and the
-  series line carry the plot as their `clip`. Both looks end in
-  the same frame, so no painter knows there are two
-  ([`decisions/0007`](decisions/0007-charts-through-jet-charts-core.md)).
+  series line carry the plot as their `clip`
+  ([`decisions/0008`](decisions/0008-one-chart-look-from-2-0.md)). A chart
+  without data is a placeholder, drawn by
+  `rendering/elements/renderers/chart_element_renderer.dart` →
+  `ChartElementRenderer`.
 - A **barcode** is a run of rectangles, plus one text run when the
   human-readable line is shown.
 - A **watermark** is a rotated text run — or a rotated image, when it carries one

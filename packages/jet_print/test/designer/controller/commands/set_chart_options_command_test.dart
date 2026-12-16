@@ -125,26 +125,6 @@ void main() {
       c.dispose();
     });
 
-    test('setting the look is one undo step and keeps every other field', () {
-      final JetReportDesignerController c = _controller();
-      final ChartElement before = elementById<ChartElement>(c, 'c1');
-      expect(before.look, ChartLook.classic);
-
-      c.setChartOptions('c1', look: ChartLook.modern);
-      expect(elementById<ChartElement>(c, 'c1'),
-          before.copyWith(look: ChartLook.modern));
-
-      // Another edit leaves the look alone.
-      c.setChartOptions('c1', showLegend: true);
-      expect(elementById<ChartElement>(c, 'c1').look, ChartLook.modern);
-
-      c.undo();
-      c.undo();
-      expect(elementById<ChartElement>(c, 'c1'), before);
-      expect(c.canUndo, isFalse);
-      c.dispose();
-    });
-
     test('is exactly one undoable step per call', () {
       final JetReportDesignerController c = _controller();
       c.setChartOptions('c1', chartType: ChartType.line);

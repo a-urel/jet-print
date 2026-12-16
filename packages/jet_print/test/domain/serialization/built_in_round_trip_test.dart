@@ -69,7 +69,6 @@ void main() {
               collectionField: 'months',
               categoryExpression: r'$F{label}',
               valueExpression: r'$F{revenue}',
-              look: ChartLook.modern,
             ),
           ],
         ),
@@ -91,6 +90,5 @@ void main() {
     expect(elements[2], isA<ImageElement>());
     expect(elements[3], isA<BarcodeElement>());
     expect(elements[4], isA<ChartElement>());
-    expect((elements[4] as ChartElement).look, ChartLook.modern);
   });
 }

@@ -394,10 +394,10 @@ RenderedReport performanceReport({int records = 1000}) {
   );
 }
 
-/// One page holding a bar chart with the modern look.
-RenderedReport modernChartReport() => const JetReportEngine().renderDefinition(
+/// One page holding a bar chart.
+RenderedReport chartReport() => const JetReportEngine().renderDefinition(
       const ReportDefinition(
-        name: 'Modern chart',
+        name: 'Chart',
         page:
             PageFormat(width: 400, height: 300, margins: JetEdgeInsets.all(16)),
         body: ReportBody(
@@ -418,7 +418,6 @@ RenderedReport modernChartReport() => const JetReportEngine().renderDefinition(
                     categoryExpression: r'$F{n}',
                     title: 'Quarterly sales',
                     showValueLabels: true,
-                    look: ChartLook.modern,
                   ),
                 ],
               )),

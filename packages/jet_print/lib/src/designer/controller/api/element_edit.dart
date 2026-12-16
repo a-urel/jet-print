@@ -161,7 +161,6 @@ extension CtrlElementEdit on JetReportDesignerController {
     bool? showValueLabels,
     bool? showLegend,
     JetColor? seriesColor,
-    ChartLook? look,
   }) =>
       _commit(SetChartOptionsCommand(
         id: id,
@@ -174,7 +173,6 @@ extension CtrlElementEdit on JetReportDesignerController {
         showValueLabels: showValueLabels,
         showLegend: showLegend,
         seriesColor: seriesColor,
-        look: look,
       ));
 
   /// Binds the [ImageElement] [id] to read its picture from the data [field].

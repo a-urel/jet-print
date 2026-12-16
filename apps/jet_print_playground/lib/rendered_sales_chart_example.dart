@@ -39,17 +39,19 @@ JetDataSource salesChartDataSource() =>
 /// Renders [salesChartDefinition] over [salesChartDataSource] through the
 /// native [JetReportEngine.renderDefinition] path — the same single call the
 /// designer tab's preview uses. [definition] defaults to the bundled sample so
-/// the designer can pass its LIVE edits; [source] defaults to the sample data.
+/// the designer can pass its LIVE edits; [source] defaults to the sample data;
+/// [locale] sets the decimal separator of the numbers in the charts.
 RenderedReport renderSalesChartDefinition({
   ReportDefinition? definition,
   JetDataSource? source,
+  Locale locale = const Locale('en'),
   List<JetFontFamily> fonts = const <JetFontFamily>[],
 }) =>
     JetReportEngine().renderDefinition(
       definition ?? salesChartDefinition(),
       source ?? salesChartDataSource(),
       options: RenderOptions(
-        locale: const Locale('en'),
+        locale: locale,
         knownFields: _schemaFieldNames(salesChartSchema.fields),
         fonts: fonts,
       ),

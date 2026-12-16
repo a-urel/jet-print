@@ -140,10 +140,8 @@ void main() {
     });
   });
 
-  test('a modern chart exports to PDF and its labels are extractable',
-      () async {
-    final PdfInspector pdf =
-        PdfInspector(await exporter.toPdf(modernChartReport()));
+  test('a chart exports to PDF and its labels are extractable', () async {
+    final PdfInspector pdf = PdfInspector(await exporter.toPdf(chartReport()));
     expect(
         pdf.allText,
         containsAll(

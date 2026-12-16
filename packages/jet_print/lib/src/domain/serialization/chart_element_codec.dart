@@ -7,7 +7,6 @@ import '../elements/chart_element.dart';
 import '../geometry.dart';
 import '../styles/color.dart';
 import 'element_codec.dart';
-import 'report_format_exception.dart';
 
 /// Serializes [ChartElement] to/from its field map.
 class ChartElementCodec extends ElementCodec<ChartElement> {
@@ -38,7 +37,6 @@ class ChartElementCodec extends ElementCodec<ChartElement> {
       seriesColor: json['seriesColor'] is String
           ? JetColor.fromJson(json['seriesColor']! as String)
           : kDefaultChartColor,
-      look: _parseLook(json['look']),
       name: json['name'] as String?,
       visible: json['visible'] is Map
           ? BoolProperty.fromJson(
@@ -62,20 +60,7 @@ class ChartElementCodec extends ElementCodec<ChartElement> {
         if (el.showLegend) 'showLegend': true,
         if (el.seriesColor != kDefaultChartColor)
           'seriesColor': el.seriesColor.toJson(),
-        if (el.look != ChartLook.classic) 'look': el.look.name,
         if (el.name != null) 'name': el.name,
         if (el.visible != const BoolProperty()) 'visible': el.visible.toJson(),
       };
-
-  /// Absent means classic. An unknown look is refused, not preserved as an
-  /// unknown `chartType` is: a build that adds a look stamps the reports that
-  /// use it with a newer schema version, so one never reaches this codec.
-  static ChartLook _parseLook(Object? raw) {
-    if (raw == null) return ChartLook.classic;
-    final ChartLook? look = ChartLook.values.asNameMap()[raw];
-    if (look == null) {
-      throw ReportFormatException('Unknown chart look "$raw".');
-    }
-    return look;
-  }
 }

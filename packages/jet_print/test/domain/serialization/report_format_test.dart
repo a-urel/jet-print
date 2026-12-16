@@ -122,8 +122,7 @@ void main() {
 
     test('preserves an unknown element type byte-for-byte', () {
       final Map<String, Object?> wire = <String, Object?>{
-        'schemaVersion':
-            JetReportFormat.encodeDefinition(_fixture())['schemaVersion'],
+        'schemaVersion': 2,
         'name': 'Custom',
         'page': PageFormat.a4Portrait.toJson(),
         'furniture': <String, Object?>{},

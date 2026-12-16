@@ -13,8 +13,6 @@ import 'support/designer_harness.dart';
 const String _p = 'jet_print.designer.properties';
 
 ValueKey<String> _chartTypeKey(String id) => ValueKey<String>('$_p.chart.$id');
-ValueKey<String> _chartLookKey(String id) =>
-    ValueKey<String>('$_p.field.chartLook.$id');
 ValueKey<String> _chartValueKey(String id) =>
     ValueKey<String>('$_p.field.chartValue.$id');
 ValueKey<String> _chartCategoryKey(String id) =>
@@ -136,50 +134,13 @@ void main() {
     expect(_chart(c).valueExpression, r'$F{profit}');
   });
 
-  testWidgets('the inspector shows the chart look and changes it',
-      (WidgetTester tester) async {
-    final JetReportDesignerController c = await _pump(tester);
-    final Finder row = find.byKey(_chartLookKey('c1'));
-    Finder inRow(String text) =>
-        find.descendant(of: row, matching: find.text(text));
-
-    expect(find.text('Look'), findsOneWidget);
-    expect(inRow('Classic'), findsOneWidget);
-
-    await tester.ensureVisible(row);
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Modern').last);
-    await tester.pumpAndSettle();
-
-    expect(_chart(c).look, ChartLook.modern);
-    expect(inRow('Modern'), findsOneWidget);
-    expect(c.canUndo, isTrue);
-  });
-
-  testWidgets('the look row follows an undo and a change of selection',
-      (WidgetTester tester) async {
-    final JetReportDesignerController c = await _pump(tester);
-    Finder shown(String id, String text) => find.descendant(
-        of: find.byKey(_chartLookKey(id)), matching: find.text(text));
-
-    c.setChartOptions('c1', look: ChartLook.modern);
-    await tester.pumpAndSettle();
-    expect(shown('c1', 'Modern'), findsOneWidget);
-
-    c.undo();
-    await tester.pumpAndSettle();
-    expect(shown('c1', 'Classic'), findsOneWidget);
-
-    c.setChartOptions('c1', look: ChartLook.modern);
-    c.duplicate();
-    final String copy = c.selection.ids.single;
-    c.setChartOptions(copy, look: ChartLook.classic);
-    await tester.pumpAndSettle();
-    expect(shown(copy, 'Classic'), findsOneWidget);
-    c.select('c1');
-    await tester.pumpAndSettle();
-    expect(shown('c1', 'Modern'), findsOneWidget);
+  // There is one chart layout (docs/decisions/0008), so there is no choice.
+  testWidgets('the inspector offers no look', (WidgetTester tester) async {
+    await _pump(tester);
+    expect(find.text('Type'), findsWidgets, reason: 'the section is open');
+    expect(find.byKey(const ValueKey<String>('$_p.field.chartLook.c1')),
+        findsNothing);
+    expect(find.text('Look'), findsNothing);
   });
 
   // Regression: the inspector committed `title: null` for an emptied field, and
@@ -250,7 +211,5 @@ void main() {
         .elements;
     expect(elements.whereType<ChartElement>(), hasLength(1));
     expect(elements.first, isA<ChartElement>());
-    expect((elements.first as ChartElement).look, ChartLook.classic,
-        reason: 'a newly placed chart keeps the look it always had');
   });
 }

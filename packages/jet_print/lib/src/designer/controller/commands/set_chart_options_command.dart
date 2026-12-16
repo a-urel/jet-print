@@ -33,7 +33,6 @@ class SetChartOptionsCommand extends ElementEditCommand<ChartElement> {
     this.showValueLabels,
     this.showLegend,
     this.seriesColor,
-    this.look,
   }) : super(id);
 
   /// The chart form (null = leave unchanged).
@@ -63,9 +62,6 @@ class SetChartOptionsCommand extends ElementEditCommand<ChartElement> {
   /// Series color (null = leave unchanged).
   final JetColor? seriesColor;
 
-  /// How the chart is laid out (null = leave unchanged).
-  final ChartLook? look;
-
   @override
   String get label => 'Edit chart';
 
@@ -80,6 +76,5 @@ class SetChartOptionsCommand extends ElementEditCommand<ChartElement> {
         showValueLabels: showValueLabels,
         showLegend: showLegend,
         seriesColor: seriesColor,
-        look: look,
       );
 }

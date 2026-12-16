@@ -10,10 +10,12 @@ themselves.
 
 ![The jet_print designer: toolbox, canvas, data fields and property inspector](https://raw.githubusercontent.com/a-urel/jet-print/main/packages/jet_print/doc/screenshots/designer.png)
 
-> **Status: 1.0, stable.** Within `1.x` an upgrade changes no public API, no
+> **Status: stable.** Within `2.x` an upgrade changes no public API, no
 > default, and nothing a report prints for a definition `validate` accepts;
-> anything that would break these promises waits for `2.0`. What counts as
-> breaking is set out in
+> anything that would break these promises waits for `3.0`. There is one
+> exception: a minor release may improve how a chart is drawn inside its box
+> ([decision 0008](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0008-one-chart-look-from-2-0.md)).
+> What counts as breaking is set out in
 > [decision 0004](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0004-what-1-0-must-settle.md),
 > and every change is listed in the [changelog](CHANGELOG.md).
 
@@ -31,9 +33,8 @@ themselves.
 - **Expressions and totals.** `$F{field}`, `$P{parameter}` and
   `$V{PAGE_NUMBER}` references, functions, and `SUM`/`AVG`/`COUNT`/`MIN`/`MAX`
   per group or for the whole report, with ICU number and date formats.
-- **Elements.** Text, shapes, images, bar, line and pie charts in a classic or
-  a modern look, crosstab (pivot) tables, watermarks, and 20+ barcode and QR
-  symbologies.
+- **Elements.** Text, shapes, images, bar, line and pie charts, crosstab
+  (pivot) tables, watermarks, and 20+ barcode and QR symbologies.
 - **Data from anywhere.** In-memory rows, JSON, your own Dart objects, or a
   paged source.
 - **Real output.** PDFs with selectable text and embedded fonts, PNG pages, and

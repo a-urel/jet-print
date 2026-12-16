@@ -1,5 +1,5 @@
-/// Draws a chart with the modern look: `jet_charts_core` lays it out and the
-/// result becomes frame primitives, the same ones the classic look ends in.
+/// Draws a chart: `jet_charts_core` lays it out and the result becomes frame
+/// primitives.
 library;
 
 import 'package:intl/intl.dart';
@@ -15,8 +15,7 @@ import '../../text/text_measurer.dart';
 import 'chart_frame_converter.dart';
 import 'chart_model_mapper.dart';
 
-/// The primitives of [el] with the modern look, placed at [bounds] in paint
-/// order and tagged with the element's id.
+/// The primitives of [el], placed at [bounds] in paint order and tagged with the element's id.
 ///
 /// Empty when [bounds] has no finite, positive area, or is too small for core
 /// to place a plot; neither is reported. [palette] colours the
@@ -28,7 +27,7 @@ import 'chart_model_mapper.dart';
 /// repeated over records that lose different numbers of texts still gives the
 /// report one warning. Category and axis labels that were thinned out are
 /// expected and not reported.
-List<FramePrimitive> modernChart(
+List<FramePrimitive> chartPrimitives(
   ChartElement el, {
   required JetRect bounds,
   required TextMeasurer measurer,

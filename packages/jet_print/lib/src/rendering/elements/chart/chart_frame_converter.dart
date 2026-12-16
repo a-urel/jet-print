@@ -1,9 +1,8 @@
 /// Converts a jet_charts_core layout into frame primitives, so the canvas,
 /// preview, PNG and PDF keep drawing one recorded picture.
 ///
-/// Only charts with the modern look come through here (`modern_chart.dart`);
-/// classic ones are still laid out with `chart_geometry.dart`
-/// (`docs/decisions/0007`).
+/// Every chart with data comes through here (`chart_primitives.dart`,
+/// `docs/decisions/0008`).
 library;
 
 import 'dart:math' as math;

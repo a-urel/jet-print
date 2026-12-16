@@ -1,6 +1,6 @@
 /// Versioned JSON (de)serialization for [ReportDefinition] — the reified report
 /// model (schema v2, v3 for a report on roll paper, and v4 for one with a
-/// modern chart).
+/// chart).
 ///
 /// Mirrors the legacy [encodeTemplate]/[decodeTemplate] codec but walks the
 /// section tree (furniture + body + scopes) and routes every band's elements
@@ -33,14 +33,13 @@ import 'report_format_exception.dart';
 /// The newest reified-report schema version this build reads and writes.
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
-/// version 4 is version 3 plus a chart's look (`ChartElement.look`). A document
-/// is stamped with the lowest version that holds it ([schemaVersionFor]), so a
-/// report that uses neither is still written at
+/// version 4 marks a report with a chart, which 1.x lays out another way. A
+/// document is stamped with the lowest version that holds it
+/// ([schemaVersionFor]), so a report that uses neither is still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
-/// read only version 2, while one that does is refused by a build that does not
-/// know the key, instead of being opened without it and losing it on save.
-const int kReportDefinitionSchemaVersion =
-    kReportDefinitionChartLookSchemaVersion;
+/// read only version 2, while one that does is refused by an older build,
+/// instead of losing its roll on save or printing another picture.
+const int kReportDefinitionSchemaVersion = kReportDefinitionChartSchemaVersion;
 
 /// The version a report that uses nothing newer is written at: the reified
 /// tree format every build since its introduction reads.
@@ -49,21 +48,22 @@ const int kReportDefinitionBaselineSchemaVersion = 2;
 /// The version that added roll paper (`PageFormat.continuous`).
 const int kReportDefinitionRollPaperSchemaVersion = 3;
 
-/// The version that added a chart's look (`ChartElement.look`).
-const int kReportDefinitionChartLookSchemaVersion = 4;
+/// The version of a report with a chart, since 2.0.0. It adds no key: it keeps
+/// 1.x, whose charts look different, from printing the report
+/// (`docs/decisions/0008`).
+const int kReportDefinitionChartSchemaVersion = 4;
 
-/// The lowest schema version that holds [def]: 4 when any chart in it has a
-/// look other than classic, else 3 when its page is continuous, otherwise
+/// The lowest schema version that holds [def]: 4 when it has a chart, else 3
+/// when its page is continuous, otherwise
 /// [kReportDefinitionBaselineSchemaVersion].
 ///
-/// A chart inside an [UnknownScopeNode] is not seen, so a version 4 document
-/// whose only modern chart is in one is written back at a lower version. No
-/// look is lost: a build that opens it keeps that node verbatim as well.
+/// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
+/// chart is in one is written at a lower version. An older build that opens it
+/// does not draw that node either, and keeps it verbatim as this one does.
 int schemaVersionFor(ReportDefinition def) {
-  final bool hasChartLook = bandsOf(def).any((Band band) => band.elements.any(
-      (ReportElement element) =>
-          element is ChartElement && element.look != ChartLook.classic));
-  if (hasChartLook) return kReportDefinitionChartLookSchemaVersion;
+  final bool hasChart = bandsOf(def).any((Band band) =>
+      band.elements.any((ReportElement element) => element is ChartElement));
+  if (hasChart) return kReportDefinitionChartSchemaVersion;
   if (def.page.continuous) return kReportDefinitionRollPaperSchemaVersion;
   return kReportDefinitionBaselineSchemaVersion;
 }
@@ -212,9 +212,8 @@ ReportDefinition decodeDefinition(
         'Report schemaVersion $rawVersion is newer than this build supports '
         '($kReportDefinitionSchemaVersion).');
   }
-  // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 an
-  // optional chart key), so only a document older than the baseline needs
-  // migrating.
+  // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 adds
+  // none), so only a document older than the baseline needs migrating.
   final Map<String, Object?> upgraded =
       rawVersion < kReportDefinitionBaselineSchemaVersion
           ? runMigrations(

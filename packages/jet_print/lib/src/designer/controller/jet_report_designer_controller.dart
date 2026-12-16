@@ -15,7 +15,7 @@ import '../../domain/detail_scope.dart';
 import '../../domain/diagnostic.dart';
 import '../../domain/elements/barcode_element.dart'
     show BarcodeSymbology, QrErrorCorrectionLevel;
-import '../../domain/elements/chart_element.dart' show ChartLook, ChartType;
+import '../../domain/elements/chart_element.dart' show ChartType;
 import '../../domain/elements/shape_element.dart';
 import '../../domain/elements/text_element.dart';
 import '../../domain/geometry.dart';

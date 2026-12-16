@@ -4,7 +4,7 @@
 // are used ONLY inside `lib/src/rendering/elements/chart/`, and that nothing
 // in that directory reaches the public API. Their releases are not ours: a
 // type of theirs in a signature outside the directory would make their next
-// breaking change a breaking change of jet_print (docs/decisions/0007).
+// breaking change a breaking change of jet_print (docs/decisions/0008).
 //
 // Not checked: a file outside the directory that calls into it and lets a type
 // of theirs be inferred, without importing either package. Only the entry the

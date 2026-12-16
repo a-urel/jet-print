@@ -50,42 +50,24 @@ void main() {
     expect(codec.toJson(el).containsKey('points'), isFalse);
   });
 
-  group('look', () {
-    const ChartElement classic = ChartElement(
-        id: 'c4',
-        bounds: JetRect(x: 0, y: 0, width: 10, height: 10),
-        chartType: ChartType.bar,
-        collectionField: 'm',
-        valueExpression: r'$F{v}');
-
-    test('a chart without look is classic and writes no key', () {
-      final Map<String, Object?> json = codec.toJson(classic);
-      expect(json.containsKey('look'), isFalse);
-      expect(codec.fromJson(json).look, ChartLook.classic);
+  // Builds of the unreleased 1.2.0 wrote a `look` ("classic" or "modern").
+  // There is one layout now, so whatever the key says the chart opens and the
+  // key is not written back.
+  for (final Object? look in <Object?>['modern', 'classic', 'retro', 3, null]) {
+    test('a saved "look" of $look is ignored and not written back', () {
+      const ChartElement plain = ChartElement(
+          id: 'c4',
+          bounds: JetRect(x: 0, y: 0, width: 10, height: 10),
+          chartType: ChartType.bar,
+          collectionField: 'm',
+          valueExpression: r'$F{v}');
+      final Map<String, Object?> json = codec.toJson(plain);
+      final ChartElement opened =
+          codec.fromJson(<String, Object?>{...json, 'look': look});
+      expect(opened, plain);
+      expect(codec.toJson(opened), json);
     });
-
-    test('a modern chart writes "look": "modern" and round-trips', () {
-      final ChartElement modern = classic.copyWith(look: ChartLook.modern);
-      final Map<String, Object?> json = codec.toJson(modern);
-      expect(json['look'], 'modern');
-      expect(codec.fromJson(json), modern);
-    });
-
-    // Unlike an unknown chartType, which is preserved and drawn as bars: a
-    // build that adds a look stamps its reports with a newer schema version,
-    // so this name can only come from a malformed document.
-    for (final Object look in <Object>['retro', 3]) {
-      test('an unknown look ($look) is refused with the value named', () {
-        expect(
-            () => codec.fromJson(
-                <String, Object?>{...codec.toJson(classic), 'look': look}),
-            throwsA(isA<ReportFormatException>().having(
-                (ReportFormatException e) => e.message,
-                'message',
-                allOf(contains('look'), contains('$look')))));
-      });
-    }
-  });
+  }
 
   // Regression: an unrecognized chartType (one a newer build added) loaded as
   // bar and re-saved as "bar", silently replacing the author's choice.

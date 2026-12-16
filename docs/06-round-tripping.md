@@ -19,19 +19,21 @@ The version is `domain/serialization/report_definition_codec.dart` →
 `kReportDefinitionSchemaVersion`, currently `4`: the newest this build reads and writes.
 It is stamped as the first key of every document, but each document carries the *lowest*
 version that holds it, from `schemaVersionFor`. Version 3 is version 2 plus roll paper
-(`PageFormat.continuous`), and version 4 is version 3 plus a chart's look
-(`ChartElement.look`). So a report with a modern chart anywhere in it is stamped `4`,
-any other report on roll paper `3`, and every other report
-`kReportDefinitionBaselineSchemaVersion`, `2`, byte-for-byte as a build before roll
-paper wrote it, and such a build still opens it. A roll report, which that build could
-only open as a sheet and flatten on save, is refused there instead, and so is a modern
-chart in a build that would drop its look. The stamp covers what this build can read: a
-modern chart inside an unknown scope node does not raise it, and need not, since an
-older build keeps that node verbatim too. `decodeDefinition` reads the version before
-anything else, and the three branches are not symmetric. Not an `int` — missing, a
-string, a double — is a `ReportFormatException`; greater than this build's is a
-`ReportFormatException` naming both numbers, nothing else attempted; only *less than the
-baseline* reaches `runMigrations`, since versions 2 to 4 share one shape.
+(`PageFormat.continuous`), and version 4 marks a report with a chart. So a report with
+a chart anywhere in it is stamped `4`, any other report on roll paper `3`, and every
+other report `kReportDefinitionBaselineSchemaVersion`, `2`, byte-for-byte as a build
+before roll paper wrote it, and such a build still opens it. A roll report, which that
+build could only open as a sheet and flatten on save, is refused there instead. Version 4
+is different: it adds no key. The chart layout changed in 2.0.0, and a 1.x build would
+open the report and print another picture of it
+([`decisions/0008`](decisions/0008-one-chart-look-from-2-0.md)). The stamp covers what
+this build can read: a chart inside an unknown scope node does not raise it, and need
+not, since an older build draws nothing for that node and keeps it verbatim too.
+`decodeDefinition` reads the version before anything else, and the three branches are
+not symmetric. Not an `int` — missing, a string, a double — is a
+`ReportFormatException`; greater than this build's is a `ReportFormatException` naming
+both numbers, nothing else attempted; only *less than the baseline* reaches
+`runMigrations`, since versions 2 to 4 share one shape.
 
 An older file opens; a newer-versioned one does not. Which is how to read the rule: the
 promise about a newer build's work surviving is not about a bumped `schemaVersion` at
@@ -39,7 +41,7 @@ all. It covers what a newer build adds *without* bumping it — a new element ty
 scope-node kind — which still writes `schemaVersion: 2` and lands in this decoder. A new
 *field* on a known object is the case that promise does not cover: an older build has
 nowhere to keep a key it does not know, and drops it on save. When losing it would
-silently change what prints, as losing `continuous` or a chart's `look` would, stamp the
+silently change what prints, as losing `continuous` would, stamp the
 documents that use it with a new version, as `schemaVersionFor` does, rather than every
 document.
 
@@ -156,10 +158,10 @@ two page headers loses one. An upgrade, not a round-trip.
 
 Adding a schema version means bumping `kReportDefinitionSchemaVersion` — the newest
 version `decodeDefinition` accepts — and recording it in
-`packages/jet_print/CHANGELOG.md`. A version that only adds an optional key, as `3` and
-`4` did, needs no migration: `schemaVersionFor` stamps it on the documents that use the
-key, which `test/domain/serialization/continuous_schema_version_test.dart` pins for `3`
-and `chart_look_schema_version_test.dart`, beside it, for `4`. Give each such version a
+`packages/jet_print/CHANGELOG.md`. A version that keeps the shape, as `3` and `4` did,
+needs no migration: `schemaVersionFor` stamps it on the documents it is for, which
+`test/domain/serialization/continuous_schema_version_test.dart` pins for `3` and
+`chart_schema_version_test.dart`, beside it, for `4`. Give each such version a
 constant of its own there: returning the newest one would restamp every roll report at
 the next bump. A version that changes the shape needs the `N → N+1` migration, added to
 `JetReportFormat`'s `_definitionMigrations`, *and* raising
@@ -170,7 +172,7 @@ migration's own decode test does, written the way
 `test/domain/serialization/migration_v1_to_v2_test.dart` decodes each v1 fixture through
 `JetReportFormat`, not through the migration alone. `runMigrations` then walks every
 step from the document's version, so the `2 → 3` and `3 → 4` steps that roll paper and
-the chart look never needed must exist too, as identities — a missing step throws, as
+charts never needed must exist too, as identities — a missing step throws, as
 `test/domain/serialization/migration_test.dart` pins — and `schemaVersionFor` must stamp
 the new version on every document. The rule names the migration and the entry.
 

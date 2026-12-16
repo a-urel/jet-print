@@ -12,5 +12,5 @@ packages/jet_print/test/tool/*.md text eol=lf
 *.sh text eol=lf
 scripts/ai_review/*.md text eol=lf
 
-# The classic charts' primitives as recorded at b717c17f, compared as text.
+# The chart placeholders' primitives as recorded at b717c17f, compared as text.
 packages/jet_print/test/fixtures/*.txt text eol=lf

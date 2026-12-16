@@ -56,31 +56,6 @@ void main() {
     expect(make().copyWith(title: () => 'Other'), isNot(equals(make())));
   });
 
-  test('look is classic unless chosen', () {
-    expect(make().look, ChartLook.classic);
-  });
-
-  test('look survives withBounds, withName, withVisible and copyWith', () {
-    final ChartElement modern = make().copyWith(look: ChartLook.modern);
-    expect(modern.look, ChartLook.modern);
-    expect(
-        modern
-            .withBounds(const JetRect(x: 5, y: 6, width: 50, height: 40))
-            .look,
-        ChartLook.modern);
-    expect(modern.withName('Chart A').look, ChartLook.modern);
-    expect(modern.withVisible(const BoolProperty(expression: r'$F{show}')).look,
-        ChartLook.modern);
-    expect(modern.copyWith(chartType: ChartType.pie, title: () => null).look,
-        ChartLook.modern);
-  });
-
-  test('look takes part in equality', () {
-    final ChartElement modern = make().copyWith(look: ChartLook.modern);
-    expect(modern, isNot(equals(make())));
-    expect(modern, equals(make().copyWith(look: ChartLook.modern)));
-  });
-
   // Regression: title and categoryExpression took plain nullable parameters, so
   // `copyWith(title: null)` could not clear them.
   test('copyWith clears title and categoryExpression with a null thunk', () {

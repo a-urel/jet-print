@@ -301,7 +301,7 @@ extension _ElementInspector on _PropertiesPanelState {
           ),
         ),
       ],
-      // Chart inspector: type and look pickers, binding (collection +
+      // Chart inspector: type picker, binding (collection +
       // expressions), chrome toggles (showAxes / showValueLabels / showLegend),
       // and series color. Each control dispatches one setChartOptions call → one
       // undoable step.
@@ -330,27 +330,6 @@ extension _ElementInspector on _PropertiesPanelState {
                   ],
                   onChanged: (ChartType? v) {
                     if (v != null) controller.setChartOptions(id, chartType: v);
-                  },
-                ),
-              ),
-              // --- Look --------------------------------------------------------
-              _LabeledRow(
-                label: l10n.propertiesChartLook,
-                child: ShadSelect<ChartLook>(
-                  key: ValueKey<String>('$_p.field.chartLook.$id'),
-                  selectedOptionBuilder:
-                      (BuildContext context, ChartLook value) =>
-                          Text(_chartLookLabel(value, l10n)),
-                  initialValue: element.look,
-                  options: <Widget>[
-                    for (final ChartLook look in ChartLook.values)
-                      ShadOption<ChartLook>(
-                        value: look,
-                        child: Text(_chartLookLabel(look, l10n)),
-                      ),
-                  ],
-                  onChanged: (ChartLook? v) {
-                    if (v != null) controller.setChartOptions(id, look: v);
                   },
                 ),
               ),
@@ -511,13 +490,6 @@ extension _ElementInspector on _PropertiesPanelState {
         ChartType.bar => LucideIcons.chartColumn,
         ChartType.line => LucideIcons.chartLine,
         ChartType.pie => LucideIcons.chartPie,
-      };
-
-  /// The localized label of a [ChartLook].
-  String _chartLookLabel(ChartLook look, JetPrintLocalizations l10n) =>
-      switch (look) {
-        ChartLook.classic => l10n.chartLookClassic,
-        ChartLook.modern => l10n.chartLookModern,
       };
 
   /// A [ChartType] dropdown entry: its glyph beside its localized label.

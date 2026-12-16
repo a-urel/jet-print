@@ -78,7 +78,6 @@ void main() {
         'Kitchen ticket',
         'Custom',
         'Sales Chart',
-        'Sales charts, modern look',
         'Sales Pivot',
       ]) {
         expect(navItem(label), findsOneWidget, reason: '"$label" nav entry');
@@ -137,7 +136,6 @@ void main() {
       for (final (String label, String report, String printed)
           in const <(String, String, String)>[
         ('Sales Chart', 'Sales Chart', 'Jan'),
-        ('Sales charts, modern look', 'Sales charts, modern look', 'Jan'),
         ('Sales Pivot', 'Sales Pivot', 'Q1'),
       ]) {
         await tester.ensureVisible(navItem(label));
@@ -196,7 +194,6 @@ void main() {
         'Kitchen ticket',
         'Custom',
         'Sales Chart',
-        'Sales charts, modern look',
         'Sales Pivot',
         'Empty',
       ]) {

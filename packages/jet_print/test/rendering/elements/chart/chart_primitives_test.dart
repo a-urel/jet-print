@@ -1,4 +1,4 @@
-// A chart with the modern look: laid out by jet_charts_core, drawn as frame
+// A chart with data: laid out by jet_charts_core, drawn as frame
 // primitives.
 import 'dart:math' as math;
 import 'dart:ui' show Locale;
@@ -17,7 +17,7 @@ import 'package:jet_print/src/domain/report_definition.dart';
 import 'package:jet_print/src/domain/report_element.dart';
 import 'package:jet_print/src/domain/styles/color.dart';
 import 'package:jet_print/src/domain/styles/text_style.dart';
-import 'package:jet_print/src/rendering/elements/chart/modern_chart.dart';
+import 'package:jet_print/src/rendering/elements/chart/chart_primitives.dart';
 import 'package:jet_print/src/rendering/elements/renderers/chart_element_renderer.dart';
 import 'package:jet_print/src/rendering/engine/jet_report_engine.dart';
 import 'package:jet_print/src/rendering/engine/render_options.dart';
@@ -61,7 +61,6 @@ ChartElement _chart({
       showAxes: axes,
       seriesColor: _blue,
       points: points,
-      look: ChartLook.modern,
     );
 
 final TextMeasurer _measurer =
@@ -71,7 +70,7 @@ List<FramePrimitive> _draw(ChartElement el,
         {JetRect? bounds,
         TextMeasurer? measurer,
         void Function(String)? onWarning}) =>
-    modernChart(el,
+    chartPrimitives(el,
         bounds: bounds ?? el.bounds,
         measurer: measurer ?? _measurer,
         palette: kChartPalette,
@@ -84,7 +83,7 @@ List<String> _texts(Iterable<FramePrimitive> primitives) => <String>[
 
 ReportDefinition _definition(JetRect bounds, bool labels, String? title) =>
     ReportDefinition(
-      name: 'modern',
+      name: 'chart',
       page: const PageFormat(
           width: 400, height: 300, margins: JetEdgeInsets.all(10)),
       body: ReportBody(
@@ -255,6 +254,50 @@ void main() {
     }
   });
 
+  // Regression (#63, #68): such a maximum once threw, or never ended, while the
+  // axis was scaled.
+  test('extreme finite values end, and draw nothing that is not finite', () {
+    for (final ChartType type in ChartType.values) {
+      for (final double extreme in <double>[
+        double.maxFinite,
+        double.maxFinite / 3,
+        -double.maxFinite,
+        double.minPositive,
+        1e-320,
+      ]) {
+        final List<FramePrimitive> drawn = _draw(_chart(
+            type: type,
+            points: <ChartPoint>[
+              const ChartPoint('a', 1),
+              ChartPoint('b', extreme)
+            ]));
+        expect(drawn.length, lessThan(200), reason: '$type $extreme');
+        for (final FramePrimitive p in drawn) {
+          expect(_numbers(p).where((double v) => !v.isFinite), isEmpty,
+              reason: '$type $extreme $p');
+        }
+      }
+    }
+  });
+
+  test('a pie splits the circle by value and closes every slice', () {
+    final List<PathPrimitive> slices = _draw(_chart(
+            type: ChartType.pie,
+            points: const <ChartPoint>[ChartPoint('a', 1), ChartPoint('b', 3)]))
+        .whereType<PathPrimitive>()
+        .where((PathPrimitive p) => kChartPalette.contains(p.fill))
+        .toList();
+    expect(slices, hasLength(2));
+    final List<double> sweeps = <double>[
+      for (final PathPrimitive p in slices)
+        p.commands.whereType<ArcTo>().single.sweepAngle,
+    ];
+    expect(sweeps[0] + sweeps[1], closeTo(2 * math.pi, 1e-6));
+    expect(sweeps[1], closeTo(3 * sweeps[0], 1e-6));
+    expect(slices.map((PathPrimitive p) => p.commands.last),
+        everyElement(isA<ClosePath>()));
+  });
+
   for (final int count in <int>[40, 100]) {
     test('$count long categories stay inside the element', () {
       for (final ChartType type in ChartType.values) {
@@ -280,7 +323,7 @@ void main() {
     });
   }
 
-  test('a watermark and a shape behind a modern chart stay visible', () {
+  test('a watermark and a shape behind a chart stay visible', () {
     for (final ChartType type in ChartType.values) {
       for (final FramePrimitive p in _draw(_chart(type: type, axes: false))) {
         final JetColor? fill = switch (p) {

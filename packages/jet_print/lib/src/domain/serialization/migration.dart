@@ -8,7 +8,7 @@ import 'report_format_exception.dart';
 /// Implementations are pure map-to-map transforms; chain them with
 /// [runMigrations]. A schema bump that changes the document's shape ships
 /// exactly one migration for the previous version, so any older file can be
-/// walked forward; one that only adds an optional key needs none.
+/// walked forward; one that keeps the shape needs none.
 abstract class SchemaMigration {
   /// The schema version this migration upgrades **from**.
   int get fromVersion;

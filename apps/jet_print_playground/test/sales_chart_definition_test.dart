@@ -35,6 +35,19 @@ void main() {
       );
     });
 
+    test('one bar, one line and one pie chart', () {
+      expect(
+          salesChartDefinition()
+              .body
+              .root
+              .children
+              .whereType<BandNode>()
+              .expand((BandNode n) => n.band.elements)
+              .whereType<ChartElement>()
+              .map((ChartElement c) => c.chartType),
+          <ChartType>[ChartType.bar, ChartType.line, ChartType.pie]);
+    });
+
     test('validate(salesChartDefinition()) reports no errors', () {
       // Error-severity only (not `isEmpty` on the whole list): this is the
       // exact check that flags a `title`-typed band in the detail slot, and it

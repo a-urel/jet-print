@@ -1,10 +1,8 @@
-// What a classic chart draws, written out as text.
+// What a chart without points draws, written out as text.
 //
-// `classicChartsText` was run on commit b717c17f, before charts could be laid
-// out by jet_charts_core, and its result is
-// `test/fixtures/classic_charts_b717c17f.txt`. This file therefore only uses
-// what that commit already had: no `look`, and no field added to a primitive
-// since.
+// `chartPlaceholdersText` was run on commit b717c17f and its result is
+// `test/fixtures/chart_placeholders_b717c17f.txt`: the design canvas showed
+// this before charts were laid out by jet_charts_core, and still must.
 import 'package:jet_print/src/domain/elements/chart_element.dart';
 import 'package:jet_print/src/domain/geometry.dart';
 import 'package:jet_print/src/domain/page_format.dart';
@@ -15,57 +13,31 @@ import 'package:jet_print/src/rendering/frame/primitive.dart';
 import 'package:jet_print/src/rendering/text/font_registry.dart';
 import 'package:jet_print/src/rendering/text/metrics_text_measurer.dart';
 
-/// Every primitive of a set of classic charts, one per line. [digits] is how
-/// many decimals a number keeps: 6 for the committed file, because `sin` and
-/// `cos` may differ in their last bits between platforms.
-String classicChartsText({int digits = 6}) {
+/// Every primitive of the placeholder of each chart type, one per line.
+/// [digits] is how many decimals a number keeps: 6 for the committed file,
+/// because `sin` and `cos` may differ in their last bits between platforms.
+String chartPlaceholdersText({int digits = 6}) {
   final StringBuffer out = StringBuffer();
   final RenderContext ctx = RenderContext(
       measurer: MetricsTextMeasurer(FontRegistry()..registerDefault()));
   for (final ChartType type in ChartType.values) {
-    for (final (String name, ChartElement el) in <(String, ChartElement)>[
-      ('full', _chart(type, _months, title: 'Sales', all: true)),
-      ('plain', _chart(type, _months)),
-      ('negative and small', _chart(type, _awkward, all: true)),
-      ('empty', _chart(type, const <ChartPoint>[], title: 'Sales')),
-    ]) {
-      out.writeln('# ${type.name}, $name');
-      final FrameBuilder fb = FrameBuilder(PageFormat.a4Portrait);
-      const ChartElementRenderer().emit(el, ctx, el.bounds, fb);
-      for (final FramePrimitive p in fb.build().primitives) {
-        out.writeln(_primitive(p, digits));
-      }
-    }
-  }
-  return out.toString();
-}
-
-const List<ChartPoint> _months = <ChartPoint>[
-  ChartPoint('Jan', 1200),
-  ChartPoint('Feb', 1800),
-  ChartPoint('Mar', 1500),
-  ChartPoint('Apr', 2400),
-];
-
-const List<ChartPoint> _awkward = <ChartPoint>[
-  ChartPoint('A long category name', 0.12),
-  ChartPoint('B', -0.5),
-  ChartPoint('C', 0.37),
-];
-
-ChartElement _chart(ChartType type, List<ChartPoint> points,
-        {String? title, bool all = false}) =>
-    ChartElement(
+    out.writeln('# ${type.name}');
+    final ChartElement el = ChartElement(
       id: 'c',
       bounds: const JetRect(x: 12, y: 20, width: 260, height: 140),
       chartType: type,
       collectionField: 'm',
       valueExpression: r'$F{v}',
-      title: title,
-      showValueLabels: all,
-      showLegend: all,
-      points: points,
+      title: 'Sales',
     );
+    final FrameBuilder fb = FrameBuilder(PageFormat.a4Portrait);
+    const ChartElementRenderer().emit(el, ctx, el.bounds, fb);
+    for (final FramePrimitive p in fb.build().primitives) {
+      out.writeln(_primitive(p, digits));
+    }
+  }
+  return out.toString();
+}
 
 String _primitive(FramePrimitive p, int digits) {
   String n(double v) {
