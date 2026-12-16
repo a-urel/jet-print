@@ -100,11 +100,6 @@ classic pie and counted by its size in a modern one, as Excel does; a classic
 bar chart prints `0` where a modern one prints `0.12`. The modern behaviour is
 the one a later Excel export has to match.
 
-**Modern bars start at zero, unlike Excel's.** Excel's automatic axis leaves
-zero out when the values lie close together, and the bars then overstate the
-differences. The owner chose a fixed zero for bar charts; lines keep the
-automatic axis. The bound is set in the chart's model, so an export carries it.
-
 ## Alternatives rejected
 
 - **Replace the layout in 1.x.** Breaks 0004 for every saved chart.

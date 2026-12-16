@@ -56,6 +56,9 @@ core.Chart chartFor(ChartElement el) {
 /// close together. A bar is read by its length, so that would misstate the
 /// values; a line is read by its slope and keeps the automatic axis. Values of
 /// both signs, or all zero, need no bound: the automatic axis has zero in it.
+///
+/// This differs from Excel's own chart on purpose. The bound is part of the
+/// chart's model, so an export carries it.
 ({double? min, double? max}) _zeroBound(ChartElement el) {
   if (el.chartType != ChartType.bar) return (min: null, max: null);
   final Iterable<double> values = el.points
