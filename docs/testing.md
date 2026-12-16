@@ -297,3 +297,16 @@ not on Chrome). A real device is the one thing those tests cannot stand in for,
 which is why that page keeps a record of a manual pass. And
 `test/architecture/platform_claim_test.dart` fails if the pubspec's
 `platforms:` block names a platform no leg above builds.
+
+No test opens a real print dialog on the web. `test/web/browser_print_test.dart`
+checks, in headless Chrome, that the PDF is loaded into a hidden frame, that
+printing is asked for, and that the document is freed. Nobody has yet checked by
+hand that the dialog opens with the right pages, and that a second print works,
+in Chrome, Safari or Firefox. To try it in Chrome:
+
+```bash
+cd apps/jet_print_playground && flutter run -d chrome
+```
+
+Open a report's preview and press the print button, twice. For Safari and
+Firefox, run it with `-d web-server` and open the address it prints.
