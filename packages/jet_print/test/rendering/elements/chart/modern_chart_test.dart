@@ -377,6 +377,52 @@ void main() {
     });
   });
 
+  group('value axis', () {
+    List<ChartPoint> points(List<double> values) => <ChartPoint>[
+          for (final (int i, double v) in values.indexed)
+            ChartPoint(String.fromCharCode(0x61 + i), v),
+        ];
+    List<FramePrimitive> draw(ChartType type, List<double> values) => _draw(
+        _chart(type: type, points: points(values), title: null, labels: false));
+    List<double> barHeights(List<FramePrimitive> primitives) => <double>[
+          for (final FramePrimitive p in primitives)
+            if (switch (p) {
+              RectPrimitive() => p.fill == _blue,
+              PathPrimitive() => p.fill == _blue,
+              _ => false,
+            })
+              p.bounds.height,
+        ];
+
+    for (final double sign in <double>[1, -1]) {
+      test('bars close together keep their proportions, sign $sign', () {
+        final List<FramePrimitive> drawn = draw(
+            ChartType.bar, <double>[2100 * sign, 2200 * sign, 2400 * sign]);
+        expect(_texts(drawn), contains('0'));
+        final List<double> heights = barHeights(drawn);
+        expect(heights, hasLength(3));
+        expect(heights[2] / heights[0], closeTo(2400 / 2100, 0.01));
+      });
+    }
+
+    test('bars of both signs still reach below zero', () {
+      final List<String> texts =
+          _texts(draw(ChartType.bar, <double>[2400, -2100]));
+      expect(texts, containsAll(<String>['0', '-2000', '2000']));
+    });
+
+    test('bars that are all zero keep the axis from 0 to 1', () {
+      final List<String> texts = _texts(draw(ChartType.bar, <double>[0, 0]));
+      expect(texts, containsAll(<String>['0', '1']));
+      expect(texts, isNot(contains('1.2')));
+    });
+
+    test('a line may start above zero', () {
+      expect(_texts(draw(ChartType.line, <double>[2100, 2200, 2400])),
+          isNot(contains('0')));
+    });
+  });
+
   test('a negative bar goes below the zero line', () {
     final List<FramePrimitive> bars = _draw(_chart(points: const <ChartPoint>[
       ChartPoint('up', 10),

@@ -16,6 +16,7 @@ import '../../../domain/styles/color.dart';
 core.Chart chartFor(ChartElement el) {
   final bool pie = el.chartType == ChartType.pie;
   final String? title = (el.title ?? '').isEmpty ? null : el.title;
+  final ({double? min, double? max}) zero = _zeroBound(el);
   return core.Chart(
     kind: switch (el.chartType) {
       ChartType.bar => core.ChartKind.column,
@@ -34,7 +35,12 @@ core.Chart chartFor(ChartElement el) {
       ),
     ],
     categoryAxis: core.ChartAxis(visible: el.showAxes),
-    valueAxis: core.ChartAxis(visible: el.showAxes, gridLines: el.showAxes),
+    valueAxis: core.ChartAxis(
+      min: zero.min,
+      max: zero.max,
+      visible: el.showAxes,
+      gridLines: el.showAxes,
+    ),
     legend: core.ChartLegend(visible: el.showLegend),
     dataLabels: core.ChartDataLabels(
       visible: el.showValueLabels,
@@ -42,6 +48,22 @@ core.Chart chartFor(ChartElement el) {
       showPercent: pie,
     ),
   );
+}
+
+/// The value axis bound that makes the bars of [el] start at zero.
+///
+/// Core's automatic axis follows Excel and leaves zero out when the values lie
+/// close together. A bar is read by its length, so that would misstate the
+/// values; a line is read by its slope and keeps the automatic axis. Values of
+/// both signs, or all zero, need no bound: the automatic axis has zero in it.
+({double? min, double? max}) _zeroBound(ChartElement el) {
+  if (el.chartType != ChartType.bar) return (min: null, max: null);
+  final Iterable<double> values = el.points
+      .map((ChartPoint p) => p.value)
+      .where((double v) => v.isFinite && v != 0);
+  final bool up = values.any((double v) => v > 0);
+  final bool down = values.any((double v) => v < 0);
+  return (min: up && !down ? 0 : null, max: down && !up ? 0 : null);
 }
 
 /// [color] as it looks on white. Core's colours are opaque, and white is the

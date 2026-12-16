@@ -21,10 +21,9 @@ saves exactly as before: the new look is off unless an author picks it.
   title, value labels centred over their bars, category names centred under the
   bar or point, a marker on each point of a line, and a compact, centred
   legend. It also differs from a classic one in what it prints:
-  - The value axis need not start at zero. When the values of a bar or line
-    chart lie close together it starts just below them, as in Excel: for 2100,
-    2200 and 2400 it starts at 1900, so the bars compare much more steeply
-    than the values do. Classic always starts at zero.
+  - The value axis of a line chart need not start at zero. When the values lie
+    close together it starts just below them, as in Excel: for 2100, 2200 and
+    2400 it starts at 1900. Bars always start at zero, as in classic.
   - A negative value in a bar or line chart is drawn below zero, where classic
     draws it at zero. A pie counts a negative value by its size, where classic
     leaves out the slice.
