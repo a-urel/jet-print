@@ -90,6 +90,15 @@ What the upgrade asks of you is under *Migration*.
   them from git must use the hosted version or a `dependency_overrides` entry,
   because pub treats the two sources as different packages.
 
+### Fixed
+
+- **Printing on the web no longer keeps every printed PDF in memory** (#137).
+  `JetReportPrinter` without a presenter now frees the document when the print
+  dialog closes or, where the browser does not tell, at the next print: at most
+  one is held. If you pass your own presenter only to free it, you can drop it.
+- Printing on the web no longer loads pdf.js from a public CDN first, so it also
+  works offline and under a content security policy that blocks that address.
+
 ### Migration
 
 - **No code changes.** Nothing in the public API of `1.1.0` was removed or

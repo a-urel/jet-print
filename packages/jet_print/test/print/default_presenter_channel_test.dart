@@ -10,6 +10,12 @@
 // default presenter MUST pass `dynamicLayout: false`. This test mocks the
 // `net.nfet.printing` method channel and pins the flag plus the
 // availability-check-then-print order.
+//
+// Not on the web, where the default presenter uses no channel: that one is
+// `test/web/browser_print_test.dart`.
+@TestOn('!browser')
+library;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/src/domain/page_format.dart';

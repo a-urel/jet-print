@@ -117,7 +117,7 @@ test is the thing to argue with — change it deliberately and say so.
 | `data/` | ~15 | Data-source seam: `JetDataSource` and its in-memory / JSON / object / paged implementations, `JetDataSchema`, `FieldDef`, `DataSet` cursors. Pure Dart. |
 | `rendering/` | ~60 | Fill → layout → paint. `report_filler` binds data, `report_layouter` paginates, `paint/` records pictures, `export/` writes PDF/PNG, `crosstab/` plans pivots, `text/` does fonts and metrics. |
 | `designer/` | ~145 | The interactive surface: `canvas/`, `controller/` (commands + undo/redo), `layout/` (panels, inspectors), `preview/`, `interaction/`, `l10n/`, `template/`. |
-| `print/` | 1 | `JetReportPrinter` — the injectable system-printing seam. |
+| `print/` | 3 | `JetReportPrinter` — the injectable system-printing seam — and the browser's own print path. |
 
 Tests mirror this, to the same order of magnitude: `test/domain` (~55),
 `test/expression` (~30), `test/data` (~15), `test/rendering` (~100),
@@ -127,7 +127,7 @@ and ~30 in the playground.
 These are deliberately approximate. An exact count is wrong the moment the next
 file lands, silently, with nothing failing — which is how every number in this
 file drifted before — and what the figures are for is relative weight: the
-designer dwarfs everything, `print/` is one file. Re-derive with
+designer dwarfs everything, `print/` is three files. Re-derive with
 `find packages/jet_print/test -name '*_test.dart' | wc -l` if you need the
 precise number; don't paste it back in.
 

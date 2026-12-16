@@ -8,12 +8,15 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
 import '../domain/page_format.dart';
 import '../rendering/engine/rendered_report.dart';
 import '../rendering/export/jet_report_exporter.dart';
+import 'browser_print_stub.dart'
+    if (dart.library.js_interop) 'browser_print_web.dart';
 
 /// Presents the system print dialog for [pdfBytes] — the swappable print
 /// seam.
@@ -55,7 +58,7 @@ class PrintUnavailableException implements Exception {
 class JetReportPrinter {
   /// Creates a printer. [presenter] substitutes the system print dialog —
   /// inject a fake in tests (no platform channels) or a host implementation;
-  /// null means the `package:printing` system dialog.
+  /// null means the system's own print dialog.
   const JetReportPrinter({PrintDialogPresenter? presenter})
       : _presenter = presenter;
 
@@ -83,18 +86,18 @@ class JetReportPrinter {
   }
 }
 
-/// The default presenter: `package:printing`'s system dialog.
+/// The default presenter: `package:printing`'s system dialog, or on the web the
+/// browser's own.
 ///
 /// `Printing.info()` never throws — unsupported platforms report
 /// `canPrint: false`, which becomes a clean [PrintUnavailableException].
 /// `onLayout` returns the same deterministic bytes whatever
 /// paper the user picks: reflowing to the dialog's paper would break WYSIWYG.
 ///
-/// On web, `printing` renders the PDF with pdf.js and opens the browser's
-/// print dialog; there is no OS print dialog and user-cancel is not reliably
-/// reported, so the `true`/`false` ("handed to the OS" / "cancelled") result
-/// is best-effort on web. `Printing.info().canPrint` still gates genuinely
-/// unsupported environments (which throw [PrintUnavailableException]).
+/// On web, `browser_print_web.dart` opens the browser's print dialog for the
+/// PDF, without `printing`. A cancelled dialog is not reported there, so the
+/// result is `true` once the dialog opened, and `false` only when another print
+/// replaced this one before that.
 ///
 /// On **iOS/Android**, `Printing.layoutPdf` presents the native print/share
 /// sheet for the deterministic [JetReportExporter.toPdf] bytes; there is no
@@ -108,6 +111,7 @@ Future<bool> _systemPrintDialog(
   required double pageWidthPt,
   required double pageHeightPt,
 }) async {
+  if (kIsWeb) return printInBrowser(pdfBytes);
   final PrintingInfo info = await Printing.info();
   if (!info.canPrint) {
     throw const PrintUnavailableException(

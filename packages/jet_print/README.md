@@ -380,7 +380,8 @@ Printing goes through the [`printing`](https://pub.dev/packages/printing)
 package: a print dialog on macOS, Windows and Linux, the share sheet on iOS and
 Android, and the browser's print dialog on the web. `printReport` returns
 `false` when the user cancels, but on mobile and the web that is best-effort:
-a dismissed dialog may still report success.
+a dismissed dialog may still report success. On the web the library opens the
+browser's dialog itself, without that package.
 
 ## Learn more
 

@@ -94,6 +94,10 @@ dependencies:
   # via pdf, declared direct because we import it). All permissively licensed.
   pdf: ^3.12.0
   printing: ^5.14.3
+  # The browser's print dialog (`lib/src/print/browser_print_web.dart`), reached
+  # without `printing` because its web path never frees the PDF (#137). Already
+  # a dependency of `printing`, at this same constraint.
+  web: ^1.0.0
   image: ^4.3.0
   # Barcode/QR encoding. Pure Dart, Apache-2.0, by the same author as
   # `pdf` (already a transitive dep via pdf). Isolated to package_barcode_encoder.dart.
