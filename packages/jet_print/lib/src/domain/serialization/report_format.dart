@@ -35,11 +35,12 @@ abstract final class JetReportFormat {
   ///
   /// [encodeDefinition] stamps each document with the lowest version that
   /// holds it, as the first key, `schemaVersion`: `4` for a report with a
-  /// chart, else `3` for one on roll paper (`PageFormat.continuous`), and `2`
-  /// for every other report, exactly as builds before roll paper wrote it. So
+  /// chart or a `Watermark.expression`, else `3` for one on roll paper
+  /// (`PageFormat.continuous`), and `2` for every other report, exactly as builds before roll paper wrote it. So
   /// a report an older build prints the same way, it can still open. One it
   /// would change is refused there: a chart report by 1.x, which lays charts
-  /// out another way, and a roll report by a build that knows only sheets.
+  /// out another way, a watermark expression by 1.x, which would leave the mark
+  /// out, and a roll report by a build that knows only sheets.
   ///
   /// A host that stores reports can keep the stamped version beside each one
   /// — a `schema_version` column, say — and compare it with this constant to

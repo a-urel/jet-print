@@ -116,7 +116,8 @@ margin, then the page footer anchored at `bodyBottom` — not below the last ban
 That order is the z-order: body primitives precede chrome in the frame's list.
 The watermark is the exception at the other end — `rendering/watermark_primitive.dart`
 → `buildWatermarkPrimitive` is computed once in the boundary pass (its result is
-page-independent) and added *first* on every page, behind everything. Those three
+page-independent; a `Watermark.expression` is resolved there too, from the parameters
+alone) and added *first* on every page, behind everything. Those three
 are the furniture that repeats; the `columnHeader`, `columnFooter` and
 `background` slots are representable in the model but are not laid out. Each one
 present draws an info diagnostic at render, and `validate` rejects it as an error

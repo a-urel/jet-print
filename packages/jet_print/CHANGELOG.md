@@ -29,6 +29,16 @@ What the upgrade asks of you is under *Migration*.
 - `validate` takes the same list as `functions`, and then reports every call to
   a function that is neither built in nor in the list. Without it, `validate`
   says nothing about function names, as before.
+- **A watermark chosen by a parameter** (#136). `Watermark.expression` takes an
+  expression such as `$P{status}`, so one report prints "DRAFT", "CANCELLED" or
+  "COPY" by what the host passes in `RenderOptions.parameters`. An empty result
+  prints no watermark. In the designer, type it in braces in the watermark's
+  text field: `{$P{status}}`.
+  - It can read parameters and call functions, but no field, variable or page
+    number: the mark is the same on every page. One that fails prints `!ERR`,
+    with a diagnostic, and `validate` reports it before that.
+  - `Watermark.text` still prints exactly as written, so every existing
+    watermark prints as before, whatever characters it holds.
 - The expression editor names an unknown function before you insert the
   expression. `1.1.0` showed it as valid.
 
@@ -70,9 +80,10 @@ What the upgrade asks of you is under *Migration*.
   - A translucent series colour is drawn as the tint it has on white paper, so
     what lies behind a bar no longer shows through it.
 
-- **Breaking (file format): a report with a chart is written at schema
-  version 4.** `1.x` refuses such a file with a `ReportFormatException`, rather
-  than opening it and printing another picture. Every other report is written as
+- **Breaking (file format): a report with a chart or a watermark expression is
+  written at schema version 4.** `1.x` refuses such a file with a
+  `ReportFormatException`, rather than opening it and printing something else.
+  Every other report is written as
   before. `2.0.0` opens every older file. `JetReportFormat.schemaVersion` is now
   `4`: the newest version this build reads and writes, not one every document
   carries.

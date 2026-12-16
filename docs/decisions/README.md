@@ -74,6 +74,7 @@ the anchor loudly, a moved line points silently at the wrong code.
 | 0007 | [Charts can be laid out by jet_charts_core, one chart at a time](0007-charts-through-jet-charts-core.md) | Accepted 2026-12-15 |
 | 0008 | [From 2.0.0 every chart has the modern look](0008-one-chart-look-from-2-0.md) | Proposed 2026-12-16 |
 | 0009 | [A host may register its own expression functions](0009-hosts-may-register-expression-functions.md) | Proposed 2026-12-16 |
+| 0010 | [A watermark's text can be an expression over the parameters](0010-a-watermark-can-be-an-expression.md) | Proposed 2026-12-16 |
 
 The directory itself is authoritative; this table is a convenience, and a record
 that is present but unlisted is still in force.

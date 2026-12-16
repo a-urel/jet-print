@@ -32,8 +32,10 @@ import 'group_level.dart';
 import 'report_band.dart' show BandType;
 import 'report_definition.dart';
 import 'report_element.dart';
+import 'report_parameter.dart';
 import 'report_variable.dart';
 import 'scope_total.dart';
+import 'watermark_expression.dart';
 
 /// Validates [def]'s semantic invariants (I1–I10), returning a [Diagnostic]
 /// for each violation in document order. Returns an empty list for a valid
@@ -368,6 +370,19 @@ List<Diagnostic> validate(ReportDefinition def,
     ));
   }
 
+  if (def.furniture.watermark?.expression case final String source) {
+    final String? problem = watermarkExpressionProblem(source);
+    if (problem != null) {
+      out.add(Diagnostic(DiagnosticSeverity.error, problem));
+    }
+    // A warning, since the host may pass a parameter the report leaves out.
+    for (final String name in unknownWatermarkParameters(source,
+        <String>{for (final ReportParameter p in def.parameters) p.name})) {
+      out.add(Diagnostic(DiagnosticSeverity.warning,
+          'watermark reads parameter "$name", which the report does not declare'));
+    }
+  }
+
   // Furniture is never an aggregate sink.
   aggregateBand(def.furniture.pageHeader, supported: false);
   aggregateBand(def.furniture.pageFooter, supported: false);
@@ -465,6 +480,7 @@ void _validateFunctions(ReportDefinition def, Iterable<JetFunction> functions,
     }
   }
 
+  check('watermark', <String?>[def.furniture.watermark?.expression]);
   for (final ReportVariable v in def.variables) {
     check('variable "${v.name}"', <String?>[v.expression]);
   }

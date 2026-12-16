@@ -19,14 +19,16 @@ The version is `domain/serialization/report_definition_codec.dart` →
 `kReportDefinitionSchemaVersion`, currently `4`: the newest this build reads and writes.
 It is stamped as the first key of every document, but each document carries the *lowest*
 version that holds it, from `schemaVersionFor`. Version 3 is version 2 plus roll paper
-(`PageFormat.continuous`), and version 4 marks a report with a chart. So a report with
-a chart anywhere in it is stamped `4`, any other report on roll paper `3`, and every
-other report `kReportDefinitionBaselineSchemaVersion`, `2`, byte-for-byte as a build
+(`PageFormat.continuous`), and version 4 marks a report with a chart or a watermark
+expression. So a report with either is stamped `4`, any other report on roll paper `3`,
+and every other report `kReportDefinitionBaselineSchemaVersion`, `2`, byte-for-byte as a build
 before roll paper wrote it, and such a build still opens it. A roll report, which that
 build could only open as a sheet and flatten on save, is refused there instead. Version 4
-is different: it adds no key. The chart layout changed in 2.0.0, and a 1.x build would
-open the report and print another picture of it
-([`decisions/0008`](decisions/0008-one-chart-look-from-2-0.md)). The stamp covers what
+marks what a 1.x build would open and print another way. For a chart it adds no key: the
+layout changed in 2.0.0
+([`decisions/0008`](decisions/0008-one-chart-look-from-2-0.md)). A watermark's
+`expression` is a key 1.x ignores, so it would print the page without its mark
+([`decisions/0010`](decisions/0010-a-watermark-can-be-an-expression.md)). The stamp covers what
 this build can read: a chart inside an unknown scope node does not raise it, and need
 not, since an older build draws nothing for that node and keeps it verbatim too.
 `decodeDefinition` reads the version before anything else, and the three branches are
