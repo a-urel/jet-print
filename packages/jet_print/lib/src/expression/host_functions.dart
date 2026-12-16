@@ -52,7 +52,8 @@ import 'value.dart';
 ///
 /// **Failures stay in the element.** A call with the wrong number of arguments,
 /// a [JetError] the function returns and anything it throws all print as `!ERR`
-/// with one diagnostic, and the rest of the report prints.
+/// with one diagnostic that names the function, and the rest of the report
+/// prints.
 ///
 /// **Keep it pure.** It runs on every render, any number of times and in any
 /// order, so the same arguments must give the same result: a function that reads
@@ -139,7 +140,11 @@ void registerHostFunctions(
         return JetError('${f.name} expects ${_argumentCount(f)}');
       }
       try {
-        return f.evaluate(args);
+        final JetValue result = f.evaluate(args);
+        // The diagnostic shows only the message, so it has to say who failed.
+        return result is JetError && !result.message.contains(f.name)
+            ? JetError('${f.name}: ${result.message}')
+            : result;
       } catch (e) {
         return JetError('${f.name} threw: $e');
       }

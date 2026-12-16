@@ -187,6 +187,18 @@ void main() {
           'INWORDS expects a number');
     });
 
+    test('an error the function returns without its own name', () {
+      expectFailure(
+          _render(_def(detail: 'PAD()'), <JetFunction>[
+            JetFunction(
+                name: 'PAD',
+                minArgs: 0,
+                maxArgs: 0,
+                evaluate: (_) => const JetError('expects a number')),
+          ]),
+          'PAD: expects a number');
+    });
+
     test('an exception and an error it throws', () {
       for (final Object thrown in <Object>[
         const FormatException('bad'),
