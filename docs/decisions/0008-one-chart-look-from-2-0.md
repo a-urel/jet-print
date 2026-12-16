@@ -1,6 +1,6 @@
 # 0008 — From 2.0.0 every chart has the modern look
 
-**Status:** Proposed — 2026-12-16
+**Status:** Accepted — 2026-12-16
 
 ## Context
 

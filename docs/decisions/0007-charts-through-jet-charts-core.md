@@ -1,6 +1,6 @@
 # 0007 — Charts can be laid out by jet_charts_core, one chart at a time
 
-**Status:** Accepted — 2026-12-15
+**Status:** Superseded by 0008 — accepted 2026-12-15
 
 ## Context
 

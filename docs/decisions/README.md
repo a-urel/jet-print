@@ -71,8 +71,8 @@ the anchor loudly, a moved line points silently at the wrong code.
 | 0004 | [What 1.0 must settle](0004-what-1-0-must-settle.md) | Accepted 2026-10-10 |
 | 0005 | [On iOS and Android, 1.x claims viewing and export; the designer waits for a device pass](0005-mobile-designer-claim-narrowed.md) | Accepted 2026-10-13 |
 | 0006 | [Exporting an unmapped character as .notdef is an accepted output change in 1.x](0006-unmapped-glyph-pdf-fix-is-an-exception.md) | Accepted 2026-10-13 |
-| 0007 | [Charts can be laid out by jet_charts_core, one chart at a time](0007-charts-through-jet-charts-core.md) | Accepted 2026-12-15 |
-| 0008 | [From 2.0.0 every chart has the modern look](0008-one-chart-look-from-2-0.md) | Proposed 2026-12-16 |
+| 0007 | [Charts can be laid out by jet_charts_core, one chart at a time](0007-charts-through-jet-charts-core.md) | Superseded by 0008 |
+| 0008 | [From 2.0.0 every chart has the modern look](0008-one-chart-look-from-2-0.md) | Accepted 2026-12-16 |
 | 0009 | [A host may register its own expression functions](0009-hosts-may-register-expression-functions.md) | Accepted 2026-12-16 |
 | 0010 | [A watermark's text can be an expression over the parameters](0010-a-watermark-can-be-an-expression.md) | Accepted 2026-12-16 |
 
