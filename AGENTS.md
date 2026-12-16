@@ -150,6 +150,7 @@ name — and the list is the point, so a new guard belongs in it:
 | `documented_claims_test.dart` | the structural claims `docs/` states, each naming the page to update |
 | `guard_table_completeness_test.dart` | this table names every guard in `test/architecture`, and only those |
 | `agent_rule_copies_test.dart` | the Flutter agent rules exist once, and every per-agent copy matches |
+| `shadcn_ui_range_test.dart` | the `shadcn_ui` range in the pubspec is the one CI tests, a run per minor |
 | `platform_claim_test.dart` | the pubspec declares the six platforms 1.0 claims, and each has a CI leg that builds it |
 
 And two of the tests at the `test/` root sit there rather than in a seam because

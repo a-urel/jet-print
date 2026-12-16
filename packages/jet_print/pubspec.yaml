@@ -78,9 +78,12 @@ dependencies:
     sdk: flutter
   # The version flutter_localizations pins on the supported Flutter (3.44).
   intl: ^0.20.2
-  # shadcn_ui constraint below was written by `flutter pub add` so it records the
-  # real resolved range, not a placeholder.
-  shadcn_ui: ^0.57.1
+  # The range CI tests, one entry per minor in the `shadcn-ui` job (#138);
+  # `test/architecture/shadcn_ui_range_test.dart` holds the two together. It
+  # ends before 0.60 because from there a ShadApp supplies `material_ui`'s
+  # localizations and not Flutter's own, so the rename field, a Flutter
+  # `TextField`, throws "No MaterialLocalizations found" when it opens.
+  shadcn_ui: ">=0.56.0 <0.60.0"
   # Not imported directly: the icons arrive through shadcn_ui's re-export. It is
   # declared only to raise the floor. shadcn_ui allows lucide_icons_flutter
   # >=3.0.0, but the text-align icons (textAlignStart/Center/End) first ship in

@@ -271,8 +271,8 @@ a test involves image decoding, remember it needs `runAsync`.
 
 ## CI
 
-`.github/workflows/ci.yml`, eight legs — three OS entries of one matrix job, then
-five jobs of their own:
+`.github/workflows/ci.yml`, nine legs — three OS entries of one matrix job, then
+six jobs of their own:
 
 | Leg | Runs |
 |---|---|
@@ -283,10 +283,11 @@ five jobs of their own:
 | android (apk) | build only |
 | ios (no codesign) | build only |
 | flutter floor (3.44.0) | on Ubuntu, under the oldest Flutter the pubspecs accept rather than the pinned one: resolve without `--enforce-lockfile`, analyze, build, suite minus goldens |
+| shadcn_ui | on Ubuntu, once for each `shadcn_ui` minor in the library's range: resolve with that minor, analyze, suite minus goldens. `test/architecture/shadcn_ui_range_test.dart` fails when the range and the entries differ |
 | update goldens (macos) | **manual only** (`update_goldens` dispatch): golden suite, then `--update-goldens` on each failing file; uploads the new PNGs and failure images. Every other leg skips that dispatch |
 
-Every leg but the manual one builds the playground app, which is what proves
-the native plugin toolchain still links on that OS.
+Every leg but the manual one and the `shadcn_ui` one builds the playground app,
+which is what proves the native plugin toolchain still links on that OS.
 
 No phone runs a test. What CI checks of the mobile designer runs on the desktop
 legs instead: `test/designer/canvas/phone_touch_authoring_test.dart` drives

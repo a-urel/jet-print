@@ -83,10 +83,9 @@ What the upgrade asks of you is under *Migration*.
 - **Breaking (file format): a report with a chart or a watermark expression is
   written at schema version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
-  Every other report is written as
-  before. `2.0.0` opens every older file. `JetReportFormat.schemaVersion` is now
-  `4`: the newest version this build reads and writes, not one every document
-  carries.
+  Every other report is written as before. `2.0.0` opens every older file.
+  `JetReportFormat.schemaVersion` is now `4`: the newest version this build
+  reads and writes, not one every document carries.
 
 - **The chart layout may improve within `2.x`.** A minor release may change how
   a chart is drawn inside its box, with an entry here; a patch release never
@@ -95,6 +94,13 @@ What the upgrade asks of you is under *Migration*.
   keeps the full promise of `1.0.0`.
   [Decision 0008](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0008-one-chart-look-from-2-0.md)
   records why.
+
+- **Works with `shadcn_ui` 0.56 to 0.59** (#138). `1.1.0` accepted 0.57 only.
+  0.60 and later are not accepted: from there `shadcn_ui` uses the separate
+  `material_ui` package instead of Flutter's own Material library, which the
+  designer still uses, so renaming an object in the designer fails with "No
+  MaterialLocalizations found". They also need Flutter 3.47, and `jet_print`
+  supports 3.44.
 
 - **Two new dependencies, `jet_charts_core` and `jet_core`.** They lay out the
   charts and are not part of the public API. An app that also takes either of
