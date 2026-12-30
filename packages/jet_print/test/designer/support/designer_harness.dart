@@ -48,16 +48,12 @@ const Size kNarrowSize = Size(800, 720);
 /// Pumps [JetReportDesigner] inside a standard `ShadApp` at a fixed surface
 /// [size], wiring the library's localization delegate exactly as a real
 /// consumer would. The window size is restored automatically after the test.
-///
-/// The default [designer] wires a no-op `onPreviewRequested`, so the top bar
-/// shows the Designer|Preview switch; without one the switch is hidden.
 Future<void> pumpDesigner(
   WidgetTester tester, {
   Size size = kDesktopSize,
   Locale? locale,
   ThemeMode themeMode = ThemeMode.light,
-  Widget designer =
-      const JetReportDesigner(onPreviewRequested: _harnessNoOpPreview),
+  Widget designer = const JetReportDesigner(),
 }) async {
   // setSurfaceSize is the binding-level sizing API: it sets the logical surface
   // size (dpr 1.0) and resets cleanly between tests. Mutating tester.view
@@ -141,14 +137,13 @@ Future<void> openPropertiesTab(WidgetTester tester) async {
 /// controller is disposed automatically by the designer only when it created
 /// the controller; here the test owns it, so we dispose on tear-down.
 ///
-/// Open/Save/Preview callbacks are wired to no-ops by default so the File
-/// buttons and the Designer|Preview switch always render in the top bar. Golden tests depend on this: the canvas
+/// Open/Save callbacks are wired to no-ops by default so the File buttons
+/// always render in the top bar. Golden tests depend on this: the canvas
 /// goldens were recorded with the buttons present, and the Skia glyph-cache
 /// state at canvas render time is sensitive to how many text widgets were
 /// laid out beforehand.
 void _harnessNoOpOpen() {}
 void _harnessNoOpSave(ReportDefinition _) {}
-void _harnessNoOpPreview(ReportDefinition _) {}
 
 Future<JetReportDesignerController> pumpDesignerWith(
   WidgetTester tester, {
@@ -182,7 +177,6 @@ Future<JetReportDesignerController> pumpDesignerWith(
       dataSchema: dataSchema,
       onOpenRequested: _harnessNoOpOpen,
       onSaveRequested: _harnessNoOpSave,
-      onPreviewRequested: _harnessNoOpPreview,
     ),
   );
   // The screen-width default-zoom decision opens desktop-width canvases at 100%

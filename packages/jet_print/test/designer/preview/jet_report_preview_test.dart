@@ -88,6 +88,7 @@ Future<void> _pumpPreview(
   RenderedReport? report,
   int initialPage = 0,
   Size size = const Size(800, 600),
+  bool showModeSwitch = true,
   VoidCallback? onBack,
   RenderedReportCallback? onExportPdf,
   RenderedReportCallback? onPrint,
@@ -103,6 +104,7 @@ Future<void> _pumpPreview(
     home: JetReportPreview(
       report: report ?? _report(),
       initialPage: initialPage,
+      showModeSwitch: showModeSwitch,
       onBack: onBack,
       onExportPdf: onExportPdf,
       onPrint: onPrint,
@@ -437,13 +439,20 @@ void main() {
           _segmentVariant(tester, _modeDesignerKey), ShadButtonVariant.ghost);
     });
 
-    // A preview used on its own has no designer to return to, so the whole
-    // switch goes, on the wide and the scrolling bar alike.
+    testWidgets('the Designer segment is disabled when onBack is null', (
+      WidgetTester tester,
+    ) async {
+      await _pumpPreview(tester); // no onBack
+      expect(_segmentDisabled(tester, _modeDesignerKey), isTrue);
+    });
+
+    // A preview used on its own can drop the switch, on the wide and the
+    // scrolling bar alike.
     for (final Size size in const <Size>[Size(1200, 700), Size(390, 760)]) {
-      testWidgets('is hidden when onBack is null (${size.width.toInt()}px)', (
+      testWidgets('showModeSwitch: false hides it (${size.width.toInt()}px)', (
         WidgetTester tester,
       ) async {
-        await _pumpPreview(tester, size: size); // no onBack
+        await _pumpPreview(tester, size: size, showModeSwitch: false);
         expect(find.byKey(_modeSwitchKey), findsNothing);
         expect(find.byKey(_modeDesignerKey), findsNothing);
         expect(find.byKey(_modePreviewKey), findsNothing);

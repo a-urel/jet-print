@@ -66,9 +66,10 @@ typedef RenderedReportCallback = FutureOr<void> Function(RenderedReport report);
 /// );
 /// ```
 ///
-/// * **Toolbar** — the report's name titles the bar; giving [onBack] adds the
-///   Designer | Preview switch beside it, with the zoom and page-navigation
-///   groups on the trailing edge. Chrome is localized (en/de/tr with English
+/// * **Toolbar** — the report's name titles the bar; the Designer | Preview
+///   switch beside it (hidden by [showModeSwitch]) returns to the designer
+///   through [onBack], with the zoom and page-navigation groups on the
+///   trailing edge. Chrome is localized (en/de/tr with English
 ///   fallback) and keyboard/accessible-name operable.
 /// * **Export & print** (012) — optional [onExportPdf]/[onPrint] callbacks
 ///   each add a localized toolbar action; with both null the toolbar is
@@ -88,13 +89,14 @@ typedef RenderedReportCallback = FutureOr<void> Function(RenderedReport report);
 ///   design surface, so what is previewed is what was designed.
 class JetReportPreview extends StatefulWidget {
   /// Creates a preview over [report], opening at [initialPage] (clamped to
-  /// the report's page range). When [onBack] is given, the toolbar shows
-  /// the Designer | Preview switch.
+  /// the report's page range). [onBack] enables the Designer segment of the
+  /// toolbar's Designer | Preview switch.
   const JetReportPreview({
     super.key,
     required this.report,
     this.initialPage = 0,
     this.showThumbnails = true,
+    this.showModeSwitch = true,
     this.onBack,
     this.onExportPdf,
     this.onPrint,
@@ -118,9 +120,14 @@ class JetReportPreview extends StatefulWidget {
   /// toggle still opens it at any width.
   final bool showThumbnails;
 
-  /// Invoked when the user selects Designer in the toolbar's
-  /// Designer | Preview switch (e.g. to return to the designer). Null ⇒ the
-  /// switch is not shown, for a preview used on its own.
+  /// Whether the toolbar shows the Designer | Preview switch. Defaults to
+  /// `true`. Set `false` for a preview used on its own, with no designer to switch
+  /// to; [onBack] is then never invoked.
+  final bool showModeSwitch;
+
+  /// Invoked when the user selects Designer in the toolbar's Designer | Preview
+  /// switch (e.g. to return to the designer). Null ⇒ that segment renders
+  /// disabled; pass [showModeSwitch] `false` to hide the switch.
   final VoidCallback? onBack;
 
   /// Invoked with [report] when the user triggers the toolbar's export action.
@@ -447,7 +454,6 @@ class _JetReportPreviewState extends State<JetReportPreview> {
     final JetPrintLocalizations l10n = JetPrintLocalizations.of(context);
     final ShadThemeData theme = ShadTheme.of(context);
     final ShadColorScheme colors = theme.colorScheme;
-    final VoidCallback? onBack = widget.onBack;
 
     return Focus(
       autofocus: true,
@@ -489,14 +495,12 @@ class _JetReportPreviewState extends State<JetReportPreview> {
               scrollWidth: 960,
               // The preview's mode switch matches the designer: icon-only on a
               // phone / very narrow bar, labelled otherwise.
-              // Without an onBack there is no designer to return to, so the
-              // switch is left out.
-              centerBuilder: onBack == null
+              centerBuilder: !widget.showModeSwitch
                   ? null
                   : (BuildContext context, bool veryNarrow) =>
                       WorkspaceModeSwitch(
                         mode: WorkspaceMode.preview,
-                        onSwitchRequested: onBack,
+                        onSwitchRequested: widget.onBack,
                         compact: veryNarrow,
                       ),
               actions: _toolbarActions,

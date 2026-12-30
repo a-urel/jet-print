@@ -87,6 +87,7 @@ class JetReportDesigner extends StatefulWidget {
     this.onSaveRequested,
     this.onOpenRequested,
     this.onPreviewRequested,
+    this.showModeSwitch = true,
     this.onSelectDataSchema,
     this.onError,
     this.dataSchema,
@@ -115,10 +116,14 @@ class JetReportDesigner extends StatefulWidget {
   /// Invoked when the user triggers Open (wired to the top bar).
   final ReportOpenRequestedCallback? onOpenRequested;
 
-  /// Invoked when the user selects Preview in the top bar's Designer | Preview
-  /// switch; receives the live template to render. Null ⇒ the switch is not
-  /// shown, for a designer used on its own.
+  /// Invoked when the user triggers Preview (wired to the top bar); receives
+  /// the live template to render. Null ⇒ the Preview action renders disabled.
   final ReportPreviewRequestedCallback? onPreviewRequested;
+
+  /// Whether the toolbar shows the Designer | Preview switch. Defaults to
+  /// `true`. Set `false` for a designer used on its own, with no preview to switch
+  /// to; [onPreviewRequested] is then never invoked.
+  final bool showModeSwitch;
 
   /// Invoked when the author taps "Select data source" in an empty Data Source
   /// panel; null ⇒ no button is shown. Routed through the error guard.
@@ -317,6 +322,7 @@ class _JetReportDesignerState extends State<JetReportDesigner> {
               onOpen: widget.onOpenRequested == null
                   ? null
                   : () => _guard(() => widget.onOpenRequested!()),
+              showModeSwitch: widget.showModeSwitch,
               onPreview: widget.onPreviewRequested == null
                   ? null
                   : () => _guard(

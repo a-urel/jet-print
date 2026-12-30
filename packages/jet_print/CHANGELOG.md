@@ -6,14 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
-### Changed
+### Added
 
-- **The Designer | Preview switch is hidden when it has nowhere to go.** A
-  `JetReportDesigner` without `onPreviewRequested`, or a `JetReportPreview`
-  without `onBack`, used to show the switch with its other segment disabled.
-  Each now leaves the switch out, so either widget can be used on its own.
-  Every other toolbar action stays. With the callback wired, and in
-  `JetReportWorkspace`, nothing changes.
+- **`showModeSwitch` hides the Designer | Preview switch.** Pass
+  `showModeSwitch: false` to `JetReportDesigner` or `JetReportPreview` to use
+  either on its own, without a segment that leads nowhere. Every other toolbar
+  action stays. The default is `true`, which shows the switch as before.
+
+### Fixed
+
+- **`JetReportPreview.onBack`'s documentation matches what it does.** It said a
+  null `onBack` shows no back button; the switch's Designer segment is in fact
+  shown disabled.
 
 ## 1.1.0
 
