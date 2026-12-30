@@ -52,13 +52,14 @@ typedef UnifiedCenterBuilder = Widget Function(
 class UnifiedTopBar extends StatelessWidget {
   /// Creates the shell. [leadingIcon] titles the bar; [name] is the current
   /// stored report name (empty/whitespace renders the localized placeholder);
-  /// [center] is the mode switch; [actions] fills the right slot per mode.
+  /// [centerBuilder] builds the mode switch, or is null for a bar without one;
+  /// [actions] fills the right slot per mode.
   const UnifiedTopBar({
     super.key,
     required this.leadingIcon,
     required this.name,
-    required this.centerBuilder,
     required this.actions,
+    this.centerBuilder,
     this.compactWidth = 920,
     this.scrollWidth = 700,
   });
@@ -73,7 +74,9 @@ class UnifiedTopBar extends StatelessWidget {
 
   /// Builds the center region — the Designer|Preview mode switch — given the
   /// bar's [veryNarrow] state so the switch can go icon-only on a phone.
-  final UnifiedCenterBuilder centerBuilder;
+  /// Null ⇒ no center region: the widget is used on its own, with no other mode
+  /// to switch to.
+  final UnifiedCenterBuilder? centerBuilder;
 
   /// Builds the mode-specific right-slot actions.
   final UnifiedActionsBuilder actions;
@@ -116,6 +119,14 @@ class UnifiedTopBar extends StatelessWidget {
                 const SizedBox(width: 10),
               ];
               final Widget nameRegion = _NameRegion(name: name);
+              final UnifiedCenterBuilder? buildCenter = centerBuilder;
+              final List<Widget> center = <Widget>[
+                const SizedBox(width: 8),
+                if (buildCenter != null) ...<Widget>[
+                  buildCenter(context, veryNarrow),
+                  const SizedBox(width: 8),
+                ],
+              ];
 
               if (scrollable) {
                 // Narrow: everything keeps its natural width and scrolls, so
@@ -131,9 +142,7 @@ class UnifiedTopBar extends StatelessWidget {
                       children: <Widget>[
                         ...leadPrefix,
                         nameRegion,
-                        const SizedBox(width: 8),
-                        centerBuilder(context, veryNarrow),
-                        const SizedBox(width: 8),
+                        ...center,
                         ...actions(context, compact, veryNarrow),
                       ],
                     ),
@@ -149,9 +158,7 @@ class UnifiedTopBar extends StatelessWidget {
                 children: <Widget>[
                   ...leadPrefix,
                   Flexible(child: nameRegion),
-                  const SizedBox(width: 8),
-                  centerBuilder(context, veryNarrow),
-                  const SizedBox(width: 8),
+                  ...center,
                   ...actions(context, compact, veryNarrow),
                 ],
               );

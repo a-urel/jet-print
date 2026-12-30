@@ -28,8 +28,9 @@ class DesignerTopBar extends StatefulWidget {
   /// `JetReportDesigner`.
   ///
   /// [onOpen]/[onSave]/[onPreview] back the Open/Save/Preview actions; each is
-  /// null when the host wired no corresponding callback, and the action then
-  /// renders disabled (the library performs no file I/O itself).
+  /// null when the host wired no corresponding callback. A null [onPreview]
+  /// hides the Designer|Preview switch (the library performs no file I/O
+  /// itself).
   const DesignerTopBar({super.key, this.onOpen, this.onSave, this.onPreview});
 
   /// Invoked when the user triggers Open (the host reads a template and calls
@@ -41,8 +42,8 @@ class DesignerTopBar extends StatefulWidget {
   final VoidCallback? onSave;
 
   /// Invoked when the user triggers Preview (the host opens a rendered preview,
-  /// e.g. via `JetReportEngine` + `JetReportPreview`). Null ⇒ Preview is
-  /// disabled.
+  /// e.g. via `JetReportEngine` + `JetReportPreview`). Null ⇒ the
+  /// Designer|Preview switch is not shown.
   final VoidCallback? onPreview;
 
   @override
@@ -67,19 +68,22 @@ class _DesignerTopBarState extends State<DesignerTopBar> {
     // Compose the shared shell: the report name (leading) + the mode switch
     // (center) are the shell's own regions — positionally identical to the
     // preview — and the designer's command groups fill the right slot.
+    final VoidCallback? onPreview = widget.onPreview;
     return UnifiedTopBar(
       leadingIcon: LucideIcons.fileText,
       name: controller.definition.name,
       compactWidth: _compactWidth,
       scrollWidth: _scrollWidth,
       // The Preview segment of the switch IS the old Preview action: selecting
-      // it emits the host's `onPreview` switch request.
-      centerBuilder: (BuildContext context, bool veryNarrow) =>
-          WorkspaceModeSwitch(
-        mode: WorkspaceMode.designer,
-        onSwitchRequested: widget.onPreview,
-        compact: veryNarrow,
-      ),
+      // it emits the host's `onPreview` switch request. Unwired, there is no
+      // other mode, so the switch is left out.
+      centerBuilder: onPreview == null
+          ? null
+          : (BuildContext context, bool veryNarrow) => WorkspaceModeSwitch(
+                mode: WorkspaceMode.designer,
+                onSwitchRequested: onPreview,
+                compact: veryNarrow,
+              ),
       actions: (BuildContext context, bool compact, bool veryNarrow) =>
           _actions(context, controller, compact, veryNarrow),
     );

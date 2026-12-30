@@ -47,8 +47,8 @@ RenderedReport toolbarWidthReport() => const JetReportEngine().renderDefinition(
     );
 
 /// Pumps a [JetReportPreview] under [locale] at a window [windowWidth] pixels
-/// wide, with both artifact actions wired (the widest realistic action row —
-/// export/print plus the 044 thumbnail toggle + its divider), and asserts the
+/// wide, with the mode switch shown ([JetReportPreview.onBack]) and both
+/// artifact actions wired (the widest realistic action row — export/print plus the 044 thumbnail toggle + its divider), and asserts the
 /// toolbar does not overflow. Content width (what `UnifiedTopBar` actually
 /// compares against its `scrollWidth`/`compactWidth` thresholds) is
 /// `windowWidth` minus the bar's 16px horizontal padding.
@@ -67,6 +67,7 @@ Future<void> expectNoToolbarOverflow(
     supportedLocales: JetPrintLocalizations.supportedLocales,
     home: JetReportPreview(
       report: toolbarWidthReport(),
+      onBack: () {},
       onExportPdf: (RenderedReport _) {},
       onPrint: (RenderedReport _) {},
     ),

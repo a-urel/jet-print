@@ -4,6 +4,17 @@ All notable changes to the `jet_print` library are documented here. The format i
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+- **The Designer | Preview switch is hidden when it has nowhere to go.** A
+  `JetReportDesigner` without `onPreviewRequested`, or a `JetReportPreview`
+  without `onBack`, used to show the switch with its other segment disabled.
+  Each now leaves the switch out, so either widget can be used on its own.
+  Every other toolbar action stays. With the callback wired, and in
+  `JetReportWorkspace`, nothing changes.
+
 ## 1.1.0
 
 Roll paper for receipt and kitchen-ticket printers, the Turkish lira sign in

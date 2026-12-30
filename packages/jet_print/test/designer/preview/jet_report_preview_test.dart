@@ -61,6 +61,7 @@ RenderedReport _report() => const JetReportEngine().renderDefinition(
 // --- Unified-toolbar mode switch. In the preview shell the
 // Designer segment replaces the old standalone back button; selecting it emits
 // the existing onBack switch request. ---
+const Key _modeSwitchKey = ValueKey<String>('jet_print.toolbar.modeSwitch');
 const Key _modeDesignerKey =
     ValueKey<String>('jet_print.toolbar.mode.designer');
 const Key _modePreviewKey = ValueKey<String>('jet_print.toolbar.mode.preview');
@@ -436,12 +437,20 @@ void main() {
           _segmentVariant(tester, _modeDesignerKey), ShadButtonVariant.ghost);
     });
 
-    testWidgets('the Designer segment is disabled when onBack is null', (
-      WidgetTester tester,
-    ) async {
-      await _pumpPreview(tester); // no onBack
-      expect(_segmentDisabled(tester, _modeDesignerKey), isTrue);
-    });
+    // A preview used on its own has no designer to return to, so the whole
+    // switch goes, on the wide and the scrolling bar alike.
+    for (final Size size in const <Size>[Size(1200, 700), Size(390, 760)]) {
+      testWidgets('is hidden when onBack is null (${size.width.toInt()}px)', (
+        WidgetTester tester,
+      ) async {
+        await _pumpPreview(tester, size: size); // no onBack
+        expect(find.byKey(_modeSwitchKey), findsNothing);
+        expect(find.byKey(_modeDesignerKey), findsNothing);
+        expect(find.byKey(_modePreviewKey), findsNothing);
+        expect(find.byKey(_zoomInKey), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('selecting Designer fires onBack once', (
       WidgetTester tester,

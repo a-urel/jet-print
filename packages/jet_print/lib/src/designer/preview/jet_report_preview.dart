@@ -66,8 +66,8 @@ typedef RenderedReportCallback = FutureOr<void> Function(RenderedReport report);
 /// );
 /// ```
 ///
-/// * **Toolbar** — the report's name titles the bar; an optional back button
-///   ([onBack]) sits on the leading edge, with the zoom and page-navigation
+/// * **Toolbar** — the report's name titles the bar; giving [onBack] adds the
+///   Designer | Preview switch beside it, with the zoom and page-navigation
 ///   groups on the trailing edge. Chrome is localized (en/de/tr with English
 ///   fallback) and keyboard/accessible-name operable.
 /// * **Export & print** (012) — optional [onExportPdf]/[onPrint] callbacks
@@ -88,8 +88,8 @@ typedef RenderedReportCallback = FutureOr<void> Function(RenderedReport report);
 ///   design surface, so what is previewed is what was designed.
 class JetReportPreview extends StatefulWidget {
   /// Creates a preview over [report], opening at [initialPage] (clamped to
-  /// the report's page range). When [onBack] is given, a back button appears
-  /// on the leading edge of the toolbar.
+  /// the report's page range). When [onBack] is given, the toolbar shows
+  /// the Designer | Preview switch.
   const JetReportPreview({
     super.key,
     required this.report,
@@ -118,8 +118,9 @@ class JetReportPreview extends StatefulWidget {
   /// toggle still opens it at any width.
   final bool showThumbnails;
 
-  /// Invoked when the user triggers the toolbar's back button (e.g. to return
-  /// to the designer). Null ⇒ no back button is shown.
+  /// Invoked when the user selects Designer in the toolbar's
+  /// Designer | Preview switch (e.g. to return to the designer). Null ⇒ the
+  /// switch is not shown, for a preview used on its own.
   final VoidCallback? onBack;
 
   /// Invoked with [report] when the user triggers the toolbar's export action.
@@ -446,6 +447,7 @@ class _JetReportPreviewState extends State<JetReportPreview> {
     final JetPrintLocalizations l10n = JetPrintLocalizations.of(context);
     final ShadThemeData theme = ShadTheme.of(context);
     final ShadColorScheme colors = theme.colorScheme;
+    final VoidCallback? onBack = widget.onBack;
 
     return Focus(
       autofocus: true,
@@ -487,12 +489,16 @@ class _JetReportPreviewState extends State<JetReportPreview> {
               scrollWidth: 960,
               // The preview's mode switch matches the designer: icon-only on a
               // phone / very narrow bar, labelled otherwise.
-              centerBuilder: (BuildContext context, bool veryNarrow) =>
-                  WorkspaceModeSwitch(
-                mode: WorkspaceMode.preview,
-                onSwitchRequested: widget.onBack,
-                compact: veryNarrow,
-              ),
+              // Without an onBack there is no designer to return to, so the
+              // switch is left out.
+              centerBuilder: onBack == null
+                  ? null
+                  : (BuildContext context, bool veryNarrow) =>
+                      WorkspaceModeSwitch(
+                        mode: WorkspaceMode.preview,
+                        onSwitchRequested: onBack,
+                        compact: veryNarrow,
+                      ),
               actions: _toolbarActions,
             ),
             const ShadSeparator.horizontal(margin: EdgeInsets.zero),

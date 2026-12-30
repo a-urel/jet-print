@@ -19,12 +19,12 @@ import '../l10n/jet_print_localizations.dart';
 enum WorkspaceMode { designer, preview }
 
 /// A two-segment Designer|Preview switch. [mode] is the active segment (rendered
-/// filled and non-actuating); the inactive segment is enabled only when
-/// [onSwitchRequested] is wired, and selecting it emits that request.
+/// filled and non-actuating); selecting the inactive segment emits
+/// [onSwitchRequested]. A bar whose host wired no switch request omits this
+/// widget altogether rather than showing a segment that leads nowhere.
 class WorkspaceModeSwitch extends StatelessWidget {
   /// Creates the switch for the given active [mode]. [onSwitchRequested] fires
-  /// when the user selects the *inactive* segment; null leaves it disabled
-  /// (mirroring how the Preview action disables on a null `onPreviewRequested`).
+  /// when the user selects the *inactive* segment.
   const WorkspaceModeSwitch({
     super.key,
     required this.mode,
@@ -36,8 +36,8 @@ class WorkspaceModeSwitch extends StatelessWidget {
   final WorkspaceMode mode;
 
   /// Invoked when the inactive segment is selected — the host performs the
-  /// actual swap. Null ⇒ the inactive segment renders disabled.
-  final VoidCallback? onSwitchRequested;
+  /// actual swap.
+  final VoidCallback onSwitchRequested;
 
   /// When true (a phone / very narrow bar) the segments drop their text labels
   /// and render icon-only — the glyph is the sole content and the localized
@@ -101,8 +101,8 @@ class WorkspaceModeSwitch extends StatelessWidget {
   /// background-colored fill with a subtle shadow and foreground text, so the
   /// current mode clearly stands out against the muted tray (iOS-style
   /// segmented control); actuating it is a no-op. The inactive segment is
-  /// a transparent ghost button wired to [onSwitchRequested] (disabled when that
-  /// is null), with muted-foreground text.
+  /// a transparent ghost button wired to [onSwitchRequested], with
+  /// muted-foreground text.
   Widget _segment({
     required ShadColorScheme colors,
     required Key segmentKey,

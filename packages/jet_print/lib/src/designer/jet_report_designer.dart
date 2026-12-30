@@ -115,8 +115,9 @@ class JetReportDesigner extends StatefulWidget {
   /// Invoked when the user triggers Open (wired to the top bar).
   final ReportOpenRequestedCallback? onOpenRequested;
 
-  /// Invoked when the user triggers Preview (wired to the top bar); receives
-  /// the live template to render. Null ⇒ the Preview action renders disabled.
+  /// Invoked when the user selects Preview in the top bar's Designer | Preview
+  /// switch; receives the live template to render. Null ⇒ the switch is not
+  /// shown, for a designer used on its own.
   final ReportPreviewRequestedCallback? onPreviewRequested;
 
   /// Invoked when the author taps "Select data source" in an empty Data Source

@@ -34,9 +34,6 @@ const Key _modePreviewKey = ValueKey<String>('jet_print.toolbar.mode.preview');
 ShadButtonVariant _segmentVariant(WidgetTester tester, Key key) =>
     tester.widget<ShadButton>(find.byKey(key)).variant;
 
-bool _segmentDisabled(WidgetTester tester, Key key) =>
-    tester.widget<ShadButton>(find.byKey(key)).onPressed == null;
-
 /// Pumps the designer bound to [controller] with an optional
 /// [onPreviewRequested], so the mode-switch tests can observe the switch
 /// request without the harness owning the callback.
@@ -101,6 +98,7 @@ void main() {
         designer: JetReportDesigner(
           onOpenRequested: _noOpOpen,
           onSaveRequested: _noOpSave,
+          onPreviewRequested: (_) {},
         ),
       );
 
@@ -240,6 +238,7 @@ void main() {
         designer: JetReportDesigner(
           onOpenRequested: _noOpOpen,
           onSaveRequested: _noOpSave,
+          onPreviewRequested: (_) {},
         ),
       );
 
@@ -540,14 +539,23 @@ void main() {
           reason: 'the live definition is handed to the host');
     });
 
-    testWidgets(
-        'the Preview segment is disabled when onPreviewRequested is null',
-        (WidgetTester tester) async {
+    // A designer used on its own has no other mode to offer, so the whole
+    // switch goes; the editing actions are untouched.
+    testWidgets('the switch is hidden when onPreviewRequested is null', (
+      WidgetTester tester,
+    ) async {
       final JetReportDesignerController c = JetReportDesignerController();
       addTearDown(c.dispose);
       await _pumpDesignerWithPreview(tester, c); // no callback
 
-      expect(_segmentDisabled(tester, _modePreviewKey), isTrue);
+      expect(find.byKey(_modeSwitchKey), findsNothing);
+      expect(find.byKey(_modeDesignerKey), findsNothing);
+      expect(find.byKey(_modePreviewKey), findsNothing);
+      expect(find.byKey(const ValueKey<String>('jet_print.toolbar.name')),
+          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey<String>('jet_print.designer.action.undo')),
+          findsOneWidget);
     });
 
     testWidgets('tapping the already-active Designer segment is a no-op',
