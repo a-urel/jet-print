@@ -30,7 +30,14 @@ class DesignerTopBar extends StatefulWidget {
   /// [onOpen]/[onSave]/[onPreview] back the Open/Save/Preview actions; each is
   /// null when the host wired no corresponding callback, and the action then
   /// renders disabled (the library performs no file I/O itself).
-  const DesignerTopBar({super.key, this.onOpen, this.onSave, this.onPreview});
+  /// [showModeSwitch] false leaves the Designer|Preview switch out.
+  const DesignerTopBar({
+    super.key,
+    this.onOpen,
+    this.onSave,
+    this.onPreview,
+    this.showModeSwitch = true,
+  });
 
   /// Invoked when the user triggers Open (the host reads a template and calls
   /// `controller.open`). Null ⇒ the Open action is disabled.
@@ -44,6 +51,9 @@ class DesignerTopBar extends StatefulWidget {
   /// e.g. via `JetReportEngine` + `JetReportPreview`). Null ⇒ Preview is
   /// disabled.
   final VoidCallback? onPreview;
+
+  /// Whether the bar shows the Designer|Preview switch.
+  final bool showModeSwitch;
 
   @override
   State<DesignerTopBar> createState() => _DesignerTopBarState();
@@ -74,12 +84,13 @@ class _DesignerTopBarState extends State<DesignerTopBar> {
       scrollWidth: _scrollWidth,
       // The Preview segment of the switch IS the old Preview action: selecting
       // it emits the host's `onPreview` switch request.
-      centerBuilder: (BuildContext context, bool veryNarrow) =>
-          WorkspaceModeSwitch(
-        mode: WorkspaceMode.designer,
-        onSwitchRequested: widget.onPreview,
-        compact: veryNarrow,
-      ),
+      centerBuilder: !widget.showModeSwitch
+          ? null
+          : (BuildContext context, bool veryNarrow) => WorkspaceModeSwitch(
+                mode: WorkspaceMode.designer,
+                onSwitchRequested: widget.onPreview,
+                compact: veryNarrow,
+              ),
       actions: (BuildContext context, bool compact, bool veryNarrow) =>
           _actions(context, controller, compact, veryNarrow),
     );

@@ -4,6 +4,21 @@ All notable changes to the `jet_print` library are documented here. The format i
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- **`showModeSwitch` hides the Designer | Preview switch.** Pass
+  `showModeSwitch: false` to `JetReportDesigner` or `JetReportPreview` to use
+  either on its own, without a segment that leads nowhere. Every other toolbar
+  action stays. The default is `true`, which shows the switch as before.
+
+### Fixed
+
+- **`JetReportPreview.onBack`'s documentation matches what it does.** It said a
+  null `onBack` shows no back button; the switch's Designer segment is in fact
+  shown disabled.
+
 ## 1.1.0
 
 Roll paper for receipt and kitchen-ticket printers, the Turkish lira sign in

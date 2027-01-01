@@ -550,6 +550,32 @@ void main() {
       expect(_segmentDisabled(tester, _modePreviewKey), isTrue);
     });
 
+    // A designer used on its own can drop the switch, wired or not; the
+    // editing actions are untouched.
+    for (final bool wired in <bool>[false, true]) {
+      testWidgets('showModeSwitch: false hides the switch (wired: $wired)', (
+        WidgetTester tester,
+      ) async {
+        await pumpDesigner(
+          tester,
+          designer: JetReportDesigner(
+            showModeSwitch: false,
+            onPreviewRequested: wired ? (_) {} : null,
+          ),
+        );
+
+        expect(find.byKey(_modeSwitchKey), findsNothing);
+        expect(find.byKey(_modeDesignerKey), findsNothing);
+        expect(find.byKey(_modePreviewKey), findsNothing);
+        expect(find.byKey(const ValueKey<String>('jet_print.toolbar.name')),
+            findsOneWidget);
+        expect(
+            find.byKey(
+                const ValueKey<String>('jet_print.designer.action.undo')),
+            findsOneWidget);
+      });
+    }
+
     testWidgets('tapping the already-active Designer segment is a no-op',
         (WidgetTester tester) async {
       final JetReportDesignerController c = JetReportDesignerController();

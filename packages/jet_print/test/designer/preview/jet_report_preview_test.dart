@@ -61,6 +61,7 @@ RenderedReport _report() => const JetReportEngine().renderDefinition(
 // --- Unified-toolbar mode switch. In the preview shell the
 // Designer segment replaces the old standalone back button; selecting it emits
 // the existing onBack switch request. ---
+const Key _modeSwitchKey = ValueKey<String>('jet_print.toolbar.modeSwitch');
 const Key _modeDesignerKey =
     ValueKey<String>('jet_print.toolbar.mode.designer');
 const Key _modePreviewKey = ValueKey<String>('jet_print.toolbar.mode.preview');
@@ -87,6 +88,7 @@ Future<void> _pumpPreview(
   RenderedReport? report,
   int initialPage = 0,
   Size size = const Size(800, 600),
+  bool showModeSwitch = true,
   VoidCallback? onBack,
   RenderedReportCallback? onExportPdf,
   RenderedReportCallback? onPrint,
@@ -102,6 +104,7 @@ Future<void> _pumpPreview(
     home: JetReportPreview(
       report: report ?? _report(),
       initialPage: initialPage,
+      showModeSwitch: showModeSwitch,
       onBack: onBack,
       onExportPdf: onExportPdf,
       onPrint: onPrint,
@@ -442,6 +445,21 @@ void main() {
       await _pumpPreview(tester); // no onBack
       expect(_segmentDisabled(tester, _modeDesignerKey), isTrue);
     });
+
+    // A preview used on its own can drop the switch, on the wide and the
+    // scrolling bar alike.
+    for (final Size size in const <Size>[Size(1200, 700), Size(390, 760)]) {
+      testWidgets('showModeSwitch: false hides it (${size.width.toInt()}px)', (
+        WidgetTester tester,
+      ) async {
+        await _pumpPreview(tester, size: size, showModeSwitch: false);
+        expect(find.byKey(_modeSwitchKey), findsNothing);
+        expect(find.byKey(_modeDesignerKey), findsNothing);
+        expect(find.byKey(_modePreviewKey), findsNothing);
+        expect(find.byKey(_zoomInKey), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('selecting Designer fires onBack once', (
       WidgetTester tester,
