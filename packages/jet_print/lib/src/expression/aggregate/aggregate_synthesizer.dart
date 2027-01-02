@@ -4,8 +4,8 @@
 /// pass computes them through the unchanged variable/accumulator pipeline.
 ///
 /// Scope is inferred from the band: the **summary** band → report scope; a root
-/// **group footer** → that group. Only these two render-complete master-scope
-/// bands are expanded; nested-collection aggregation is Phase B. Aggregates in
+/// **group header or footer** → that group. Only these master-scope bands are
+/// expanded; nested-collection aggregation is Phase B. Aggregates in
 /// any other band are left in place and flagged by validation, not expanded.
 ///
 /// Nested-field guard (Phase A): an aggregate over a field that lives in a
@@ -32,7 +32,7 @@ import '../expression_exception.dart';
 import 'aggregate_functions.dart';
 
 /// Returns [def] with every inline aggregate in a summary band or root group
-/// footer expanded to a synthesized variable + `$V{}` reference. Returns [def]
+/// header or footer expanded to a synthesized variable + `$V{}` reference. Returns [def]
 /// unchanged (identical value) when there are none.
 ReportDefinition expandAggregates(ReportDefinition def) {
   final List<ReportVariable> synth = <ReportVariable>[];
@@ -97,7 +97,7 @@ ReportDefinition expandAggregates(ReportDefinition def) {
   // first), so building it here does not defeat the no-op identity guarantee.
   final List<GroupLevel> groups = <GroupLevel>[
     for (final GroupLevel g in def.body.root.groups)
-      _rewriteGroupFooter(g, rewriteBand),
+      _rewriteGroup(g, rewriteBand),
   ];
 
   if (synth.isEmpty) return def;
@@ -255,20 +255,23 @@ bool _isIdentPart(String c) {
   return _isIdentStart(c) || (u >= 0x30 && u <= 0x39);
 }
 
-/// Maps a group's footer through [rewriteBand] (group scope,
+/// Maps a group's header and footer through [rewriteBand] (group scope,
 /// `resetGroup == g.id`, the key the fill pass matches; #100), preserving the
 /// group's identity when nothing changed. Shared by the inline-aggregate and
-/// descendant-lift passes.
-GroupLevel _rewriteGroupFooter(
+/// descendant-lift passes, so the same text means the same total in both bands.
+GroupLevel _rewriteGroup(
   GroupLevel g,
   Band? Function(Band?, VariableResetScope, String?) rewriteBand,
 ) {
   final Band? footer = rewriteBand(g.footer, VariableResetScope.group, g.id);
-  return identical(footer, g.footer) ? g : g.copyWith(footer: () => footer);
+  final Band? header = rewriteBand(g.header, VariableResetScope.group, g.id);
+  return identical(footer, g.footer) && identical(header, g.header)
+      ? g
+      : g.copyWith(header: () => header, footer: () => footer);
 }
 
 /// One descendant inline aggregate lifted out of a summary band or root group
-/// footer: its synth variable [name] (`__dagg<n>`) the element now references,
+/// header or footer: its synth variable [name] (`__dagg<n>`) the element now references,
 /// the [calculation], the parsed operand [argument] evaluated per descendant
 /// leaf, the collection-field [path] to descend (empty when [ambiguous]), the
 /// reset [resetScope]/[resetGroup], and whether the operand was [ambiguous]
@@ -298,10 +301,10 @@ class DescendantAggregate {
   /// first; empty when [ambiguous].
   final List<String> path;
 
-  /// `report` for the summary band, `group` for a root group footer.
+  /// `report` for the summary band, `group` for a root group's bands.
   final VariableResetScope resetScope;
 
-  /// The owning root group's id for a group footer, else null.
+  /// The owning root group's id for a group's band, else null.
   final String? resetGroup;
 
   /// True when the operand resolved to ≥2 descend paths; the filler renders the
@@ -323,7 +326,7 @@ class DescendantLift {
 }
 
 /// Lifts every descendant-operand inline aggregate in [def]'s summary band and
-/// root group footers (resolved against the master-scope [rootFields]) to a
+/// root group headers and footers (resolved against the master-scope [rootFields]) to a
 /// `$V{__dagg<n>}` reference, returning the rewritten definition and the fold
 /// specs. Same-scope / not-found operands are left in place for
 /// [expandAggregates] and published-total resolution; ambiguous operands are
@@ -331,6 +334,9 @@ class DescendantLift {
 DescendantLift liftDescendantAggregates(
     ReportDefinition def, List<FieldDef> rootFields) {
   final List<DescendantAggregate> specs = <DescendantAggregate>[];
+  // One fold per distinct aggregate, so a total shown in a group's header and
+  // footer is computed, and its skipped values reported, once.
+  final Map<String, String> nameByKey = <String, String>{};
 
   String? Function(JetCalculation, String) registrar(
       VariableResetScope scope, String? group) {
@@ -346,31 +352,22 @@ DescendantLift liftDescendantAggregates(
       if (refs.length != 1) return null;
       final AggregatePath resolved =
           resolveAggregatePath(rootFields, refs.single);
-      if (resolved is DescendPath) {
-        final String name = '__dagg${specs.length}';
-        specs.add(DescendantAggregate(
-          name: name,
-          calculation: calc,
-          argument: parsed,
-          path: resolved.path,
-          resetScope: scope,
-          resetGroup: group,
-          ambiguous: false,
-        ));
-        return name;
-      }
-      if (resolved is Ambiguous) {
-        final String name = '__dagg${specs.length}';
-        specs.add(DescendantAggregate(
-          name: name,
-          calculation: calc,
-          argument: parsed,
-          path: const <String>[],
-          resetScope: scope,
-          resetGroup: group,
-          ambiguous: true,
-        ));
-        return name;
+      if (resolved is DescendPath || resolved is Ambiguous) {
+        final String key = '${scope.name}\x00${group ?? ''}\x00'
+            '${calc.name}\x00$inner';
+        return nameByKey.putIfAbsent(key, () {
+          final String name = '__dagg${specs.length}';
+          specs.add(DescendantAggregate(
+            name: name,
+            calculation: calc,
+            argument: parsed,
+            path: resolved is DescendPath ? resolved.path : const <String>[],
+            resetScope: scope,
+            resetGroup: group,
+            ambiguous: resolved is Ambiguous,
+          ));
+          return name;
+        });
       }
       return null; // SameScope / NotFound → leave in place.
     };
@@ -406,7 +403,7 @@ DescendantLift liftDescendantAggregates(
       rewriteBand(def.body.summary, VariableResetScope.report, null);
   final List<GroupLevel> groups = <GroupLevel>[
     for (final GroupLevel g in def.body.root.groups)
-      _rewriteGroupFooter(g, rewriteBand),
+      _rewriteGroup(g, rewriteBand),
   ];
 
   if (specs.isEmpty) return DescendantLift(def, const <DescendantAggregate>[]);

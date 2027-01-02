@@ -122,6 +122,10 @@ held.
 
 ## Wrong output rather than an error
 
+   **Settled in 2.0.0** ([`0012`](decisions/0012-totals-in-a-group-header.md)):
+   an aggregate in a root group header is that group's total. The paragraphs
+   above describe 1.x.
+
 5. **There is no sort, and an unsorted source failed silently.** *Fixed* in
    the P4 freeze review, by documentation and a warning. A group level breaks
    when its key differs from the previous row's, so a ledger not already
@@ -406,7 +410,7 @@ No entry is left without a verdict.
 | 1 — money is a `double` | Fixed where it showed (the `-0,00` sign); the `double` accepted | [#95](https://github.com/a-urel/jet-print/issues/95) |
 | 2 — reserved furniture slots drew nothing | Accepted as reserved; `validate` rejects them | [#96](https://github.com/a-urel/jet-print/issues/96) |
 | 3 — no per-page carried subtotal | Fixed in 2.0.0: page totals, `CARRIED` and `BROUGHT` | [`0011`](decisions/0011-page-totals-and-carried-forward.md) |
-| 4 — no total in a group header | Known cost | — |
+| 4 — no total in a group header | Fixed in 2.0.0 | [`0012`](decisions/0012-totals-in-a-group-header.md) |
 | 5 — unsorted source failed silently | Fixed: documented, and render warns | this review |
 | 6 — false warning on an aggregate in arithmetic | Fixed | entry 6 above |
 | 7 — `UPPER`/`LOWER` locale-blind | Fixed | [#97](https://github.com/a-urel/jet-print/issues/97) |

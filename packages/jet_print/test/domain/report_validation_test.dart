@@ -517,9 +517,8 @@ void main() {
           reason: 'a summary inline aggregate validates completely clean');
     });
 
-    test(
-        'an inline aggregate in a group FOOTER is valid, but in a group HEADER '
-        'is an error', () {
+    test('an inline aggregate is valid in a root group\'s header and footer',
+        () {
       Band band(String id, BandType type) => Band(
             id: id,
             type: type,
@@ -548,13 +547,7 @@ void main() {
           ]),
         ),
       );
-      final aggErrors = validate(def)
-          .where((d) => d.severity == DiagnosticSeverity.error)
-          .where((d) => d.message.contains('aggregate'))
-          .toList();
-      expect(aggErrors, hasLength(1),
-          reason: 'header aggregate flagged, footer aggregate allowed');
-      expect(aggErrors.single.elementId, 'gh.el');
+      expect(validate(def), isEmpty);
     });
 
     test('an inline aggregate in a NESTED-scope group footer is an error', () {

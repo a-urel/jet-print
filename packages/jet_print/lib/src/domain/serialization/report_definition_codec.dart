@@ -9,6 +9,9 @@
 /// migration) before parsing.
 library;
 
+import '../../expression/aggregate/aggregate_functions.dart';
+import '../../expression/expression.dart';
+import '../../expression/expression_exception.dart';
 import '../band.dart';
 import '../band_list.dart';
 import '../bool_property.dart';
@@ -17,6 +20,7 @@ import '../crosstab/crosstab.dart';
 import '../crosstab/crosstab_codec.dart';
 import '../detail_scope.dart';
 import '../elements/chart_element.dart';
+import '../elements/text_element.dart';
 import '../group_level.dart';
 import '../page_format.dart';
 import '../report_band.dart' show BandType;
@@ -33,8 +37,8 @@ import 'report_format_exception.dart';
 /// The newest reified-report schema version this build reads and writes.
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
-/// version 4 marks a report that 1.x would print another way: one with a chart
-/// or with a watermark expression. A document is stamped with the lowest version
+/// version 4 marks a report that 1.x would print another way: one with a chart,
+/// a watermark expression or a total in a group header. A document is stamped with the lowest version
 /// that holds it ([schemaVersionFor]), so a report that uses none of these is
 /// still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
@@ -51,12 +55,14 @@ const int kReportDefinitionBaselineSchemaVersion = 2;
 const int kReportDefinitionRollPaperSchemaVersion = 3;
 
 /// The version of a report that 1.x would open but print another way, since
-/// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), or with
-/// a watermark expression, whose key 1.x ignores (`docs/decisions/0010`).
+/// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
+/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), or with
+/// an aggregate in a group header, where 1.x prints the first row's value for
+/// `MIN` and `MAX` (`docs/decisions/0012`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
-/// The lowest schema version that holds [def]: 4 when it has a chart or a
-/// watermark expression, else 3 when its page is continuous, otherwise
+/// The lowest schema version that holds [def]: 4 when it has a chart, a
+/// watermark expression or an aggregate in a root group header, else 3 when its page is continuous, otherwise
 /// [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
@@ -65,12 +71,26 @@ const int kReportDefinitionRelease2SchemaVersion = 4;
 int schemaVersionFor(ReportDefinition def) {
   final bool hasChart = bandsOf(def).any((Band band) =>
       band.elements.any((ReportElement element) => element is ChartElement));
-  if (hasChart || def.furniture.watermark?.expression != null) {
+  if (hasChart ||
+      def.furniture.watermark?.expression != null ||
+      def.body.root.groups.any(_headerHasAggregate)) {
     return kReportDefinitionRelease2SchemaVersion;
   }
   if (def.page.continuous) return kReportDefinitionRollPaperSchemaVersion;
   return kReportDefinitionBaselineSchemaVersion;
 }
+
+bool _headerHasAggregate(GroupLevel group) =>
+    group.header?.elements.any((ReportElement e) {
+      final String? source = e is TextElement ? e.expression : null;
+      if (source == null) return false;
+      try {
+        return aggregatesIn(Expression.parse(source).root).isNotEmpty;
+      } on ExpressionException {
+        return false;
+      }
+    }) ??
+    false;
 
 /// Encodes [def] to a JSON-safe map, stamping [schemaVersionFor] it and
 /// routing each element through [registry].

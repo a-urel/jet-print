@@ -15,6 +15,7 @@ import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
 import '../../domain/crosstab/crosstab.dart';
 import '../../domain/detail_scope.dart';
+import '../../domain/elements/text_element.dart';
 import '../../domain/group_level.dart';
 import '../../domain/report_definition.dart';
 import '../../domain/report_element.dart';
@@ -318,7 +319,31 @@ class ReportFiller {
     // the plan-and-splice step after the row loop.
     final List<GroupLevel> syntheticGroups = <GroupLevel>[];
 
-    void addBand(Band band, DataRow? row, Map<String, JetValue> vars,
+    // Decision 0012: the totals a group's header shows, by group id. They are
+    // known only when the group ends, so the header is added on the first row
+    // without them and completed then.
+    final Set<String> groupTotalNames = <String>{
+      for (final ReportVariable v
+          in definition.variables.skip(rawDefinition.variables.length))
+        v.name,
+      for (final DescendantAggregate a in groupDescAggs) a.name,
+    };
+    final Map<String, Set<String>> headerTotals = <String, Set<String>>{};
+    // The header elements that read one, by identity.
+    final Set<ReportElement> awaitingTotal = Set<ReportElement>.identity();
+    for (final MapEntry<String, Band> h in headerById.entries) {
+      for (final ReportElement e in h.value.elements) {
+        final Set<String> refs = _refsAmong(e, groupTotalNames);
+        if (refs.isEmpty) continue;
+        awaitingTotal.add(e);
+        (headerTotals[h.key] ??= <String>{}).addAll(refs);
+      }
+    }
+    final Map<String, _OpenHeader> openHeaders = <String, _OpenHeader>{};
+
+    // Adds [band] unless it is hidden, and returns whether it did. An element
+    // awaiting a total is left as authored, for `completeHeader`.
+    bool addBand(Band band, DataRow? row, Map<String, JetValue> vars,
         {String? group}) {
       // Band-level visibility gate: skip entirely (collapse) when invisible.
       if (band.visible != const BoolProperty()) {
@@ -336,7 +361,7 @@ class ReportFiller {
         );
         if (!resolveVisibility(band.visible, ctx, diagnostics,
             id: band.id, pageRefs: pageRefs)) {
-          return;
+          return false;
         }
       }
       bands.add(FilledBand(
@@ -346,7 +371,10 @@ class ReportFiller {
           for (final ReportElement e in band.elements)
             if (resolver.isVisible(e,
                 row: row, params: params, variables: vars))
-              resolver.resolve(e, row: row, params: params, variables: vars),
+              if (awaitingTotal.contains(e))
+                e
+              else
+                resolver.resolve(e, row: row, params: params, variables: vars),
         ],
         variables: vars,
         fields: row == null
@@ -357,6 +385,7 @@ class ReportFiller {
               },
         group: group,
       ));
+      return true;
     }
 
     void emitOnce(Band? band, DataRow? row) {
@@ -670,13 +699,51 @@ class ReportFiller {
     void emitGroupHeaders(List<String> ids, DataRow? row) {
       for (final String id in ids) {
         final Band? header = headerById[id];
-        if (header != null) addBand(header, row, calc.values, group: id);
+        if (header == null) continue;
+        if (addBand(header, row, calc.values, group: id) &&
+            headerTotals.containsKey(id)) {
+          openHeaders[id] =
+              _OpenHeader(index: bands.length - 1, row: row, mark: budget.mark);
+        }
       }
+    }
+
+    // Decision 0012: writes the finished totals of group [id], read from the
+    // variables its footer gets, into the header that opened it. Everything else
+    // keeps its first-row value. The band stays where it is in the list, so
+    // nothing that holds a band index notices.
+    void completeHeader(String id, Map<String, JetValue> footerVars) {
+      final _OpenHeader? open = openHeaders.remove(id);
+      if (open == null) return;
+      final FilledBand band = bands[open.index];
+      final Map<String, JetValue> vars = <String, JetValue>{
+        ...band.variables,
+        for (final String name in headerTotals[id]!)
+          name: footerVars[name] ?? const JetNull(),
+      };
+      budget.resumeAt(open.mark, () {
+        bands[open.index] = FilledBand(
+          type: band.type,
+          height: band.height,
+          elements: <ReportElement>[
+            for (final ReportElement e in band.elements)
+              if (awaitingTotal.contains(e))
+                resolver.resolve(e,
+                    row: open.row, params: params, variables: vars)
+              else
+                e,
+          ],
+          variables: vars,
+          fields: band.fields,
+          group: band.group,
+        );
+      });
     }
 
     void emitGroupFooters(
         List<String> ids, DataRow? footerRow, Map<String, JetValue> vars) {
       for (final String id in ids) {
+        completeHeader(id, vars);
         final Band? footer = footerById[id];
         if (footer != null) addBand(footer, footerRow, vars, group: id);
       }
@@ -1000,6 +1067,18 @@ class ReportFiller {
     }
   }
 
+  /// The names out of [names] that the text of [element] reads.
+  static Set<String> _refsAmong(ReportElement element, Set<String> names) {
+    if (names.isEmpty) return const <String>{};
+    final String? source = element is TextElement ? element.expression : null;
+    if (source == null) return const <String>{};
+    try {
+      return Expression.parse(source).references.variables.intersection(names);
+    } on ExpressionException {
+      return const <String>{}; // reported when the element is resolved
+    }
+  }
+
   /// Every published-total name declared anywhere in [scope]'s nested-scope
   /// tree — the synthetic fields the rollup injects onto parent
   /// rows, so the schema-aware resolver must treat them as known.
@@ -1054,6 +1133,17 @@ class ReportFiller {
     };
     return DataRow(fields: fields, values: values);
   }
+}
+
+/// A filled group header that still lacks its group's totals: where it is in the
+/// band list, the row that opened the group, and that row's place in the
+/// diagnostics.
+class _OpenHeader {
+  _OpenHeader({required this.index, required this.row, required this.mark});
+
+  final int index;
+  final DataRow? row;
+  final RowMark mark;
 }
 
 /// A page-furniture aggregate during the fill: which scope's rows feed it, and

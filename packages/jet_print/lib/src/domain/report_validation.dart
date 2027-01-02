@@ -52,7 +52,7 @@ import 'watermark_expression.dart';
 /// * I7 representable-but-not-yet-rendered shapes (per-scope grouping; multiple
 ///   per-row bands) — reported as **info**.
 /// * I8 inline aggregates (`SUM`/`AVG`/… top-level calls) appear only in the
-///   summary band, a root group footer, a nested-scope footer (a collection
+///   summary band, a root group header or footer, a nested-scope footer (a collection
 ///   total), or the page header and footer (a page total); anywhere else is an error, because only those bands are
 ///   expanded by the aggregate synthesizer. A scope `footer` is slot-checked
 ///   (`groupFooter`) and is forbidden on the root (which has no collection).
@@ -176,7 +176,7 @@ List<Diagnostic> validate(ReportDefinition def,
   }
 
   // Inline aggregates are only computed in the summary band and root group
-  // footers (the synthesizer expands only those). Flag an aggregate authored in
+  // headers and footers (the synthesizer expands only those). Flag an aggregate authored in
   // any other band — it would never be computed and silently error at fill.
   void aggregateBand(Band? band, {required bool supported}) {
     if (band == null || supported) return;
@@ -193,7 +193,7 @@ List<Diagnostic> validate(ReportDefinition def,
         DiagnosticSeverity.error,
         'element "${el.id}" uses an aggregate '
         '(${aggregateNameFor(agg.calculation)!}) in band "${band.id}", which is '
-        'not a summary, group footer, page header or page footer; aggregates '
+        'not a summary, a group header or footer, or a page header or footer; aggregates '
         'are only computed there',
         elementId: el.id,
       ));
@@ -304,12 +304,13 @@ List<Diagnostic> validate(ReportDefinition def,
       }
       slotBand(g.header, BandType.groupHeader);
       slotBand(g.footer, BandType.groupFooter);
-      // Only a ROOT group footer is an aggregate sink; headers never are, and
-      // nested-scope group footers are not expanded.
-      aggregateBand(g.header, supported: false);
+      // Only a ROOT group's bands are aggregate sinks (the header since decision
+      // 0012); a nested scope's groups are not expanded.
+      aggregateBand(g.header, supported: isRoot);
       aggregateBand(g.footer, supported: isRoot);
-      // Schema-aware operand check for root group footers (master scope fields).
+      // Schema-aware operand check for root groups (master scope fields).
       if (isRoot && schema != null) {
+        checkOperands(g.header, schema.fields);
         checkOperands(g.footer, schema.fields);
       }
     }

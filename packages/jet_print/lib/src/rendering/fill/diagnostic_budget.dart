@@ -27,6 +27,9 @@ library;
 
 import 'report_diagnostics.dart';
 
+/// A master row a [DiagnosticBudget] can return to ([DiagnosticBudget.mark]).
+typedef RowMark = ({int row, Set<String> seen});
+
 /// Row-aware, bounded sink wrapper for per-row data diagnostics.
 class DiagnosticBudget {
   /// Creates a budget that records into [_sink].
@@ -40,18 +43,38 @@ class DiagnosticBudget {
   int _row = 0;
   int _emitted = 0;
   int _suppressed = 0;
-  final Set<String> _seenThisRow = <String>{};
+  Set<String> _seenThisRow = <String>{};
 
   /// The current 1-based master-row position. Setting a new value clears the
   /// within-row dedup memory so the same [key] can be reported again next row.
   set row(int value) {
     if (value != _row) {
       _row = value;
-      _seenThisRow.clear();
+      // A new set, not a cleared one: a [RowMark] may still hold the old.
+      _seenThisRow = <String>{};
     }
   }
 
   int get row => _row;
+
+  /// The current row and what was already reported for it, for work on this row
+  /// that can only be finished later ([resumeAt]).
+  RowMark get mark => (row: _row, seen: _seenThisRow);
+
+  /// Runs [body] as part of the row [mark] was taken on, then returns to the
+  /// current one: an issue names the marked row, and one already reported for
+  /// that row is not reported again.
+  void resumeAt(RowMark mark, void Function() body) {
+    final RowMark current = this.mark;
+    _row = mark.row;
+    _seenThisRow = mark.seen;
+    try {
+      body();
+    } finally {
+      _row = current.row;
+      _seenThisRow = current.seen;
+    }
+  }
 
   /// Records one per-row data issue, deduped by [key] within the current row
   /// and bounded by [kMaxPerRowDataDiagnostics]. The recorded message is

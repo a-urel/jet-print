@@ -51,6 +51,10 @@ class GroupLevel with ValueEquality {
   final String key;
 
   /// The band printed when the group opens, or null.
+  ///
+  /// On a root group, an aggregate such as `SUM($F{amount})` here is the total
+  /// of the whole group, as in [footer]. Every other field and variable has its
+  /// value from the group's first row.
   final Band? header;
 
   /// The band printed when the group closes, or null.

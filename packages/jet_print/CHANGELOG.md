@@ -8,7 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
-to the report. Reports without a chart print and save exactly as with `1.1.0`.
+to the report. Other reports print and save exactly as with `1.1.0`, except one
+with a `MIN` or `MAX` in a group header (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -39,6 +40,13 @@ What the upgrade asks of you is under *Migration*.
     with a diagnostic, and `validate` reports it before that.
   - `Watermark.text` still prints exactly as written, so every existing
     watermark prints as before, whatever characters it holds.
+- **A group header can show its group's totals.** `{SUM([amount])}` in the header
+  of a top-level group prints the total of that group, as in its footer, so a
+  trial balance can print the main account with its totals above its
+  sub-accounts. All five aggregates work, over a field of the main rows or of a
+  nested list, also inside arithmetic and `FORMAT`. Every other field and
+  variable in the header keeps its value from the group's first row. The data is
+  still read once.
 - **Page totals and totals carried forward** (#139), in Turkish *nakli yekûn*. An
   aggregate in a page header or footer now totals the rows on that page, and two
   new functions carry it on:
@@ -104,8 +112,12 @@ What the upgrade asks of you is under *Migration*.
   - A translucent series colour is drawn as the tint it has on white paper, so
     what lies behind a bar no longer shows through it.
 
-- **Breaking (file format): a report with a chart or a watermark expression is
-  written at schema version 4.** `1.x` refuses such a file with a
+- **Breaking (output): `MIN` and `MAX` of a field in a group header print the
+  group's smallest and largest value.** `1.1.0` printed the first row's value
+  there, without a warning. `SUM`, `AVG` and `COUNT` printed `!ERR`.
+
+- **Breaking (file format): a report with a chart, a watermark expression or a
+  total in a group header is written at schema version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
@@ -162,7 +174,8 @@ What the upgrade asks of you is under *Migration*.
   example. The old layout is not available in `2.x`. A host that cannot accept
   the change stays on `1.1.0`.
 - **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
-  report with a chart, `1.x` can no longer open it. A chart report that `2.0.0`
+  report with a chart or with a total in a group header, `1.x` can no longer
+  open it. A chart report that `2.0.0`
   has not saved yet still opens in both, and prints the old picture in one and
   the new one in the other.
 

@@ -111,8 +111,8 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    nested-scope child rows never reach it. A group resets whenever its key
    changes, so rows must arrive sorted by it: render warns once per level when a
    key comes back (`test/rendering/engine/unsorted_group_key_test.dart`).
-2. **An inline aggregate in the summary or a root group footer, over a master
-   field.** `expression/aggregate/aggregate_synthesizer.dart` →
+2. **An inline aggregate in the summary or a root group's header or footer, over
+   a master field.** `expression/aggregate/aggregate_synthesizer.dart` →
    `expandAggregates` rewrites the call to `$V{__agg<n>}` plus a hidden
    `ReportVariable`: route 1, no second accumulator, a no-op when nothing lifts.
 3. **The same bands, operand deeper.** `liftDescendantAggregates` (same file)
@@ -138,6 +138,13 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    first band it printed (`rendering/fill/page_totals.dart`), and layout folds
    them per page (→ page 03).
 
+A **group header** prints before its rows are read, so its total is not there
+yet. `emitGroupHeaders` adds the band with the elements that read a total still
+unresolved, and `completeHeader` resolves them when the group ends, with the
+values its footer gets
+([`decisions/0012`](decisions/0012-totals-in-a-group-header.md)). Until then a
+band in the filler's list can be incomplete, and it must stay at its index.
+
 The order in `fillDefinition` is fixed: open the cursor (route 3 wants its
 schema), lift, expand, then per master row run `augmentForScope` *before*
 `calc.advance`, so a grand total over a published total sums it live. Outside
@@ -145,8 +152,8 @@ those sinks an aggregate is flagged — but only a *top-level* one:
 `domain/report_validation.dart` → `aggregateBand` tests `topLevelAggregate`
 against the expression root, so I8 catches a bare `SUM($F{x})` in a detail band
 and misses `SUM($F{x}) + 500` wherever it is misplaced — the same shape route 2
-legitimately expands when it *is* in a summary or root group footer, the only
-slots `expandAggregates` rewrites. I11 reports a misplaced `CARRIED` or
+legitimately expands when it *is* in a summary or a root group's header or
+footer, the only slots `expandAggregates` rewrites. I11 reports a misplaced `CARRIED` or
 `BROUGHT` at any depth.
 
 ## Why it is like this, and the alternative rejected
