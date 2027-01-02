@@ -24,7 +24,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get actionSaveTooltip => 'Raporu kaydet';
 
   @override
-  String get actionExport => 'Dışa Aktar';
+  String get actionExport => 'Dışa aktar';
 
   @override
   String get actionExportTooltip => 'Raporu dışa aktar';
@@ -109,7 +109,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get toolboxTableEntry => 'Tablo';
 
   @override
-  String get toolboxImageEntry => 'Resim';
+  String get toolboxImageEntry => 'Görsel';
 
   @override
   String get toolboxChartEntry => 'Grafik';
@@ -251,7 +251,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get exprGroupLogic => 'Mantık';
 
   @override
-  String get exprGroupAggregate => 'Toplam';
+  String get exprGroupAggregate => 'Özetleme';
 
   @override
   String get exprGroupPage => 'Sayfa';
@@ -324,7 +324,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesGroupName => 'Grup adı';
 
   @override
-  String get propertiesGroupNewPage => 'Yeni sayfa başlat';
+  String get propertiesGroupNewPage => 'Yeni sayfada başlat';
 
   @override
   String get propertiesGroupKey => 'Grup anahtarı';
@@ -401,7 +401,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesMargins => 'Kenar boşlukları';
 
   @override
-  String get propertiesPaper => 'Kağıt';
+  String get propertiesPaper => 'Kâğıt';
 
   @override
   String get propertiesCustom => 'Özel';
@@ -410,7 +410,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesWidth => 'Genişlik';
 
   @override
-  String get paperPickerTooltip => 'Kağıt boyutu seçin';
+  String get paperPickerTooltip => 'Kâğıt boyutu seç';
 
   @override
   String get orientationPortrait => 'Dikey';
@@ -439,7 +439,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get marginPresetNone => 'Yok';
 
   @override
-  String get marginPickerTooltip => 'Kenar boşluklarını seçin';
+  String get marginPickerTooltip => 'Kenar boşluklarını seç';
 
   @override
   String get propertiesMarginLeft => 'Sol';
@@ -620,7 +620,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get shapeFormRoundRect => 'Yuvarlatılmış dikdörtgen';
 
   @override
-  String get propertiesFont => 'Yazı Tipi';
+  String get propertiesFont => 'Yazı tipi';
 
   @override
   String get fontFamilyLabel => 'Yazı tipi';
@@ -724,7 +724,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesFill => 'Dolgu';
 
   @override
-  String get propertiesOutline => 'Anahat';
+  String get propertiesOutline => 'Kontur';
 
   @override
   String get propertiesOutlineWidth => 'Genişlik';
@@ -751,7 +751,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   }
 
   @override
-  String get outlineListUnbound => 'Liste (bağsız)';
+  String get outlineListUnbound => 'Liste (bağlı değil)';
 
   @override
   String get crosstabLabel => 'Çapraz tablo';
@@ -764,11 +764,11 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
 
   @override
   String get crosstabMoveUpHint =>
-      'Yukarı taşı — ilk banttan önce çapraz tablo satır döngüsünden önce bir kez yazılır';
+      'Yukarı taşı — ilk bandın üstündeki çapraz tablo, satırlardan önce bir kez yazdırılır';
 
   @override
   String get crosstabMoveDownHint =>
-      'Aşağı taşı — bantların altında çapraz tablo satır döngüsünden sonra bir kez yazılır';
+      'Aşağı taşı — bantların altındaki çapraz tablo, satırlardan sonra bir kez yazdırılır';
 
   @override
   String get crosstabRowGroups => 'Satır grupları';
@@ -807,7 +807,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get crosstabTotalLabel => 'Toplam etiketi';
 
   @override
-  String get crosstabAggregate => 'Toplama';
+  String get crosstabAggregate => 'Özetleme';
 
   @override
   String get crosstabRowLabelWidth => 'Satır etiketi genişliği';
@@ -843,11 +843,11 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get crosstabStyleInherited => 'Devralınan';
 
   @override
-  String get crosstabMeasureStyle => 'Hücre geçersiz kılma';
+  String get crosstabMeasureStyle => 'Hücreye özel stil';
 
   @override
   String get exprEditorDeeperFieldHint =>
-      'Alt alan – yalnızca SUM(…) gibi bir toplama içinde geçerlidir';
+      'Alt alan — yalnızca SUM(…) gibi bir özetleme işlevinin içinde geçerlidir';
 
   @override
   String get propertiesColumnLayout => 'Sütun düzeni';
@@ -857,7 +857,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
 
   @override
   String get propertiesColumnLayoutAddDisabled =>
-      'Başlık, özet, grup veya alt bilgi içermeyen tek bir ayrıntı bandı gerektirir.';
+      'Başlık, grup veya alt bilgi içermeyen tek bir detay bandı gerektirir.';
 
   @override
   String get propertiesColumnLayoutRemove => 'Sütun düzenini kaldır';
@@ -876,14 +876,14 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
 
   @override
   String get propertiesColumnLayoutInactive =>
-      'Sütun düzeni etkin değil: rapor tek bir ayrıntı bandı değil.';
+      'Sütun düzeni etkin değil: rapor tek bir detay bandından oluşmuyor.';
 
   @override
   String get propertiesColumnErrTooFew => 'En az bir sütun ekleyin.';
 
   @override
   String get propertiesColumnErrDimensions =>
-      'Sütun genişliği sıfırdan büyük olmalı ve boşluklar negatif olamaz.';
+      'Sütun genişliği sıfırdan büyük olmalı ve aralıklar negatif olamaz.';
 
   @override
   String get propertiesColumnErrGridTooWide =>
@@ -891,7 +891,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
 
   @override
   String get propertiesColumnErrLabelTooTall =>
-      'Etiket sayfadan uzun — bir satır sığması için bant yüksekliğini azaltın.';
+      'Etiket sayfadan uzun — bir satırın sığması için bant yüksekliğini azaltın.';
 
   @override
   String propertiesColumnElementsClipped(int count) {
@@ -976,7 +976,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesChartShowValueLabels => 'Değer etiketleri';
 
   @override
-  String get propertiesChartShowLegend => 'Açıklama';
+  String get propertiesChartShowLegend => 'Gösterge';
 
   @override
   String get propertiesChartColor => 'Renk';
@@ -985,7 +985,7 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesVisible => 'Görünür';
 
   @override
-  String get propertiesVisibleWhen => 'Görünür koşul';
+  String get propertiesVisibleWhen => 'Görünürlük koşulu';
 
   @override
   String get propertiesVisibleClear => 'Görünürlük ifadesini temizle';
