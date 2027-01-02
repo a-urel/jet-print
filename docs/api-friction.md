@@ -63,8 +63,11 @@ held.
    `src/expression/value.dart` → `JetNumber`.*
 
 2. **`PageFurniture.columnHeader` was public, exported, and drew nothing.**
-   *Settled* in [#96](https://github.com/a-urel/jet-print/issues/96) by
-   rejecting it in `validate`. Repeating column captions on every page is the
+   *Fixed* in `2.0.0`
+   ([`0014`](decisions/0014-column-and-background-bands.md)): all three reserved
+   bands print. For `1.0`, [#96](https://github.com/a-urel/jet-print/issues/96)
+   had settled it by rejecting them in `validate`, and the rest of this entry
+   records that state. Repeating column captions on every page is the
    defining requirement of a tabular multi-page report. The slot exists,
    `BandType.columnHeader` and `columnFooter` exist, both are exported, and the
    layouter does not lay them out; each one present records an *info*
@@ -81,10 +84,8 @@ held.
    breaking. Implementing them now would have bought little, since in a
    single-column report a column header is a second page header; its point is
    multi-column pages, which do not exist yet. Removing them would have broken
-   the API for the same freedom. Their dartdocs and `BandType`'s now say they
-   are reserved and rejected.
-   *`src/domain/report_validation.dart` → I10;
-   `src/domain/report_definition.dart` → `PageFurniture.columnHeader`,
+   the API for the same freedom.
+   *`src/domain/report_definition.dart` → `PageFurniture.columnHeader`,
    `.columnFooter`, `.background`.*
 
 3. **A per-page subtotal cannot be expressed.** A Turkish mizan running to
@@ -417,7 +418,7 @@ No entry is left without a verdict.
 | Entry | Verdict | Settled by |
 |---|---|---|
 | 1 — money is a `double` | Fixed where it showed (the `-0,00` sign); the `double` accepted | [#95](https://github.com/a-urel/jet-print/issues/95) |
-| 2 — reserved furniture slots drew nothing | Accepted as reserved; `validate` rejects them | [#96](https://github.com/a-urel/jet-print/issues/96) |
+| 2 — reserved furniture slots drew nothing | Fixed in 2.0.0: all three print | [`0014`](decisions/0014-column-and-background-bands.md) |
 | 3 — no per-page carried subtotal | Fixed in 2.0.0: page totals, `CARRIED` and `BROUGHT` | [`0011`](decisions/0011-page-totals-and-carried-forward.md) |
 | 4 — no total in a group header | Fixed in 2.0.0 | [`0012`](decisions/0012-totals-in-a-group-header.md) |
 | 5 — unsorted source failed silently | Fixed: documented, and render warns | this review |

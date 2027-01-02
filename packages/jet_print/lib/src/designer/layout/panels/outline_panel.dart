@@ -180,6 +180,7 @@ class _OutlinePanelState extends State<OutlinePanel> {
         def.body.summary,
         def.furniture.columnFooter,
         def.furniture.pageFooter,
+        def.furniture.background, // behind all of the above, so last
       ]) {
         if (band != null) {
           _addBandRows(rows, band, 1, controller, selection, theme, l10n);

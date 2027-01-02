@@ -27,9 +27,11 @@ import '../../domain/crosstab/crosstab_measure.dart';
 import '../../domain/crosstab/crosstab_style.dart';
 import '../../domain/detail_scope.dart';
 import '../../domain/geometry.dart';
+import '../../domain/report_band.dart' show BandType;
 import '../../domain/report_definition.dart';
 import '../controller/band_walker.dart';
 import '../controller/jet_report_designer_controller.dart';
+import '../controller/selection.dart';
 import '../controller/view_fit_mode.dart';
 import '../designer_font_scope.dart';
 import '../designer_scope.dart';
@@ -158,6 +160,10 @@ class _DesignCanvasState extends State<DesignCanvas> {
   /// cancelled and this is discarded — so band/page selection never fights an
   /// in-progress drag.
   JetOffset? _emptyTapPage;
+
+  /// The band whose caption tab that press was on, or null. Read only together
+  /// with [_emptyTapPage].
+  String? _emptyTapBand;
 
   /// Whether the pending empty-area tap is the second of a double-tap, so its
   /// tap-up brings the Properties inspector forward (once it has selected the

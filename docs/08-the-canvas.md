@@ -33,7 +33,9 @@ so a glyph is measured here from the bytes the exporter will embed.
 **The first design-specific part is where bands sit.** `designer/canvas/design_time_layout.dart`
 → `DesignTimeLayout.of` flattens the tree into one visual document order and stacks it on
 one sheet instead of paginating: flow items downward from the top margin, page and column
-footers upward from the bottom, the sheet growing if the content outgrows the paper. An
+footers upward from the bottom, the sheet growing if the content outgrows the paper. The
+background is the one band outside that stack: it lies behind the others from the top
+margin down, first in `bands`, so it is painted first and hit last. An
 element's page rect is `(bandLeft + bounds.x, bandTop + bounds.y)` — the band-relative
 mapping page 03's layouter also uses. That layout doubles as the canvas's index:
 `elementRect`, `bandRect`, `bandOfElement`, `toBandLocal`, keyed by the stable ids page 01
@@ -76,7 +78,10 @@ A miss is not resolved on the spot: the page point is parked and classified on t
 press that becomes a drag — a marquee, a band-divider resize — fires `onTapCancel` and must
 leave the selection alone. `designer/canvas/design_canvas/gestures.dart` → `_selectEmptyTarget`
 then tries a crosstab block, then `bandIdAt` (a band's *full-width* strip, so the margin gutter
-beside a band selects it), then the report when on paper, else clears. Hit-testing reads the
+beside a band selects it), then the report when on paper, else clears. `bandIdAt` answers the
+background only where no other band is, so its caption tab, above all others, always selects it, and
+a drop goes into it only while it or one of its elements is selected
+(`drop_menu.dart` → `_selectedBackground`). Hit-testing reads the
 committed layout; everything that draws reads the *display* layout — the committed model plus
 any in-progress move or resize.
 

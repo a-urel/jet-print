@@ -101,8 +101,12 @@ extension _CanvasBuild on _DesignCanvasState {
                   // Multi-column label cue: the editable cell
                   // boundary + read-only ghost columns. Drawn above band chrome,
                   // below element appearance; absent unless a grid is active.
-                  if (labelGridCue(controller.definition, displayLayout)
-                      case final LabelGridCue cue)
+                  for (final LabelGridCue cue in <LabelGridCue>[
+                    if (labelGridCue(controller.definition, displayLayout)
+                        case final LabelGridCue cue)
+                      cue,
+                    ...columnBandCues(controller.definition, displayLayout),
+                  ])
                     Positioned.fill(
                       child: CustomPaint(
                         painter: _LabelGridPainter(
@@ -175,6 +179,15 @@ extension _CanvasBuild on _DesignCanvasState {
     );
   }
 
+  /// The top of [placed]'s caption tab, in screen pixels below the page's top:
+  /// at the band's own top, except for the background. That one starts where the
+  /// first band does, so its tab stands above all others.
+  double _captionTop(PlacedBand placed, double scale) =>
+      placed.rect.y * scale -
+      (placed.band.type == BandType.background
+          ? _DesignCanvasState._captionHeight
+          : 0);
+
   /// One caption per band, in the column left of the page ([pageOffset] is the
   /// page's top-left in the canvas content): right-aligned against the page
   /// edge at the band's top, so it reads as a tab on the band without covering
@@ -197,7 +210,7 @@ extension _CanvasBuild on _DesignCanvasState {
         key: ValueKey<String>('jet_print.designer.bandBadge.${placed.id}'),
         left: pageOffset.dx - _DesignCanvasState._captionColumnWidth + inset,
         width: _DesignCanvasState._captionColumnWidth - inset,
-        top: pageOffset.dy + placed.rect.y * scale,
+        top: pageOffset.dy + _captionTop(placed, scale),
         child: IgnorePointer(
           child: Align(
             alignment: Alignment.topRight,

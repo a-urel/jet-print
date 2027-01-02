@@ -30,6 +30,34 @@ ReportDefinition _withLayout(ColumnLayout cl) => ReportDefinition(
     );
 
 void main() {
+  test('the column bands are cued over the same columns', () {
+    final ReportDefinition def = _withLayout(const ColumnLayout(
+            columnCount: 2, columnWidth: 240, columnSpacing: 20, rowSpacing: 0))
+        .copyWith(
+            furniture: const PageFurniture(
+      pageHeader: Band(id: 'ph', type: BandType.pageHeader, height: 10),
+      columnHeader: Band(id: 'ch', type: BandType.columnHeader, height: 30),
+      columnFooter: Band(id: 'cf', type: BandType.columnFooter, height: 20),
+    ));
+    final List<LabelGridCue> cues =
+        columnBandCues(def, DesignTimeLayout.of(def));
+    expect(cues.map((LabelGridCue c) => c.cell), <JetRect>[
+      const JetRect(x: 50, y: 60, width: 240, height: 30),
+      const JetRect(x: 50, y: 730, width: 240, height: 20),
+    ]);
+    expect(cues.first.ghosts.single,
+        const JetRect(x: 310, y: 60, width: 240, height: 30));
+  });
+
+  test('with one column the column bands have no cue', () {
+    const PageFurniture furniture = PageFurniture(
+        columnHeader: Band(id: 'ch', type: BandType.columnHeader, height: 30));
+    final ReportDefinition def = _withLayout(const ColumnLayout(
+            columnCount: 1, columnWidth: 240, columnSpacing: 20, rowSpacing: 0))
+        .copyWith(furniture: furniture);
+    expect(columnBandCues(def, DesignTimeLayout.of(def)), isEmpty);
+  });
+
   test('two columns that exactly fill the body: one ghost, no clipping', () {
     // content width = 600 - 50 - 50 = 500; two 250-wide columns, no spacing.
     final ReportDefinition def = _withLayout(const ColumnLayout(

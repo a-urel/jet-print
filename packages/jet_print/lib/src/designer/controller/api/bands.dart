@@ -55,7 +55,9 @@ extension CtrlBands on JetReportDesignerController {
     if (!isSingletonSlotType(type)) return;
     if (bandInSlot(_document.definition, type) != null) return;
     final Band band = Band(
-        id: _ids.next('band'), type: type, height: _defaultBandHeight(type));
+        id: _ids.next('band'),
+        type: type,
+        height: _defaultSlotHeight(type, _document.definition.page));
     _commit(DefinitionEditCommand(
       label: 'Add band',
       transform: (ReportDefinition d) => setSlotBand(d, type, band),

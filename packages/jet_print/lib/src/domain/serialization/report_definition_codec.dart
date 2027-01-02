@@ -38,10 +38,10 @@ import 'report_format_exception.dart';
 /// The newest reified-report schema version this build reads and writes.
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
-/// version 4 marks a report that 1.x would print another way: one with a chart,
-/// a watermark expression or anything else [schemaVersionFor] lists. A
-/// document is stamped with the lowest version that holds it, so a report that
-/// uses none of these is still written at
+/// version 4 marks a report that 1.x would print another way
+/// ([kReportDefinitionRelease2SchemaVersion]). A document is stamped with the
+/// lowest version that holds it ([schemaVersionFor]), so a report that uses
+/// none of these is still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
 /// read only version 2, while one that does is refused by an older build,
 /// instead of losing its roll on save or printing another picture.
@@ -60,18 +60,16 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 /// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
 /// aggregate in a group header, where 1.x prints the first row's value for
 /// `MIN` and `MAX` (`docs/decisions/0012`), with a design-only element, which
-/// 1.x prints (`docs/decisions/0013`), with a nested list whose groups have a
+/// 1.x prints (`docs/decisions/0013`), with a column header, column footer or
+/// background band, which 1.x leaves out (`docs/decisions/0014`), with a nested list whose groups have a
 /// band, which 1.x leaves out, or with an aggregate inside a larger expression
 /// in a nested list's footer, where 1.x prints an error or the parent record's
 /// field (both `docs/decisions/0015`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
-/// The lowest schema version that holds [def]: 4 when it has a chart, a
-/// watermark expression, an aggregate in a root group header, an element that is
-/// not [ReportElement.printable], a nested list's group with a header or footer
-/// band, or an aggregate that is only part of an expression in a nested list's
-/// footer; else 3 when its page is continuous, otherwise
-/// [kReportDefinitionBaselineSchemaVersion].
+/// The lowest schema version that holds [def]: 4 when it has anything
+/// [kReportDefinitionRelease2SchemaVersion] marks, else 3 when its page is
+/// continuous, otherwise [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
 /// chart is in one is written at a lower version. An older build that opens it
@@ -82,6 +80,9 @@ int schemaVersionFor(ReportDefinition def) {
           element is ChartElement || !element.printable));
   if (hasNewElement ||
       def.furniture.watermark?.expression != null ||
+      def.furniture.columnHeader != null ||
+      def.furniture.columnFooter != null ||
+      def.furniture.background != null ||
       def.body.root.groups.any(_headerHasAggregate) ||
       _nestedScopesOf(def.body.root).any((DetailScope s) =>
           s.groups

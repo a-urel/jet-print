@@ -11,6 +11,7 @@ library;
 import 'dart:math' as math;
 
 import '../../domain/band.dart';
+import '../../domain/column_bands.dart';
 import '../../domain/column_layout.dart';
 import '../../domain/geometry.dart';
 import '../../domain/report_definition.dart';
@@ -24,10 +25,29 @@ typedef LabelGridCue = ({JetRect cell, List<JetRect> ghosts});
 /// detail band has no [ColumnLayout], the layout has a non-positive cell width,
 /// or the band has no design rect.
 LabelGridCue? labelGridCue(ReportDefinition def, DesignTimeLayout layout) {
-  if (!def.isPureSingleDetailBody) return null;
   final Band? band = def.soleDetailBand;
   final ColumnLayout? cl = band?.columnLayout;
-  if (band == null || cl == null || cl.columnWidth <= 0) return null;
+  return band == null || cl == null ? null : _cue(band, cl, layout);
+}
+
+/// The same cue for the column header and footer, which print once over each of
+/// the grid's columns (decision 0014). Empty with one column.
+List<LabelGridCue> columnBandCues(
+    ReportDefinition def, DesignTimeLayout layout) {
+  final ColumnLayout? cl = multiColumnLayout(def);
+  return <LabelGridCue>[
+    if (cl != null)
+      for (final Band? band in <Band?>[
+        def.furniture.columnHeader,
+        def.furniture.columnFooter,
+      ])
+        if (band != null)
+          if (_cue(band, cl, layout) case final LabelGridCue cue) cue,
+  ];
+}
+
+LabelGridCue? _cue(Band band, ColumnLayout cl, DesignTimeLayout layout) {
+  if (cl.columnWidth <= 0) return null;
   final JetRect? rect = layout.bandRect(band.id);
   if (rect == null) return null;
 

@@ -115,7 +115,7 @@ hex colour with them.
 
 `designer/layout/panels/outline_panel.dart` → `OutlinePanel` walks the definition in visual order:
 the report root, the record-blind furniture and once-bands above the body, the master scope, then
-the ones below. Under a scope, `panels/outline_panel/rows.dart` → `_addScopeRows` emits the group
+the ones below, the background last because it lies behind them all. Under a scope, `panels/outline_panel/rows.dart` → `_addScopeRows` emits the group
 headers outer-to-inner, the scope's ordered `children` — a `BandNode`, a `NestedScope` recursed
 into, a `CrosstabNode` as a leaf — then the group footers inner-to-outer. `UnknownScopeNode` emits
 nothing: page 06's preserved-verbatim node has nothing to author. Groups get no row of their own
@@ -129,7 +129,7 @@ back from `controller.selection` on the next build and exposed to the semantics 
 Expansion is the outline's own state: a `Set<String>` of collapsed ids, keyed by id so it survives
 an add, a remove or a reorder, and reset when the tab is left. The rows carry the structural
 affordances too — reorder, retype, remove, and the "+" menus in `outline_panel/add_menus.dart`,
-whose `_retypeTargets` omits the furniture the layouter cannot yet lay out.
+whose `_retypeTargets` is the one list of singleton slots both menus offer.
 
 ## One pair of style editors, two inspectors
 

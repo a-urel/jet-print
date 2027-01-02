@@ -38,6 +38,10 @@ typedef PlacedCrosstab = ({String id, Crosstab crosstab, JetRect rect});
 /// than the sheet, the surface grows so nothing is clipped. Element bounds are
 /// band-relative, so the page-absolute element rect is `(bandLeft + bounds.x,
 /// bandTop + bounds.y)` — the same mapping the render-time layouter uses.
+///
+/// The background is no flow item: it lies behind the others from the top margin
+/// down and moves none of them (decision 0014). It is the first of [bands], so
+/// it is painted first and hit last.
 class DesignTimeLayout {
   DesignTimeLayout._({
     required this.size,
@@ -60,6 +64,8 @@ class DesignTimeLayout {
 
     final List<Object> ordered = _orderedFlowItems(definition);
 
+    final Band? background = definition.furniture.background;
+
     double topHeight = 0;
     double bottomHeight = 0;
     for (final Object item in ordered) {
@@ -77,10 +83,16 @@ class DesignTimeLayout {
     // content (top flow + bottom-anchored bands + margins) so nothing is clipped.
     final double surfaceHeight = math.max(
       definition.page.height,
-      top + topHeight + bottomHeight + bottom,
+      math.max(topHeight + bottomHeight, background?.height ?? 0) +
+          top +
+          bottom,
     );
 
-    final Map<String, JetRect> bandRects = <String, JetRect>{};
+    final Map<String, JetRect> bandRects = <String, JetRect>{
+      if (background != null)
+        background.id: JetRect(
+            x: left, y: top, width: contentWidth, height: background.height),
+    };
     final Map<String, JetRect> crosstabRects = <String, JetRect>{};
 
     // Flow items stack downward from the top margin.
@@ -115,7 +127,10 @@ class DesignTimeLayout {
     final List<PlacedCrosstab> placedCrosstabs = <PlacedCrosstab>[];
     final Map<String, JetRect> elementRects = <String, JetRect>{};
     final Map<String, String> bandOfElement = <String, String>{};
-    for (final Object item in ordered) {
+    for (final Object item in <Object>[
+      if (background != null) background,
+      ...ordered,
+    ]) {
       switch (item) {
         case Band band:
           final JetRect r = bandRects[band.id]!;
@@ -164,7 +179,7 @@ class DesignTimeLayout {
 
   /// Flattens [def] into the visual top-to-bottom flow order (see class doc):
   /// each element is either a [Band] or a [Crosstab] placeholder. The
-  /// background slot is excluded — it is a reserved layer, not a stacked band.
+  /// background slot is excluded — it is a layer, not a stacked band.
   static List<Object> _orderedFlowItems(ReportDefinition def) {
     final List<Object> out = <Object>[];
     void add(Band? b) {
@@ -214,8 +229,9 @@ class DesignTimeLayout {
   /// The full design-surface extent, in points (page width × stacked height).
   final JetSize size;
 
-  /// Every placed band in visual document order (the order they stack on the
-  /// sheet, footers included at their anchored positions).
+  /// Every placed band in paint order: the background, then the others in visual
+  /// document order (the order they stack on the sheet, footers included at
+  /// their anchored positions).
   final List<PlacedBand> bands;
 
   /// Every crosstab's placeholder block, in visual document order (Task 13).
@@ -226,10 +242,18 @@ class DesignTimeLayout {
   final Map<String, JetRect> _elementRects;
   final Map<String, String> _bandOfElement;
 
-  /// The page-absolute rects of every band, in visual document order — for the
-  /// grid + separator chrome painters.
+  /// The page-absolute rects of the stacked bands, in visual document order —
+  /// for the grid + separator chrome painters. Without the background, whose
+  /// lines would run across the bands in front of it.
   List<JetRect> get bandRects =>
-      <JetRect>[for (final PlacedBand b in bands) b.rect];
+      <JetRect>[for (final PlacedBand b in _stacked) b.rect];
+
+  Iterable<PlacedBand> get _stacked =>
+      bands.where((PlacedBand b) => b.band.type != BandType.background);
+
+  /// The background, or nothing when the report has none.
+  Iterable<PlacedBand> get _background =>
+      bands.where((PlacedBand b) => b.band.type == BandType.background);
 
   /// The page-absolute rect of the band with stable id [bandId], or null.
   JetRect? bandRect(String bandId) => _bandRects[bandId];
@@ -272,16 +296,24 @@ class DesignTimeLayout {
   /// the sheet — it snaps to the vertically nearest band so a drop always lands
   /// somewhere valid (nearest-valid-band). Null only when there are no
   /// bands.
-  String? bandIdNear(JetOffset point) {
-    if (bands.isEmpty) return null;
-    for (final PlacedBand b in bands) {
-      if (point.dy >= b.rect.y && point.dy < b.rect.y + b.rect.height) {
-        return b.id;
-      }
+  ///
+  /// The background is answered only when it is the sole band, or when it is
+  /// [preferred] and holds [point]: it overlaps the others, so a position alone
+  /// cannot tell that it is meant.
+  String? bandIdNear(JetOffset point, {String? preferred}) {
+    bool holds(PlacedBand b) =>
+        point.dy >= b.rect.y && point.dy < b.rect.y + b.rect.height;
+    for (final PlacedBand b in _background) {
+      if (b.id == preferred && holds(b)) return b.id;
     }
-    String nearest = bands.first.id;
+    final Iterable<PlacedBand> candidates = _stacked.isEmpty ? bands : _stacked;
+    if (candidates.isEmpty) return null;
+    for (final PlacedBand b in candidates) {
+      if (holds(b)) return b.id;
+    }
+    String nearest = candidates.first.id;
     double bestDistance = double.infinity;
-    for (final PlacedBand b in bands) {
+    for (final PlacedBand b in candidates) {
       final JetRect r = b.rect;
       final double distance = point.dy < r.y
           ? r.y - point.dy
@@ -304,11 +336,13 @@ class DesignTimeLayout {
   /// the vertical span matters; callers gate the horizontal extent on the sheet
   /// (a point off the paper resolves to a clear, not a band).
   ///
+  /// The background is asked last, since every other band lies in front of it.
+  ///
   /// Unlike [bandIdNear] there is no nearest-band fallback: this drives *click
   /// selection*, where an empty spot must resolve to the report/page — not to a
   /// band the pointer is merely near.
   String? bandIdAt(JetOffset point) {
-    for (final PlacedBand b in bands) {
+    for (final PlacedBand b in _stacked.followedBy(_background)) {
       final JetRect r = b.rect;
       if (point.dy >= r.y && point.dy <= r.y + r.height) {
         return b.id;

@@ -140,7 +140,7 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    `DetailScope.totals` has no band at all: `augmentForScope` folds it and
    injects the result **as a field on the parent row**, read upstream as
    `$F{name}`.
-5. **In a page header or footer.** The total depends on where pages end, which
+5. **In the page furniture**: page or column header or footer, or background. The total depends on where pages end, which
    fill does not know. `liftPageAggregates` rewrites `SUM(…)`, `CARRIED(SUM(…))`
    and `BROUGHT(SUM(…))` to `$V{__ppage<n>}`, `$V{__pcarried<n>}` and
    `$V{__pbrought<n>}`, fill records each row's value with the index of the

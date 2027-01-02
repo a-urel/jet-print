@@ -10,7 +10,8 @@ Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
 to the report. Other reports print and save exactly as with `1.1.0`, except for
 some totals in a group header or a nested list's footer, groups inside a nested
-list, and groups that break across pages in one of two ways (see *Changed*).
+list, groups that break across pages in one of three ways, and a column header,
+column footer or background band, which `1.1.0` ignored (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -79,6 +80,26 @@ What the upgrade asks of you is under *Migration*.
     longer does. It now reports `CARRIED` or `BROUGHT` in any other band, and
     around anything but an aggregate.
   - `1.x` opens and saves such a report unchanged, and prints `!ERR` there.
+- **Column header, column footer and background bands print.** The model has had
+  these three bands since `1.0.0`, but they drew nothing and `validate` rejected
+  them. The designer now offers them in the Outline's *add* and *change type*
+  menus.
+  - The **column header** prints on every page below the page header, the
+    **column footer** above the page footer. In a label grid with several
+    columns each prints once over every column.
+  - The **background** prints on every page behind everything, the watermark
+    included, and takes no room: for a frame, a coloured area or a letterhead.
+    With the visibility condition `$V{PAGE_NUMBER} == "1"` it prints on the
+    first page only.
+  - They read what a page header reads: parameters, page numbers and page
+    totals. A column header or footer that prints over several columns is the
+    exception: a total there prints `!ERR`, and `validate` reports it.
+  - On the canvas the background lies behind the other bands. Select it by its
+    caption, which stands above all others, or in the Outline; what you drop on
+    the page while it is selected goes into it.
+
+  [Decision 0014](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0014-column-and-background-bands.md)
+  has the details.
 - **Page numbers within a section.** `$V{SECTION_PAGE_NUMBER}` and
   `$V{SECTION_PAGE_COUNT}` count from the page a group with *start new page*
   opened, for "Page 2 of 3" on each invoice. Without such a group they equal
@@ -188,14 +209,29 @@ What the upgrade asks of you is under *Migration*.
   pages can shift. Only reports with at least two group levels on the main rows
   are affected, and only where a header was left behind like this. These print
   as before: the header of a single or innermost group with its first row on the
-  next page, an inner group with *start new page*, and two groups that do not
-  fit on one page together.
+  next page, and two groups that do not fit on one page together.
+
+- **Breaking (output): a page that an inner group starts begins with the outer
+  group's header.** When an outer group and an inner group with *start new page*
+  open on the same row, the break now comes before the outer header. It used to
+  come between the two headers, which left the outer one under the previous
+  group's rows, or alone on a page when the outer group starts a new page too.
+  A page that the inner group starts within the same outer group is unchanged,
+  and so is the break before an inner group with `keepTogether` that does not
+  fit on one page together with the outer header.
+
+- **Breaking (output): a report that holds a column header, column footer or
+  background band prints it.** `1.1.0` left the band out, so the column bands
+  also take their height from the rows on each page. Only a report built in code
+  or by hand can hold one: the designer never offered them, and `validate`
+  reported them as an error. To print as before, remove the band.
 
 - **Breaking (file format): a report with a chart, a watermark expression, a
   total in a group header, such a total in a list's footer, a header or footer
-  band of a group in a nested list, or a design-only element is written at schema
-  version 4.** `1.x` refuses such a file with a
-  `ReportFormatException`, rather than opening it and printing something else.
+  band of a group in a nested list, a column header, column footer or background
+  band, or a design-only element is written at schema version 4.** `1.x` refuses
+  such a file with a `ReportFormatException`, rather than opening it and printing
+  something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
   reads and writes, not one every document carries.
