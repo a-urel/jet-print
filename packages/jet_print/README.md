@@ -225,8 +225,10 @@ void openReport(JetReportDesignerController controller, String json) =>
 
 Each document records the lowest schema version that holds it, and
 `JetReportFormat.schemaVersion` is the newest one this build reads and writes.
-Older documents are migrated as they load; a newer one throws
-`ReportFormatException`.
+Older documents are migrated as they load. A newer one throws
+`NewerReportVersionException`: the app needs an update. A damaged one throws
+`MalformedReportException`. Both are a `ReportFormatException`, if one `catch`
+is enough for you.
 
 ## Bind your data
 
@@ -323,7 +325,8 @@ detail band or a page header or footer, no aggregate is computed, and
 the rows are not sorted by a group's key, render warns that the group prints
 more than once.
 
-Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page footer.
+Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page header
+or footer. `JetPageVariables` has both names as constants.
 `validate(definition, schema: schema)` checks every binding before you render.
 
 ## What you can extend

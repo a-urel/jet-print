@@ -189,22 +189,27 @@ held.
    freeze review accepted that for 1.0. A theme wrapper that lifted it would
    be a new export, so it remains a known cost.
 
-10. **A stored report cannot be operated over a database, though it can be
-    saved and loaded.** `JetReportFormat` is exported and does the round trip;
+10. **A stored report could not be operated over a database, though it could be
+    saved and loaded.** *Fixed*, in `2.0.0`. `JetReportFormat` is exported and
+    does the round trip;
     the playground uses it through the barrel and reaches into no internals. But
     the schema version constant was not exported (since `c4a7f8d` it is, as
     `JetReportFormat.schemaVersion`), and every decode failure
-    arrives as one exception type carrying one English string — so a consumer
-    cannot tell "written by a newer build" from "corrupt row" except by
+    arrived as one exception type carrying one English string — so a consumer
+    could not tell "written by a newer build" from "corrupt row" except by
     substring-matching a sentence. (Malformed documents raising `TypeError` or
     `FormatException` instead of that type was a third gap; `7535890` closed it,
     for #60.) [`serialization-gap.md`](serialization-gap.md) has the full
     analysis, which recommended P3 rather than holding the freeze; the P4
     freeze review recorded it as a known cost instead.
 
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. Distinguishable failures can be subtypes of
-    `ReportFormatException`, which existing `catch` clauses still catch.
+    A decode failure is now one of two subtypes of `ReportFormatException`:
+    `NewerReportVersionException`, with `documentVersion` and
+    `supportedVersion`, or `MalformedReportException`. Existing `catch` clauses
+    still catch both, and the messages are unchanged.
+    `test/domain/serialization/malformed_input_test.dart` checks that nothing
+    is thrown as the bare supertype.
+    *`src/domain/serialization/report_format_exception.dart`.*
 
 11. **`validate()` is opt-in, and the render path never calls it.** *Accepted*
     in [#98](https://github.com/a-urel/jet-print/issues/98) as the 1.0
@@ -294,15 +299,19 @@ held.
     **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
     additive*. A public builder is a new export.
 
-17. **`$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` are magic strings.** Documented in
-    prose, no exported constants, no helper for the "Page N of M" footer nearly
-    every report wants — both consumers spelled the concatenation by hand. They
-    are also legal only in page and column header/footer bands, a rule enforced
+17. **`$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` were magic strings.** *Fixed*, in
+    `2.0.0`, by constants: `JetPageVariables.pageNumber` and
+    `JetPageVariables.pageCount`, which the library itself reads. They were
+    documented in
+    prose, with no exported constants and no helper for the "Page N of M" footer
+    nearly every report wants — both consumers spelled the concatenation by hand.
+    They are also legal only in page and column header/footer bands, a rule enforced
     at fill time by a diagnostic rather than by any type.
 
     **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. Constants and a page-footer helper are new exports; the band rule
-    stays as it is.
+    additive*. The constants are in; a page-footer helper would be one more
+    export and remains a known cost. The band rule stays as it is.
+    *`src/rendering/fill/page_variables.dart` → `JetPageVariables`.*
 
 18. **A format pattern and the locale that interprets it lived in different
     files, with no cross-reference.** *Fixed* in the P4 freeze review, by
@@ -408,14 +417,14 @@ No entry is left without a verdict.
 | 7 — `UPPER`/`LOWER` locale-blind | Fixed | [#97](https://github.com/a-urel/jet-print/issues/97) |
 | 8 — README Quickstart did not compile | Fixed | `e901735` |
 | 9 — the preview needs a `shadcn_ui` ancestor | Accepted and documented; a theme wrapper would be a known cost | documented in `158eefa`, accepted in this review |
-| 10 — decode failures indistinguishable | Known cost (exception subtypes) | — |
+| 10 — decode failures indistinguishable | Fixed since, in `2.0.0`: exception subtypes | entry 10 above |
 | 11 — render does not validate | Accepted; `hasErrors` added | [#98](https://github.com/a-urel/jet-print/issues/98) |
 | 12 — three spellings of one schema | Default fixed; conversions a known cost | [#99](https://github.com/a-urel/jet-print/issues/99) |
 | 13 — no group label in expressions | Known cost | — |
 | 14 — `GroupLevel` id against name | Fixed | [#100](https://github.com/a-urel/jet-print/issues/100) |
 | 15 — `text` required beside `expression` | Known cost | — |
 | 16 — five constructors for the smallest report | Known cost (a public builder) | — |
-| 17 — page variables are magic strings | Known cost (constants, a footer helper) | — |
+| 17 — page variables are magic strings | Fixed since, in `2.0.0`: constants; a footer helper a known cost | entry 17 above |
 | 18 — format pattern and locale apart | Fixed by documentation; a money pattern a known cost | this review |
 | 19 — `onExportPdf` was a `VoidCallback` | Fixed | [#101](https://github.com/a-urel/jet-print/issues/101) |
 | 20 — `RenderedReport.fonts` exposed an unexported type | Fixed | [#102](https://github.com/a-urel/jet-print/issues/102) |

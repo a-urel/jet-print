@@ -33,8 +33,9 @@ this build can read: a chart inside an unknown scope node does not raise it, and
 not, since an older build draws nothing for that node and keeps it verbatim too.
 `decodeDefinition` reads the version before anything else, and the three branches are
 not symmetric. Not an `int` — missing, a string, a double — is a
-`ReportFormatException`; greater than this build's is a `ReportFormatException` naming
-both numbers, nothing else attempted; only *less than the baseline* reaches
+`MalformedReportException`; greater than this build's is a
+`NewerReportVersionException` carrying both numbers, nothing else attempted. Both
+extend `ReportFormatException`. And only *less than the baseline* reaches
 `runMigrations`, since versions 2 to 4 share one shape.
 
 An older file opens; a newer-versioned one does not. Which is how to read the rule: the
@@ -62,7 +63,7 @@ registration for the same key replaces an earlier one — last write wins, the s
 ReportElement decode(Map<String, Object?> json) {
   final Object? typeKey = json['type'];
   if (typeKey is! String) {
-    throw const ReportFormatException('Element JSON missing string "type".');
+    throw const MalformedReportException('Element JSON missing string "type".');
   }
   final ElementCodec<ReportElement>? codec = _codecs[typeKey];
   if (codec == null) {
@@ -73,7 +74,7 @@ ReportElement decode(Map<String, Object?> json) {
   } on ReportFormatException {
     rethrow;
   } catch (error) {
-    throw ReportFormatException('Malformed "$typeKey" element: $error');
+    throw MalformedReportException('Malformed "$typeKey" element: $error');
   }
 }
 ```
@@ -147,7 +148,7 @@ is not what is pinned.
 `domain/serialization/migration.dart` → `SchemaMigration` is two members: the version
 it upgrades *from*, and a pure `upgrade` map→map that must not mutate its input.
 `runMigrations` loops one version at a time, picks the migration whose `fromVersion`
-matches the step, and throws a `ReportFormatException` naming the step when none is
+matches the step, and throws a `MalformedReportException` naming the step when none is
 registered. There is no downgrade direction: `to` is always the current constant.
 
 One migration exists, `V1ToV2Migration`, which page 01 already cited for what it

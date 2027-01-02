@@ -132,7 +132,10 @@ export 'src/domain/report_variable.dart'
 export 'src/domain/scope_total.dart' show ScopeTotal;
 export 'src/domain/serialization/report_format.dart' show JetReportFormat;
 export 'src/domain/serialization/report_format_exception.dart'
-    show ReportFormatException;
+    show
+        MalformedReportException,
+        NewerReportVersionException,
+        ReportFormatException;
 export 'src/domain/styles/box_style.dart' show JetBoxStyle;
 export 'src/domain/styles/color.dart' show JetColor;
 export 'src/domain/styles/text_style.dart'
@@ -165,6 +168,8 @@ export 'src/rendering/engine/rendered_report.dart'
 // text and embedded fonts. Headless: bytes in, bytes out; the host owns
 // saving/sharing. ---
 export 'src/rendering/export/jet_report_exporter.dart' show JetReportExporter;
+// The names of the page variables, for building a `$V{…}` page footer in code.
+export 'src/rendering/fill/page_variables.dart' show JetPageVariables;
 export 'src/rendering/fill/report_diagnostics.dart'
     show Diagnostic, DiagnosticQueries, DiagnosticSeverity, ReportDiagnostics;
 // --- Host fonts (022): the bytes-in value types a host uses to contribute its

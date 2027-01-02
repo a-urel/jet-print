@@ -45,6 +45,16 @@ What the upgrade asks of you is under *Migration*.
   `showModeSwitch: false` to `JetReportDesigner` or `JetReportPreview` to use
   either on its own, without a segment that leads nowhere. Every other toolbar
   action stays. The default is `true`, which shows the switch as before.
+- **A newer report and a damaged one are told apart by type.** Opening a report
+  that a newer version of the library wrote throws a
+  `NewerReportVersionException`, with the `documentVersion` it found and the
+  `supportedVersion` of this build: ask the user to update the app. Anything
+  else that cannot be read throws a `MalformedReportException`. Both are
+  `ReportFormatException`s with the same messages as before, so an existing
+  `catch` needs no change.
+- **`JetPageVariables` names the page variables.** `JetPageVariables.pageNumber`
+  is `PAGE_NUMBER` and `JetPageVariables.pageCount` is `PAGE_COUNT`, for an app
+  that builds a page footer in code. Expressions read as before.
 
 ### Changed
 
