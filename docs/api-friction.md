@@ -120,11 +120,11 @@ held.
    0004's output promise covers only definitions `validate` accepts, so allowing
    it later changes no covered output.
 
-## Wrong output rather than an error
-
    **Settled in 2.0.0** ([`0012`](decisions/0012-totals-in-a-group-header.md)):
    an aggregate in a root group header is that group's total. The paragraphs
    above describe 1.x.
+
+## Wrong output rather than an error
 
 5. **There is no sort, and an unsorted source failed silently.** *Fixed* in
    the P4 freeze review, by documentation and a warning. A group level breaks
