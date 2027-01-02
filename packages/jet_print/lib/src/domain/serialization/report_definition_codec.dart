@@ -1,6 +1,6 @@
 /// Versioned JSON (de)serialization for [ReportDefinition] — the reified report
-/// model (schema v2, v3 for a report on roll paper, and v4 for one with a
-/// chart).
+/// model (schema v2, v3 for a report on roll paper, and v4 for one that 1.x
+/// would print another way).
 ///
 /// Mirrors the legacy [encodeTemplate]/[decodeTemplate] codec but walks the
 /// section tree (furniture + body + scopes) and routes every band's elements
@@ -39,7 +39,7 @@ import 'report_format_exception.dart';
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
 /// version 4 marks a report that 1.x would print another way: one with a chart,
-/// a watermark expression or one of the totals [schemaVersionFor] lists. A
+/// a watermark expression or anything else [schemaVersionFor] lists. A
 /// document is stamped with the lowest version that holds it, so a report that
 /// uses none of these is still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
@@ -59,25 +59,28 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 /// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
 /// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
 /// aggregate in a group header, where 1.x prints the first row's value for
-/// `MIN` and `MAX` (`docs/decisions/0012`), with a nested list whose groups have
-/// a band, which 1.x leaves out, or with an aggregate inside a larger expression
+/// `MIN` and `MAX` (`docs/decisions/0012`), with a design-only element, which
+/// 1.x prints (`docs/decisions/0013`), with a nested list whose groups have a
+/// band, which 1.x leaves out, or with an aggregate inside a larger expression
 /// in a nested list's footer, where 1.x prints an error or the parent record's
 /// field (both `docs/decisions/0015`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
 /// The lowest schema version that holds [def]: 4 when it has a chart, a
-/// watermark expression, an aggregate in a root group header, a nested list's
-/// group with a header or footer band, or an aggregate that is only part of an
-/// expression in a nested list's footer; else 3 when its page is continuous,
-/// otherwise [kReportDefinitionBaselineSchemaVersion].
+/// watermark expression, an aggregate in a root group header, an element that is
+/// not [ReportElement.printable], a nested list's group with a header or footer
+/// band, or an aggregate that is only part of an expression in a nested list's
+/// footer; else 3 when its page is continuous, otherwise
+/// [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
 /// chart is in one is written at a lower version. An older build that opens it
 /// does not draw that node either, and keeps it verbatim as this one does.
 int schemaVersionFor(ReportDefinition def) {
-  final bool hasChart = bandsOf(def).any((Band band) =>
-      band.elements.any((ReportElement element) => element is ChartElement));
-  if (hasChart ||
+  final bool hasNewElement = bandsOf(def).any((Band band) => band.elements.any(
+      (ReportElement element) =>
+          element is ChartElement || !element.printable));
+  if (hasNewElement ||
       def.furniture.watermark?.expression != null ||
       def.body.root.groups.any(_headerHasAggregate) ||
       _nestedScopesOf(def.body.root).any((DetailScope s) =>
@@ -265,7 +268,7 @@ ReportDefinition decodeDefinition(
     );
   }
   // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 adds
-  // none), so only a document older than the baseline needs migrating.
+  // optional keys), so only a document older than the baseline needs migrating.
   final Map<String, Object?> upgraded =
       rawVersion < kReportDefinitionBaselineSchemaVersion
           ? runMigrations(

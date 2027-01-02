@@ -10,6 +10,7 @@ import '../engine/rendered_report.dart';
 import '../paint/page_rasterizer.dart';
 import '../paint/report_painter.dart';
 import 'pdf_painter.dart';
+import 'print_adjustment.dart';
 
 /// Turns a rendered report into shareable artifacts — the export-side
 /// counterpart of `JetReportPreview`.
@@ -33,15 +34,32 @@ class JetReportExporter {
   /// All pages are materialized via [RenderedReport.pageAt] regardless
   /// of what the preview has lazily viewed.
   ///
+  /// Elements that are not `ReportElement.printable` are left out.
+  ///
+  /// [adjustment] moves and scales the content of every page for one printer;
+  /// the pages keep their size. Throws an [ArgumentError] when its scale is not
+  /// above zero or one of its values is not finite.
+  ///
   /// Identical rendered inputs produce byte-identical output: the
   /// export path reads no clock, randomness, or ambient locale.
-  Future<Uint8List> toPdf(RenderedReport report) async {
+  Future<Uint8List> toPdf(
+    RenderedReport report, {
+    PrintAdjustment adjustment = PrintAdjustment.none,
+  }) async {
+    if (!(adjustment.scale > 0) ||
+        !adjustment.scale.isFinite ||
+        !adjustment.dx.isFinite ||
+        !adjustment.dy.isFinite) {
+      throw ArgumentError.value(adjustment, 'adjustment',
+          'the scale must be above zero and every value finite');
+    }
     // The registry the engine measured with, carried on the report (022) —
     // including any host fonts — so measure/draw/embed all share one byte
     // source and the PDF matches the preview exactly.
-    final PdfPainter painter = PdfPainter(fontsOf(report));
+    final PdfPainter painter =
+        PdfPainter(fontsOf(report), adjustment: adjustment);
     for (int i = 0; i < report.pageCount; i++) {
-      await paintFrame(frameOf(report.pageAt(i)), painter);
+      await paintFrame(frameOf(report.pageAt(i)).printed, painter);
     }
     return painter.save();
   }
@@ -50,7 +68,8 @@ class JetReportExporter {
   ///
   /// The page is rasterized through the preview's own paint path (the same
   /// `CanvasPainter` the on-screen preview uses), so the pixels match the
-  /// preview of that page by construction. Output dimensions are
+  /// preview of that page by construction, except that elements that are not
+  /// `ReportElement.printable` are left out. Output dimensions are
   /// exactly `round(page.width x scale)` by `round(page.height x scale)`
   /// pixels. For all pages, iterate `0.pageCount-1` in order.
   ///
@@ -70,7 +89,7 @@ class JetReportExporter {
       throw ArgumentError.value(scale, 'scale', 'must be strictly positive');
     }
     return const PageRasterizer().rasterize(
-        frameOf(report.pageAt(pageIndex)), fontsOf(report),
+        frameOf(report.pageAt(pageIndex)).printed, fontsOf(report),
         scale: scale);
   }
 }

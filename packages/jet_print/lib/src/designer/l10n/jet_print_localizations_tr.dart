@@ -991,6 +991,9 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get propertiesVisibleClear => 'Görünürlük ifadesini temizle';
 
   @override
+  String get propertiesPrintable => 'Öğeyi yazdır';
+
+  @override
   String get propertiesWatermark => 'Filigran';
 
   @override

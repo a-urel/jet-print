@@ -34,6 +34,7 @@ class RenderOptions {
     this.functions = const <JetFunction>[],
     this.onElementPrint,
     this.currencySymbol,
+    this.copies = const <Map<String, Object?>>[],
   });
 
   /// Host-supplied parameter values keyed by parameter name, resolved by
@@ -126,4 +127,22 @@ class RenderOptions {
   /// lira. A pattern can also carry the sign as plain text (`#,##0.00 ₺`), but
   /// then every report repeats it.
   final String? currencySymbol;
+
+  /// The copies to render into one report, as the parameter values that differ
+  /// in each. Empty, the default, renders the report once.
+  ///
+  /// ```dart
+  /// RenderOptions(copies: [
+  ///   {'copyLabel': 'Original'}, // the report prints it with {$P{copyLabel}}
+  ///   {'copyLabel': 'Copy 1'},
+  /// ])
+  /// ```
+  ///
+  /// Each map is laid over [parameters]. The copies follow one another in the
+  /// rendered report, so the preview, the PDF and the print job hold all of
+  /// them. Page numbers, the page count and carried totals start again in each.
+  ///
+  /// With two or more copies the data source is opened once, with the first
+  /// copy's parameters, and its rows are kept in memory and used for all.
+  final List<Map<String, Object?>> copies;
 }

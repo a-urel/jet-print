@@ -68,6 +68,21 @@ What the upgrade asks of you is under *Migration*.
   `$V{SECTION_PAGE_COUNT}` count from the page a group with *start new page*
   opened, for "Page 2 of 3" on each invoice. Without such a group they equal
   `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}`.
+- **Copies in one job** (#139). `RenderOptions.copies` takes the parameter values
+  that differ in each copy, such as `[{'copyLabel': 'Original'}, {'copyLabel':
+  'Copy 1'}]`, and the report prints the label with `{$P{copyLabel}}`. The
+  copies follow one another in the preview, the PDF and the print job, and page
+  numbers start again in each. The label can be used in any band, in a
+  visibility condition and in a watermark. The data is read once for all copies.
+- **Design-only elements** (#139), for the scan of a pre-printed form. With
+  `ReportElement.printable` set to `false`, an element shows in the designer and
+  the preview and is left out of the PDF, the PNG and the print job. In the
+  designer it is the switch *Print this element* in the Properties panel, and in
+  code `setElementPrintable` or `withPrintable`.
+- **A correction for each printer** (#139). `JetReportExporter.toPdf` and
+  `JetReportPrinter.printReport` take a `PrintAdjustment`, such as
+  `PrintAdjustment.mm(x: 2, y: -1.5, scale: 0.99)`, which moves and scales what
+  is printed. It is not saved in the report.
 - The expression editor names an unknown function before you insert the
   expression. `1.1.0` showed it as valid.
 - **`showModeSwitch` hides the Designer | Preview switch.** Pass
@@ -158,8 +173,8 @@ What the upgrade asks of you is under *Migration*.
   fit on one page together.
 
 - **Breaking (file format): a report with a chart, a watermark expression, a
-  total in a group header or such a total in a list's footer is written at
-  schema version 4.** `1.x` refuses such a file with a
+  total in a group header, such a total in a list's footer or a design-only
+  element is written at schema version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
@@ -207,7 +222,9 @@ What the upgrade asks of you is under *Migration*.
 ### Migration
 
 - **No code changes.** Nothing in the public API of `1.1.0` was removed or
-  renamed.
+  renamed. Only an app with its own subclass of `JetReportExporter` or
+  `JetReportPrinter` must add the new optional parameter `adjustment` where it
+  overrides `toPdf` or `printReport`.
 - **No report needs editing.** Every saved report opens, and its charts take the
   new layout. Preview the reports that have charts before you ship the upgrade:
   look for a missing title or legend in a small chart, and for a line whose axis
@@ -216,8 +233,8 @@ What the upgrade asks of you is under *Migration*.
   example. The old layout is not available in `2.x`. A host that cannot accept
   the change stays on `1.1.0`.
 - **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
-  report with a chart or with a total in a group header, `1.x` can no longer
-  open it. A chart report that `2.0.0`
+  report with a chart, a watermark expression, a total in a group header or a
+  design-only element, `1.x` can no longer open it. A chart report that `2.0.0`
   has not saved yet still opens in both, and prints the old picture in one and
   the new one in the other.
 

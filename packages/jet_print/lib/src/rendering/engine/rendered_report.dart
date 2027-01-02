@@ -64,8 +64,12 @@ class RenderedReport {
     required List<ReportDiagnostics> diagnosticsSources,
     required this.title,
     required FontRegistry fonts,
+    List<ReportDiagnostics> copyDiagnosticsSources =
+        const <ReportDiagnostics>[],
   })  : _buildFrame = buildFrame,
         _sources = List<ReportDiagnostics>.unmodifiable(diagnosticsSources),
+        _copySources =
+            List<ReportDiagnostics>.unmodifiable(copyDiagnosticsSources),
         _fonts = fonts;
 
   /// The total number of pages, exact from the moment of rendering.
@@ -81,6 +85,7 @@ class RenderedReport {
 
   final PageFrame Function(int index) _buildFrame;
   final List<ReportDiagnostics> _sources;
+  final List<ReportDiagnostics> _copySources;
   final Map<int, RenderedPage> _cache = <int, RenderedPage>{};
 
   /// The non-fatal issues collected while rendering, merged across the fill
@@ -88,12 +93,20 @@ class RenderedReport {
   ///
   /// Rendering never throws on malformed data — an unknown field, a missing
   /// parameter, an unresolvable image, or an empty dataset each best-effort
-  /// renders and records a [Diagnostic] here instead.
+  /// renders and records a [Diagnostic] here instead. One that several copies
+  /// (`RenderOptions.copies`) share is listed once.
   ReportDiagnostics get diagnostics {
     final ReportDiagnostics merged = ReportDiagnostics();
     for (final ReportDiagnostics source in _sources) {
       for (final Diagnostic entry in source.entries) {
         merged.add(entry);
+      }
+    }
+    if (_copySources.isEmpty) return merged;
+    final Set<Diagnostic> seen = merged.entries.toSet();
+    for (final ReportDiagnostics source in _copySources) {
+      for (final Diagnostic entry in source.entries) {
+        if (seen.add(entry)) merged.add(entry);
       }
     }
     return merged;
@@ -120,12 +133,16 @@ class RenderedReport {
 /// preview, the PDF/PNG exporter and the printer paint and embed from the
 /// **same** bytes layout was measured with, instead of building a parallel
 /// default-only registry.
+///
+/// [copyDiagnosticsSources] are those of the second and later copies of a render
+/// with `RenderOptions.copies`; what they repeat is not listed again.
 RenderedReport renderedReportWithFonts({
   required int pageCount,
   required PageFrame Function(int index) buildFrame,
   required List<ReportDiagnostics> diagnosticsSources,
   required FontRegistry fonts,
   String title = '',
+  List<ReportDiagnostics> copyDiagnosticsSources = const <ReportDiagnostics>[],
 }) =>
     RenderedReport._(
       pageCount: pageCount,
@@ -133,6 +150,7 @@ RenderedReport renderedReportWithFonts({
       diagnosticsSources: diagnosticsSources,
       title: title,
       fonts: fonts,
+      copyDiagnosticsSources: copyDiagnosticsSources,
     );
 
 /// The font registry [report] was measured with — INTERNAL, not exported from

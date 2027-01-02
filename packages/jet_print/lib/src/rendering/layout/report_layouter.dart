@@ -247,6 +247,7 @@ class LazyLayout {
         }
         el = out;
       }
+      fb.printable = el.printable;
       _renderers.rendererFor(el).emit(
             el,
             _ctx,
@@ -259,6 +260,7 @@ class LazyLayout {
             fb,
           );
     }
+    fb.printable = true;
   }
 
   /// Per-page chrome substitution (008c). Render follows null-propagation:

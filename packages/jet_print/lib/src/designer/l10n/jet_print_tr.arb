@@ -366,6 +366,7 @@
   "propertiesVisible": "Görünür",
   "propertiesVisibleWhen": "Görünür koşul",
   "propertiesVisibleClear": "Görünürlük ifadesini temizle",
+  "propertiesPrintable": "Öğeyi yazdır",
 
   "propertiesWatermark": "Filigran",
   "watermarkEnable": "Etkinleştir",
