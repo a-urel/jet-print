@@ -1,7 +1,8 @@
-/// Footer-aggregate preparation for nested collection scopes.
+/// Aggregate preparation for the bands of a nested collection scope: its own
+/// footer, and the headers and footers of its groups.
 ///
-/// A nested `DetailScope.footer` may hold inline aggregates (Phase A grammar)
-/// that sum over the scope's OWN collection. Unlike master-scope aggregates
+/// These bands may hold inline aggregates (Phase A grammar) that sum over the
+/// scope's OWN collection, or one group's run of it. Unlike master-scope aggregates
 /// (which `expandAggregates` turns into `ReportVariable`s for the master
 /// calculator), these are folded by the filler over the scope's child rows.
 /// This pure helper rewrites each aggregate call to a `$V{__naggN}` reference and
@@ -9,6 +10,7 @@
 library;
 
 import '../../domain/band.dart';
+import '../../domain/group_level.dart';
 import '../../domain/report_variable.dart';
 import '../expression.dart';
 import 'aggregate_synthesizer.dart';
@@ -52,6 +54,32 @@ class PreparedFooter {
 PreparedFooter prepareNestedFooter(Band footer) {
   final List<NestedAgg> aggs = <NestedAgg>[];
   return PreparedFooter(liftBandAggregates(footer, _registrar(aggs)), aggs);
+}
+
+/// A nested list's group, prepared like a footer: the [header] and [footer] read
+/// one shared set of [aggs], so the same text is the same total in both.
+class PreparedGroup {
+  /// Creates a prepared-group result.
+  const PreparedGroup(this.header, this.footer, this.aggs);
+
+  /// The header band with its aggregates rewritten, or null without one.
+  final Band? header;
+
+  /// The footer band with its aggregates rewritten, or null without one.
+  final Band? footer;
+
+  /// The aggregate specs the filler folds over each run of the group.
+  final List<NestedAgg> aggs;
+}
+
+/// Prepares the bands of [group], a group of a nested list (decision 0015), as
+/// [prepareNestedFooter] does a footer. Pure.
+PreparedGroup prepareNestedGroup(GroupLevel group) {
+  final List<NestedAgg> aggs = <NestedAgg>[];
+  final String Function(JetCalculation, String) register = _registrar(aggs);
+  Band? lift(Band? band) =>
+      band == null ? null : liftBandAggregates(band, register);
+  return PreparedGroup(lift(group.header), lift(group.footer), aggs);
 }
 
 /// Adds each distinct aggregate to [aggs] once, and names it.
