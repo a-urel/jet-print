@@ -36,7 +36,6 @@ import '../controller/view_fit_mode.dart';
 import '../designer_font_scope.dart';
 import '../designer_scope.dart';
 import '../interaction/canvas_shortcuts.dart';
-import '../l10n/band_type_label.dart';
 import '../l10n/element_type_label.dart';
 import '../l10n/jet_print_localizations.dart';
 import '../l10n/object_display_label.dart';
@@ -604,7 +603,8 @@ class _DesignCanvasState extends State<DesignCanvas> {
                                 scale, colors, isEmpty),
                           ),
                           // Band captions, in the column left of the page.
-                          ..._bandBadges(displayLayout, scale, pageOffset),
+                          ..._bandBadges(controller.definition, displayLayout,
+                              scale, pageOffset),
                           // Topmost, as it was inside the page.
                           _selectionOverlay(
                               displayLayout, scale, pageOffset, pageW, pageH),

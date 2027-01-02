@@ -494,6 +494,14 @@
   "@outlineAddFooter": {
     "description": "Outline row action: add a group footer band."
   },
+  "outlineAddListFooter": "Add list footer",
+  "@outlineAddListFooter": {
+    "description": "Outline scope '+' menu: add the band printed once after the rows of a nested list."
+  },
+  "bandListFooter": "List Footer",
+  "@bandListFooter": {
+    "description": "Label of the footer band of a nested list, in the outline, the inspector and on the canvas."
+  },
   "bindingExpressionHint": "Field or expression",
   "@bindingExpressionHint": {
     "description": "Placeholder for the text binding input (a field reference or a full expression)."

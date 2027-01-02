@@ -2,10 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/src/designer/l10n/jet_print_localizations_en.dart';
 import 'package:jet_print/src/designer/l10n/object_display_label.dart';
 import 'package:jet_print/src/domain/band.dart';
+import 'package:jet_print/src/domain/detail_scope.dart';
 import 'package:jet_print/src/domain/elements/shape_element.dart';
 import 'package:jet_print/src/domain/elements/text_element.dart';
 import 'package:jet_print/src/domain/geometry.dart';
+import 'package:jet_print/src/domain/page_format.dart';
 import 'package:jet_print/src/domain/report_band.dart' show BandType;
+import 'package:jet_print/src/domain/report_definition.dart';
+
+const ReportDefinition _empty = ReportDefinition(
+  name: 'r',
+  page: PageFormat.a4Portrait,
+  body: ReportBody(root: DetailScope(id: 'root')),
+);
 
 void main() {
   final l10n = JetPrintLocalizationsEn();
@@ -40,7 +49,7 @@ void main() {
     const named =
         Band(id: 'b', type: BandType.detail, height: 20, name: 'Lines');
     const plain = Band(id: 'b', type: BandType.groupFooter, height: 20);
-    expect(bandDisplayLabel(named, l10n), 'Lines');
-    expect(bandDisplayLabel(plain, l10n), l10n.bandTypeGroupFooter);
+    expect(bandDisplayLabel(named, _empty, l10n), 'Lines');
+    expect(bandDisplayLabel(plain, _empty, l10n), l10n.bandTypeGroupFooter);
   });
 }

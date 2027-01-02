@@ -52,7 +52,6 @@ import '../../designer_scope.dart';
 import '../../element_glyph.dart';
 import '../../field_type_glyph.dart';
 import '../../format_presets.dart';
-import '../../l10n/band_type_label.dart';
 import '../../l10n/element_type_label.dart';
 import '../../l10n/jet_print_localizations.dart';
 import '../../l10n/object_display_label.dart';
@@ -339,9 +338,9 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
     final List<Widget> children = <Widget>[
       _Header(
         icon: LucideIcons.rows3,
-        title: bandDisplayLabel(band, l10n),
+        title: bandDisplayLabel(band, controller.definition, l10n),
         rawName: band.name,
-        fallback: bandTypeLabel(band.type, l10n),
+        fallback: bandSlotLabel(band, controller.definition, l10n),
         editing: _editingHeader,
         onEditingStart: () => setState(() => _editingHeader = true),
         onEditingEnd: () => setState(() => _editingHeader = false),

@@ -196,6 +196,7 @@ extension _CanvasBuild on _DesignCanvasState {
   /// tap on it falls through to the canvas, which selects the band
   /// (`_handleTapDown`).
   List<Widget> _bandBadges(
+    ReportDefinition definition,
     DesignTimeLayout layout,
     double scale,
     JetOffset pageOffset,
@@ -214,7 +215,8 @@ extension _CanvasBuild on _DesignCanvasState {
         child: IgnorePointer(
           child: Align(
             alignment: Alignment.topRight,
-            child: _BandBadge(caption: bandTypeLabel(placed.band.type, l10n)),
+            child: _BandBadge(
+                caption: bandSlotLabel(placed.band, definition, l10n)),
           ),
         ),
       ));

@@ -133,6 +133,8 @@
   "outlineAddGroup": "Gruppe hinzufügen",
   "outlineAddHeader": "Kopf hinzufügen",
   "outlineAddFooter": "Fuß hinzufügen",
+  "outlineAddListFooter": "Listenfuß hinzufügen",
+  "bandListFooter": "Listenfuß",
   "bindingExpressionHint": "Feld oder Ausdruck",
   "bindingImageFieldHint": "Feldname",
   "bindingClearTooltip": "Bindung entfernen",

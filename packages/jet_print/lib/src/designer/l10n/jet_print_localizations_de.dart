@@ -375,6 +375,12 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get outlineAddFooter => 'Fuß hinzufügen';
 
   @override
+  String get outlineAddListFooter => 'Listenfuß hinzufügen';
+
+  @override
+  String get bandListFooter => 'Listenfuß';
+
+  @override
   String get bindingExpressionHint => 'Feld oder Ausdruck';
 
   @override

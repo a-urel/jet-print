@@ -293,6 +293,10 @@ What the upgrade asks of you is under *Migration*.
 
 ### Fixed
 
+- **The designer shows the footer of a nested list.** Such a band, often the
+  total below an order's lines, printed but was missing from the canvas and the
+  outline, so it could not be edited. It is now a *List Footer* there. The list's
+  "+" menu adds one, and so does `JetReportDesignerController.addListFooter`.
 - **A number pattern with an unfinished part for negative numbers no longer
   stops the report.** `#,##0.00;-` or `#,##0;` threw a `RangeError` while the
   report was filled. Such a pattern is now treated like any other malformed

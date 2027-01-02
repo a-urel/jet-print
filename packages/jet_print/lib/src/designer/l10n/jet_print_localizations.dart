@@ -815,6 +815,18 @@ abstract class JetPrintLocalizations {
   /// **'Add footer'**
   String get outlineAddFooter;
 
+  /// Outline scope '+' menu: add the band printed once after the rows of a nested list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add list footer'**
+  String get outlineAddListFooter;
+
+  /// Label of the footer band of a nested list, in the outline, the inspector and on the canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'List Footer'**
+  String get bandListFooter;
+
   /// Placeholder for the text binding input (a field reference or a full expression).
   ///
   /// In en, this message translates to:

@@ -330,6 +330,13 @@ GroupLevel? findGroupOfBand(ReportDefinition def, String bandId) {
   return search(def.body.root);
 }
 
+/// Whether the band [bandId] is the footer of a list, [DetailScope.footer],
+/// rather than of a group: both have the type [BandType.groupFooter].
+bool isListFooter(ReportDefinition def, String bandId) {
+  final List<DetailScope> path = scopePathToBand(def, bandId);
+  return path.isNotEmpty && path.last.footer?.id == bandId;
+}
+
 /// The chain of scopes from the root down to (and including) the scope that
 /// owns band [bandId], outermost-first. Empty when the band is not in the scope
 /// tree (furniture / once-bands, which resolve against the root/master schema).

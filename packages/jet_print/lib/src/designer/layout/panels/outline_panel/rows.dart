@@ -49,7 +49,7 @@ extension _OutlineRows on _OutlinePanelState {
     // Groups are not shown as separate nodes (Jasper-style): they surface
     // through their header/footer bands. Document order under the scope is the
     // group headers (outer→inner), then the ordered children, then the group
-    // footers (inner→outer). A group's settings are edited on its header band;
+    // footers (inner→outer) and the list's own footer. A group's settings are edited on its header band;
     // a missing group band is added from the scope's "+" menu.
     for (final GroupLevel group in scope.groups) {
       if (group.header != null) {
@@ -81,6 +81,10 @@ extension _OutlineRows on _OutlinePanelState {
             rows, group.footer!, depth + 1, controller, selection, theme, l10n);
       }
     }
+    if (scope.footer != null) {
+      _addBandRows(
+          rows, scope.footer!, depth + 1, controller, selection, theme, l10n);
+    }
   }
 
   /// Appends a band branch (selectable → Properties) and, when expanded, a leaf
@@ -104,7 +108,7 @@ extension _OutlineRows on _OutlinePanelState {
       toggleKey: ValueKey<String>('$base.toggle'),
       depth: depth,
       icon: _bandGlyph(band.type),
-      label: bandDisplayLabel(band, l10n),
+      label: bandDisplayLabel(band, controller.definition, l10n),
       expanded: expanded,
       selected: selection.bandId == band.id,
       onToggle: () => _toggle(band.id),
@@ -115,7 +119,7 @@ extension _OutlineRows on _OutlinePanelState {
       ),
       theme: theme,
       rawName: band.name,
-      fallback: bandTypeLabel(band.type, l10n),
+      fallback: bandSlotLabel(band, controller.definition, l10n),
       editing: _editingId == band.id,
       onEditingEnd: () => _rebuild(() => _editingId = null),
       onCommit: (String? name) {

@@ -133,6 +133,8 @@
   "outlineAddGroup": "Grup ekle",
   "outlineAddHeader": "Başlık ekle",
   "outlineAddFooter": "Alt bilgi ekle",
+  "outlineAddListFooter": "Liste alt bilgisi ekle",
+  "bandListFooter": "Liste Alt Bilgisi",
   "bindingExpressionHint": "Alan veya ifade",
   "bindingImageFieldHint": "Alan adı",
   "bindingClearTooltip": "Bağlantıyı temizle",

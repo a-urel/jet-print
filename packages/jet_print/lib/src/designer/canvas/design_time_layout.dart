@@ -209,6 +209,7 @@ class DesignTimeLayout {
       for (final g in s.groups.reversed) {
         add(g.footer);
       }
+      add(s.footer);
     }
 
     scope(def.body.root);

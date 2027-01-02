@@ -6,7 +6,10 @@ library;
 import '../../domain/band.dart';
 import '../../domain/crosstab/crosstab.dart';
 import '../../domain/elements/text_element.dart';
+import '../../domain/report_band.dart' show BandType;
+import '../../domain/report_definition.dart';
 import '../../domain/report_element.dart';
+import '../controller/band_walker.dart';
 import 'band_type_label.dart';
 import 'element_type_label.dart';
 import 'jet_print_localizations.dart';
@@ -22,11 +25,20 @@ String elementDisplayLabel(ReportElement element, JetPrintLocalizations l10n) {
 }
 
 /// The label for [band]: its display [Band.name] when set; else the localized
-/// band-type label.
-String bandDisplayLabel(Band band, JetPrintLocalizations l10n) {
+/// label of its place in [def] ([bandSlotLabel]).
+String bandDisplayLabel(
+    Band band, ReportDefinition def, JetPrintLocalizations l10n) {
   if (!_blank(band.name)) return band.name!.trim();
-  return bandTypeLabel(band.type, l10n);
+  return bandSlotLabel(band, def, l10n);
 }
+
+/// The localized label of the place [band] has in [def]: its type, except for
+/// the footer of a list, which has the type of a group footer.
+String bandSlotLabel(
+        Band band, ReportDefinition def, JetPrintLocalizations l10n) =>
+    band.type == BandType.groupFooter && isListFooter(def, band.id)
+        ? l10n.bandListFooter
+        : bandTypeLabel(band.type, l10n);
 
 /// The label for [crosstab]: its display [Crosstab.name] when set; else the
 /// localized fallback label. Shared by the read-only Outline row and the

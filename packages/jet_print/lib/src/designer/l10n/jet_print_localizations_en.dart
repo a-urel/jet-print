@@ -374,6 +374,12 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
   String get outlineAddFooter => 'Add footer';
 
   @override
+  String get outlineAddListFooter => 'Add list footer';
+
+  @override
+  String get bandListFooter => 'List Footer';
+
+  @override
   String get bindingExpressionHint => 'Field or expression';
 
   @override

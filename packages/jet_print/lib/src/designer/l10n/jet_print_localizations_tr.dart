@@ -374,6 +374,12 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get outlineAddFooter => 'Alt bilgi ekle';
 
   @override
+  String get outlineAddListFooter => 'Liste alt bilgisi ekle';
+
+  @override
+  String get bandListFooter => 'Liste Alt Bilgisi';
+
+  @override
   String get bindingExpressionHint => 'Alan veya ifade';
 
   @override

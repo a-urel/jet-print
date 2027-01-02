@@ -98,6 +98,30 @@ extension CtrlBands on JetReportDesignerController {
     ));
   }
 
+  /// Adds the footer band of the nested list [scopeId], printed once after the
+  /// list's rows, and selects it, as one undoable step. A no-op for an unknown
+  /// scope, the root scope, or a list that has a footer.
+  void addListFooter(String scopeId) {
+    final DetailScope? scope = findScope(_document.definition, scopeId);
+    if (scope == null ||
+        scope.footer != null ||
+        scopeId == _document.definition.body.root.id) {
+      return;
+    }
+    final Band band = Band(
+        id: _ids.next('band'),
+        type: BandType.groupFooter,
+        height: _defaultBandHeight(BandType.groupFooter));
+    _commit(DefinitionEditCommand(
+      label: 'Add band',
+      transform: (ReportDefinition d) => mapScopes(
+          d,
+          (DetailScope s) =>
+              s.id == scopeId ? s.copyWith(footer: () => band) : s),
+      selection: Selection.band(band.id),
+    ));
+  }
+
   /// Removes the band [bandId] wherever it lives (a furniture slot, a body
   /// once-band, a group header/footer, or a scope per-row band) as one undoable
   /// step, clearing the selection. A no-op for an unknown id.

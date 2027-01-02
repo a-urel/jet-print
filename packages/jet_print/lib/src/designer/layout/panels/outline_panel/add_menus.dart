@@ -122,6 +122,14 @@ extension _OutlineAddMenus on _OutlinePanelState {
             label: groupLabel(l10n.outlineAddFooter, g),
             onPick: () => controller.addGroupBand(g.id, header: false),
           ),
+      // The root scope has no footer: the report's summary band is its.
+      if (scope.id != controller.definition.body.root.id &&
+          scope.footer == null)
+        _MenuOption(
+          optionKey: ValueKey<String>('$scopeBase.add.listFooter'),
+          label: l10n.outlineAddListFooter,
+          onPick: () => controller.addListFooter(scope.id),
+        ),
     ];
     return _TypeMenu(
       triggerKey: ValueKey<String>('$scopeBase.add'),
