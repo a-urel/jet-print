@@ -100,6 +100,11 @@ build one: the designer never offered the slots, and `validate` called it an
 error. A file from before the version 2 format can carry one too. The changelog
 says so.
 
+**The scan of a pre-printed form has its place.** A design-only image
+([0013](0013-pre-printed-forms.md)) in the background lies under the whole page
+in the designer and the preview, and is left out of what is printed. For a scan
+up to the paper's edge the page has zero margins.
+
 **One paint path stays one.** The bands are placed by the code that places the
 page header, and the preview, PNG, PDF and the thumbnails show the same frame.
 

@@ -1,9 +1,12 @@
 // The column header, column footer and background bands (decision 0014): where
 // they print, over which columns, in which paint order, and what they can read.
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/jet_print.dart';
 import 'package:jet_print/src/rendering/engine/rendered_report.dart'
     show frameOf;
+import 'package:jet_print/src/rendering/frame/page_frame.dart';
 import 'package:jet_print/src/rendering/frame/primitive.dart';
 import 'package:jet_print/src/rendering/text/text_measurer.dart' show TextLine;
 
@@ -278,6 +281,43 @@ void main() {
         final List<FramePrimitive> withBackground = _primitives(b, page);
         expect(withBackground.first.elementId, 'background');
         expect(withBackground.skip(1), _primitives(a, page));
+      }
+    });
+
+    test('a design-only scan over the whole page shows, and is not exported',
+        () {
+      final PageFormat page =
+          _page.copyWith(margins: const JetEdgeInsets.all(0));
+      final RenderedReport r = _render(
+          _report(
+              page: page,
+              furniture: PageFurniture(
+                pageHeader: _band(BandType.pageHeader, 30),
+                background: Band(
+                  id: 'form',
+                  type: BandType.background,
+                  height: page.height,
+                  elements: <ReportElement>[
+                    ImageElement(
+                      id: 'scan',
+                      bounds: JetRect(
+                          x: 0, y: 0, width: page.width, height: page.height),
+                      source: BytesImageSource(Uint8List.fromList(<int>[1, 2])),
+                      printable: false,
+                    ),
+                  ],
+                ),
+              )),
+          10);
+      expect(r.pageCount, 2);
+      for (int i = 0; i < r.pageCount; i++) {
+        final PageFrame frame = frameOf(r.pageAt(i));
+        expect(frame.primitives.first, isA<ImagePrimitive>());
+        expect(frame.primitives.first.elementId, 'scan');
+        expect(frame.primitives.first.bounds,
+            const JetRect(x: 0, y: 0, width: 400, height: 200));
+        expect(frame.printed.primitives, frame.primitives.skip(1));
+        expect(frame.printed.primitives.whereType<ImagePrimitive>(), isEmpty);
       }
     });
 
