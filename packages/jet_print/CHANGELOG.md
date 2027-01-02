@@ -194,6 +194,10 @@ What the upgrade asks of you is under *Migration*.
 - **`JetReportPreview.onBack`'s documentation matches what it does.** It said a
   null `onBack` shows no back button; the switch's Designer segment is in fact
   shown disabled.
+- **The designer's Turkish strings are corrected.** Wrong, literal and
+  misspelled ones are replaced, and the terms that varied are now uniform:
+  *Görsel* for an image, *detay bandı* for the detail band, *Özetleme* for an
+  aggregate.
 
 ### Migration
 

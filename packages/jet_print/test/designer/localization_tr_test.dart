@@ -119,7 +119,7 @@ void main() {
             .getSemantics(find.byKey(const ValueKey<String>(
                 'jet_print.designer.properties.field.paper')))
             .label,
-        contains('Kağıt boyutu seçin'));
+        contains('Kâğıt boyutu seç'));
     expect(find.text('PAGE'), findsNothing);
     expect(find.text('Sürekli (rulo) sayfa'), findsOneWidget);
 
@@ -254,5 +254,20 @@ void main() {
     expect(find.text('Birlikte tut'), findsOneWidget);
     expect(find.text('Başlığı her sayfada yinele'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  // One thing has one name, and two things do not share one. These pairs had
+  // drifted apart (or together) while each string on its own looked fine.
+  test('Turkish uses one term per thing', () async {
+    final JetPrintLocalizations l10n =
+        await JetPrintLocalizations.delegate.load(const Locale('tr'));
+
+    expect(l10n.toolboxImageEntry, l10n.elementTypeImage);
+    expect(l10n.exprGroupAggregate, l10n.crosstabAggregate);
+    expect(l10n.propertiesOutline, isNot(l10n.tabOutline),
+        reason: 'a stroke is not the document outline');
+    final String detail = l10n.bandTypeDetail.toLowerCase();
+    expect(l10n.propertiesColumnLayoutAddDisabled, contains('$detail band'));
+    expect(l10n.propertiesColumnLayoutInactive, contains('$detail band'));
   });
 }
