@@ -20,6 +20,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabVatInvoice => 'VAT invoice';
 
   @override
+  String get tabFormInvoice => 'Pre-printed form';
+
+  @override
   String get tabLabel => 'Label';
 
   @override

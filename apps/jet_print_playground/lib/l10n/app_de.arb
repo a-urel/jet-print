@@ -4,6 +4,7 @@
   "tabEmpty": "Leer",
   "tabInvoice": "Rechnung",
   "tabVatInvoice": "Rechnung nach MwSt.",
+  "tabFormInvoice": "Vordruck",
   "tabLabel": "Etikett",
   "tabBarcode": "Barcode",
   "tabList": "Liste",

@@ -16,6 +16,11 @@
     "description": "Tab label for the demo of an invoice whose lines are grouped by VAT rate."
   },
 
+  "tabFormInvoice": "Pre-printed form",
+  "@tabFormInvoice": {
+    "description": "Tab label for the demo of a Turkish invoice printed onto a pre-printed form, as an original and a copy."
+  },
+
   "tabLabel": "Label",
   "@tabLabel": {
     "description": "Tab label for the label-printing report demo (placeholder)."

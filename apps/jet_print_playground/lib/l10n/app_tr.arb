@@ -4,6 +4,7 @@
   "tabEmpty": "Boş",
   "tabInvoice": "Fatura",
   "tabVatInvoice": "KDV'li fatura",
+  "tabFormInvoice": "Matbu fatura",
   "tabLabel": "Etiket",
   "tabBarcode": "Barkod",
   "tabList": "Liste",

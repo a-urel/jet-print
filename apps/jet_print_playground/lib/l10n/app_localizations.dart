@@ -119,6 +119,12 @@ abstract class AppLocalizations {
   /// **'VAT invoice'**
   String get tabVatInvoice;
 
+  /// Tab label for the demo of a Turkish invoice printed onto a pre-printed form, as an original and a copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-printed form'**
+  String get tabFormInvoice;
+
   /// Tab label for the label-printing report demo (placeholder).
   ///
   /// In en, this message translates to:

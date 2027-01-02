@@ -18,6 +18,7 @@ import 'barcode_gallery_sample.dart';
 import 'barcode_sample.dart';
 import 'custom_onprint_sample.dart';
 import 'demo_nav_list.dart';
+import 'form_invoice_sample.dart';
 import 'invoice_sample.dart';
 import 'kitchen_ticket_sample.dart';
 import 'l10n/app_localizations.dart';
@@ -30,6 +31,7 @@ import 'payroll_sample.dart';
 import 'pivot_sample.dart';
 import 'rendered_barcode_example.dart';
 import 'rendered_barcode_gallery_example.dart';
+import 'rendered_form_invoice_example.dart';
 import 'rendered_invoice_example.dart';
 import 'rendered_kitchen_ticket_example.dart';
 import 'rendered_label_example.dart';
@@ -231,6 +233,15 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
                 renderVatInvoiceDefinition(definition: d, fonts: widget.fonts)),
       ),
       (
+        value: 'matbu-fatura',
+        icon: LucideIcons.copy,
+        body: tab(
+            formInvoiceDefinition(),
+            formInvoiceSchema,
+            (d) => renderFormInvoiceDefinition(
+                definition: d, fonts: widget.fonts)),
+      ),
+      (
         value: 'etiket',
         icon: LucideIcons.tag,
         body: tab(labelSampleDefinition(), labelSchema,
@@ -339,6 +350,7 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
     final List<String> labels = <String>[
       l10n.tabInvoice,
       l10n.tabVatInvoice,
+      l10n.tabFormInvoice,
       l10n.tabLabel,
       l10n.tabBarcode,
       'Symbologies',
