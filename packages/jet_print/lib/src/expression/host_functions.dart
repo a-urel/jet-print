@@ -81,7 +81,7 @@ class JetFunction {
   ///
   /// The number of arguments is already checked against [minArgs] and
   /// [maxArgs]; their types are not. An empty field or parameter arrives as
-  /// [JetNull], and the page numbers `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` as
+  /// [JetNull], and the page variables, such as `$V{PAGE_NUMBER}`, as
   /// text. A [JetError] never arrives: an argument that failed is the
   /// result of the whole call. Return a [JetError] for an argument the function
   /// cannot use, with a message for the report's author.
@@ -98,7 +98,8 @@ const Set<String> reservedFunctionNames = <String>{
   'ABS', 'ROUND', 'CEIL', 'FLOOR', 'MIN', 'MAX', //
   'UPPER', 'LOWER', 'TRIM', 'LENGTH', 'CONCAT', 'SUBSTRING', //
   'IF', 'COALESCE', 'ISNULL', 'FORMAT', //
-  'SUM', 'AVG', 'COUNT',
+  'SUM', 'AVG', 'COUNT', //
+  'CARRIED', 'BROUGHT',
 };
 
 /// The designer writes every call in capitals, so no other name is callable.

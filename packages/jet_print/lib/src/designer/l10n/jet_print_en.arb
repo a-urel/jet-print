@@ -340,6 +340,10 @@
   "@exprGroupAggregate": {
     "description": "Label for the aggregate-functions group in the expression editor."
   },
+  "exprGroupPage": "Page",
+  "@exprGroupPage": {
+    "description": "Label for the group of functions that total a page or carry a total to the next one, in the expression editor."
+  },
   "exprGroupHost": "Application",
   "@exprGroupHost": {
     "description": "Label for the group of functions added by the host application in the expression editor."

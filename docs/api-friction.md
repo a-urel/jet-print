@@ -101,6 +101,10 @@ held.
    additive*. A carried total is something chrome cannot express today. How it
    is carried depends on how entry 2 is settled.
 
+   **Settled in 2.0.0** ([`0011`](decisions/0011-page-totals-and-carried-forward.md)):
+   an aggregate in a page header or footer totals its page, and `CARRIED(…)` and
+   `BROUGHT(…)` carry it forward. The paragraph above describes 1.x.
+
 4. **A group header cannot carry its own group's total.** Validation makes a
    top-level aggregate in a group header an error, and aggregate expansion
    rewrites only the summary band and root group footers. So the most common
@@ -401,7 +405,7 @@ No entry is left without a verdict.
 |---|---|---|
 | 1 — money is a `double` | Fixed where it showed (the `-0,00` sign); the `double` accepted | [#95](https://github.com/a-urel/jet-print/issues/95) |
 | 2 — reserved furniture slots drew nothing | Accepted as reserved; `validate` rejects them | [#96](https://github.com/a-urel/jet-print/issues/96) |
-| 3 — no per-page carried subtotal | Known cost | — |
+| 3 — no per-page carried subtotal | Fixed in 2.0.0: page totals, `CARRIED` and `BROUGHT` | [`0011`](decisions/0011-page-totals-and-carried-forward.md) |
 | 4 — no total in a group header | Known cost | — |
 | 5 — unsorted source failed silently | Fixed: documented, and render warns | this review |
 | 6 — false warning on an aggregate in arithmetic | Fixed | entry 6 above |

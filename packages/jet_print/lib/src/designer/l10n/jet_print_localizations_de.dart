@@ -254,6 +254,9 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get exprGroupAggregate => 'Aggregat';
 
   @override
+  String get exprGroupPage => 'Seite';
+
+  @override
   String get exprGroupHost => 'Anwendung';
 
   @override

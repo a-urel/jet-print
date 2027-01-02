@@ -392,8 +392,26 @@ void main() {
     });
 
     test('I4 still flags a nested aggregate in a band that is no sink', () {
-      // Only sinks expand an aggregate; in furniture its operand reads a row
+      // Only sinks expand an aggregate; in the title its operand reads a row
       // that is not there, so the warning is true.
+      final ReportDefinition def = _valid(
+        body: ReportBody(
+          title: Band(
+            id: 'body/title',
+            type: BandType.title,
+            height: 20,
+            elements: <ReportElement>[
+              _txt('f', expression: r'SUM($F{debit}) + 1'),
+            ],
+          ),
+          root: const DetailScope(id: 'root'),
+        ),
+      );
+      expect(_has(validate(def), DiagnosticSeverity.warning, 'field'), isTrue);
+    });
+
+    test('I4 accepts a nested aggregate in a page header', () {
+      // The page header and footer total their page's rows (decision 0011).
       final ReportDefinition def = _valid(
         furniture: PageFurniture(
           pageHeader: Band(
@@ -406,7 +424,7 @@ void main() {
           ),
         ),
       );
-      expect(_has(validate(def), DiagnosticSeverity.warning, 'field'), isTrue);
+      expect(validate(def), isEmpty);
     });
 
     test('I5 flags a band whose type is inconsistent with its slot', () {

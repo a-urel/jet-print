@@ -13,6 +13,7 @@ import '../data/binding_scope.dart';
 import '../data/data_schema.dart';
 import '../data/field_def.dart';
 import '../expression/aggregate/aggregate_functions.dart';
+import '../expression/ast.dart';
 import '../expression/expression.dart';
 import '../expression/expression_exception.dart';
 import '../expression/host_functions.dart';
@@ -37,22 +38,22 @@ import 'report_variable.dart';
 import 'scope_total.dart';
 import 'watermark_expression.dart';
 
-/// Validates [def]'s semantic invariants (I1–I10), returning a [Diagnostic]
+/// Validates [def]'s semantic invariants (I1–I11), returning a [Diagnostic]
 /// for each violation in document order. Returns an empty list for a valid
 /// definition. **Never throws.**
 ///
 /// * I1 unique ids (a group's id among them; its name may repeat — I2 is
 ///   retired, #100) · I3 parseable group keys ·
 ///   I4 record-blind furniture/title/summary/noData (no `$F{}`; in the
-///   summary a field inside an inline aggregate call is folded, not bound,
+///   summary, page header and page footer a field inside an inline aggregate call is folded, not bound,
 ///   so only the fields outside every aggregate count) ·
 ///   I5 band `type` consistent with its slot · I6 root/nested `collectionField`
 ///   rule — reported as **errors/warnings**.
 /// * I7 representable-but-not-yet-rendered shapes (per-scope grouping; multiple
 ///   per-row bands) — reported as **info**.
 /// * I8 inline aggregates (`SUM`/`AVG`/… top-level calls) appear only in the
-///   summary band, a root group footer, or a nested-scope footer (a
-///   collection total); anywhere else is an error, because only those bands are
+///   summary band, a root group footer, a nested-scope footer (a collection
+///   total), or the page header and footer (a page total); anywhere else is an error, because only those bands are
 ///   expanded by the aggregate synthesizer. A scope `footer` is slot-checked
 ///   (`groupFooter`) and is forbidden on the root (which has no collection).
 /// * I9 report variables: each expression parses, names are unique and outside
@@ -61,6 +62,8 @@ import 'watermark_expression.dart';
 ///   **errors**.
 /// * I10 the reserved furniture slots (`columnHeader`, `columnFooter`,
 ///   `background`) are not laid out, so a band in one is an **error**.
+/// * I11 `CARRIED` and `BROUGHT` wrap one aggregate, in the page header or
+///   footer; anything else is an **error**.
 ///
 /// When [schema] is provided, an additional operand check is applied to each
 /// aggregate in a sink band: same-scope or unique-descend → no diagnostic;
@@ -190,7 +193,8 @@ List<Diagnostic> validate(ReportDefinition def,
         DiagnosticSeverity.error,
         'element "${el.id}" uses an aggregate '
         '(${aggregateNameFor(agg.calculation)!}) in band "${band.id}", which is '
-        'not a summary or group footer; aggregates are only computed there',
+        'not a summary, group footer, page header or page footer; aggregates '
+        'are only computed there',
         elementId: el.id,
       ));
     }
@@ -348,8 +352,10 @@ List<Diagnostic> validate(ReportDefinition def,
   }
 
   // Furniture (all record-blind).
-  slotBand(def.furniture.pageHeader, BandType.pageHeader, isRecordBlind: true);
-  slotBand(def.furniture.pageFooter, BandType.pageFooter, isRecordBlind: true);
+  slotBand(def.furniture.pageHeader, BandType.pageHeader,
+      isRecordBlind: true, aggregateSink: true);
+  slotBand(def.furniture.pageFooter, BandType.pageFooter,
+      isRecordBlind: true, aggregateSink: true);
 
   // I10 — the reserved slots are not laid out, so a band in one is rejected
   // whole (#96): one error, and none of the per-band checks above. Rejecting
@@ -383,9 +389,13 @@ List<Diagnostic> validate(ReportDefinition def,
     }
   }
 
-  // Furniture is never an aggregate sink.
-  aggregateBand(def.furniture.pageHeader, supported: false);
-  aggregateBand(def.furniture.pageFooter, supported: false);
+  // The page header and footer total their page's rows (decision 0011), and
+  // find an operand as the summary band does.
+  if (schema != null) {
+    checkOperands(def.furniture.pageHeader, schema.fields);
+    checkOperands(def.furniture.pageFooter, schema.fields);
+  }
+  _validatePageTotals(def, out);
 
   // Body once-bands (record-blind) + the scope tree.
   slotBand(def.body.title, BandType.title, isRecordBlind: true);
@@ -450,6 +460,46 @@ void _validateVariables(ReportDefinition def, List<Diagnostic> out) {
             'variable "${v.name}" resets on group "${ref ?? ''}", '
             'which is not a group id of the report'));
       }
+    }
+  }
+}
+
+/// I11 — `CARRIED` and `BROUGHT` wrap one aggregate, in a page header or footer
+/// (decision 0011). Anywhere else nothing computes them, and they print `!ERR`.
+void _validatePageTotals(ReportDefinition def, List<Diagnostic> out) {
+  for (final Band b in bandsOf(def)) {
+    final bool furniture = identical(b, def.furniture.pageHeader) ||
+        identical(b, def.furniture.pageFooter);
+
+    void check(String owner, String id, String? source) {
+      if (source == null) return;
+      final Expr root;
+      try {
+        root = Expression.parse(source).root;
+      } on ExpressionException {
+        return; // rendering reports it
+      }
+      final Set<String> reported = <String>{};
+      for (final CallExpr call in pageTotalCallsIn(root)) {
+        final bool wraps = call.arguments.length == 1 &&
+            topLevelAggregate(call.arguments.single) != null;
+        if (furniture && wraps || !reported.add(call.name)) continue;
+        out.add(Diagnostic(
+          DiagnosticSeverity.error,
+          furniture
+              ? '$owner uses ${call.name} without an aggregate; write '
+                  '${call.name}(SUM(...))'
+              : '$owner uses ${call.name} in band "${b.id}"; a total is '
+                  'carried only in a page header or footer',
+          elementId: id,
+        ));
+      }
+    }
+
+    check('band "${b.id}"', b.id, b.visible.expression);
+    for (final ReportElement el in b.elements) {
+      check('element "${el.id}"', el.id, el.visible.expression);
+      if (el is TextElement) check('element "${el.id}"', el.id, el.expression);
     }
   }
 }

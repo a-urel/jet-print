@@ -1,6 +1,6 @@
 # 0011 — A page header or footer can total its page and carry a total forward
 
-**Status:** Proposed
+**Status:** Accepted — 2027-01-02
 
 ## Context
 
@@ -74,16 +74,19 @@ a page, so every row has one too.
 ## Consequences
 
 **Nothing that `validate` accepts prints differently.** An aggregate over a
-field in page furniture is an error today. One whose operand reads no field,
-such as `ROUND(MAX($P{a}), 0)`, keeps its present result.
+field in page furniture is an error today. `MIN` and `MAX` are ordinary functions
+too, so one whose operand reads no field, such as `ROUND(MAX($P{a}), 0)`, keeps
+its present result. `SUM`, `AVG` and `COUNT` are always aggregates: `COUNT(1)`
+counts rows.
 
 **It works with the page header and footer as they are.** The reserved column
 bands are not needed: on a page with one column they would be a second header.
 
 **The cost is paid only by a report that uses it**: one value and one band index
 per row and aggregate during fill, and three results per page and aggregate
-after pagination. Pages stay lazy, since any page can then be built alone. The
-time and memory at 100,000 rows are to be measured before this is merged.
+after pagination. Pages stay lazy, since any page can then be built alone.
+Measured at 100,000 rows and 2,703 pages, three such texts made no difference
+beyond the noise between runs: 0.6 to 0.7 s with and without them.
 
 **The header's height is fixed.** A page that hides its "brought forward" line
 keeps the empty space, as hidden page furniture does today.

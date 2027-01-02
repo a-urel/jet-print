@@ -17,7 +17,8 @@ void main() {
       'ABS', 'ROUND', 'CEIL', 'FLOOR', 'MIN', 'MAX', //
       'UPPER', 'LOWER', 'TRIM', 'LENGTH', 'CONCAT', 'SUBSTRING', //
       'IF', 'COALESCE', 'ISNULL', 'FORMAT', //
-      'SUM', 'AVG', 'COUNT',
+      'SUM', 'AVG', 'COUNT', //
+      'CARRIED', 'BROUGHT',
     });
   });
 

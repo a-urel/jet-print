@@ -39,6 +39,26 @@ What the upgrade asks of you is under *Migration*.
     with a diagnostic, and `validate` reports it before that.
   - `Watermark.text` still prints exactly as written, so every existing
     watermark prints as before, whatever characters it holds.
+- **Page totals and totals carried forward** (#139), in Turkish *nakli yekûn*. An
+  aggregate in a page header or footer now totals the rows on that page, and two
+  new functions carry it on:
+  - `{SUM([amount])}` is the total of this page.
+  - `{CARRIED(SUM([amount]))}` is the total up to the end of this page.
+  - `{BROUGHT(SUM([amount]))}` is the total before this page.
+
+  `AVG`, `COUNT`, `MIN` and `MAX` work the same way, also inside arithmetic,
+  `FORMAT` and a visibility condition. The field can come from the main rows or
+  from a nested list, such as an invoice's lines. Carrying starts over where a
+  group starts a new page, so one customer's total never runs into the next.
+  The expression editor offers both functions in a new group, *Page*.
+  - `validate` used to report an aggregate in a page header or footer, and no
+    longer does. It now reports `CARRIED` or `BROUGHT` in any other band, and
+    around anything but an aggregate.
+  - `1.x` opens and saves such a report unchanged, and prints `!ERR` there.
+- **Page numbers within a section.** `$V{SECTION_PAGE_NUMBER}` and
+  `$V{SECTION_PAGE_COUNT}` count from the page a group with *start new page*
+  opened, for "Page 2 of 3" on each invoice. Without such a group they equal
+  `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}`.
 - The expression editor names an unknown function before you insert the
   expression. `1.1.0` showed it as valid.
 - **`showModeSwitch` hides the Designer | Preview switch.** Pass

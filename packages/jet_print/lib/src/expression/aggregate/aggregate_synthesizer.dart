@@ -21,6 +21,7 @@ library;
 import '../../data/aggregate_path.dart';
 import '../../data/field_def.dart';
 import '../../domain/band.dart';
+import '../../domain/bool_property.dart';
 import '../../domain/elements/text_element.dart';
 import '../../domain/group_level.dart';
 import '../../domain/report_definition.dart';
@@ -124,6 +125,23 @@ ReportDefinition expandAggregates(ReportDefinition def) {
 String _expandInlineAggregates(
   String expr,
   String? Function(JetCalculation calc, String inner) register,
+) =>
+    _rewriteCalls(expr, (String ident, String inner, String verbatim) {
+      final JetCalculation? calc = aggregateCalculationFor(ident);
+      // Confirm a single-argument aggregate (arity enforced by
+      // topLevelAggregate) before lifting; otherwise pass it through.
+      if (calc == null || !_isSingleArgAggregate(ident, inner)) return null;
+      final String? name = register(calc, inner);
+      // name == null → leave this aggregate call exactly as written.
+      return name == null ? verbatim : '\$V{$name}';
+    });
+
+/// Offers every call `ident(inner)` in [expr] to [replace], left to right, and
+/// writes what it returns in the call's place. On null the name is kept and the
+/// scan goes on inside the parentheses, so a nested call is offered too.
+String _rewriteCalls(
+  String expr,
+  String? Function(String ident, String inner, String verbatim) replace,
 ) {
   final StringBuffer out = StringBuffer();
   int i = 0;
@@ -134,27 +152,18 @@ String _expandInlineAggregates(
     } else if (_isIdentStart(c)) {
       final int identEnd = _identEnd(expr, i);
       final String ident = expr.substring(i, identEnd);
-      final JetCalculation? calc = aggregateCalculationFor(ident);
       // The parser allows whitespace before a call's `(`, so this must too:
       // validation treats `SUM ($F{x})` as an aggregate.
       int open = identEnd;
       while (open < expr.length && expr[open].trim().isEmpty) {
         open++;
       }
-      if (calc != null && open < expr.length && expr[open] == '(') {
+      if (open < expr.length && expr[open] == '(') {
         final int close = _matchParen(expr, open);
-        final String inner = expr.substring(open + 1, close);
-        // Confirm a single-argument aggregate (arity enforced by
-        // topLevelAggregate) before lifting; otherwise pass it through.
-        if (_isSingleArgAggregate(ident, inner)) {
-          final String? name = register(calc, inner);
-          if (name != null) {
-            out.write('\$V{$name}');
-            i = close + 1;
-            continue;
-          }
-          // name == null → leave this aggregate call exactly as written.
-          out.write(expr.substring(i, close + 1));
+        final String? next = replace(ident, expr.substring(open + 1, close),
+            expr.substring(i, close + 1));
+        if (next != null) {
+          out.write(next);
           i = close + 1;
           continue;
         }
@@ -408,6 +417,147 @@ DescendantLift liftDescendantAggregates(
         root: def.body.root.copyWith(groups: groups),
       ),
     ),
+    specs,
+  );
+}
+
+/// One inline aggregate lifted out of the page furniture (decision 0011): the
+/// [calculation], the parsed [argument] evaluated per row, the collection-field
+/// [path] to descend to those rows, and whether the operand was [ambiguous].
+///
+/// One aggregate has three values on every page, one per [PageTotalSpan]; the
+/// rewritten expression reads the one it asked for by [nameFor].
+class PageAggregate {
+  /// Creates a page-aggregate spec.
+  const PageAggregate({
+    required this.index,
+    required this.calculation,
+    required this.argument,
+    required this.path,
+    required this.ambiguous,
+  });
+
+  /// Its position in [PageAggregateLift.aggregates], which makes its names
+  /// unique.
+  final int index;
+
+  /// The fold strategy (SUM / AVG / COUNT / MIN / MAX).
+  final JetCalculation calculation;
+
+  /// The operand expression evaluated per row before folding.
+  final Expression argument;
+
+  /// The collection-field names to descend from a main row, outermost first;
+  /// empty when the operand is read from the main row itself.
+  final List<String> path;
+
+  /// True when the operand names a field of two different collections.
+  final bool ambiguous;
+
+  /// The variable an expression reads this aggregate's [span] value by.
+  static String nameFor(int index, PageTotalSpan span) =>
+      '__p${span.name}$index';
+}
+
+/// The page [furniture] with every aggregate rewritten to a `$V{}` reference,
+/// and the [aggregates] behind them.
+class PageAggregateLift {
+  /// Creates a page-aggregate lift result.
+  const PageAggregateLift(this.furniture, this.aggregates);
+
+  /// The furniture whose header and footer read the lifted names.
+  final PageFurniture furniture;
+
+  /// The aggregates to fold, in order of first appearance.
+  final List<PageAggregate> aggregates;
+}
+
+/// Lifts every inline aggregate in [def]'s page header and footer, bare or
+/// wrapped in `CARRIED` / `BROUGHT`, in texts and in visibility conditions.
+/// Operands resolve against the main rows' [rootFields] as in the summary band.
+///
+/// A `MIN` or `MAX` whose operand reads no field stays the scalar function it
+/// is, so `ROUND(MAX($P{a}), 0)` keeps its result. Pure.
+PageAggregateLift liftPageAggregates(
+    ReportDefinition def, List<FieldDef> rootFields) {
+  final List<PageAggregate> specs = <PageAggregate>[];
+  final Map<String, int> indexByKey = <String, int>{};
+
+  /// The reference for the aggregate call [source], or null when it is none.
+  String? lift(String source, PageTotalSpan span) {
+    final AggregateCall? call;
+    try {
+      call = topLevelAggregate(Expression.parse(source).root);
+    } on ExpressionException {
+      return null;
+    }
+    if (call == null) return null;
+    final Expression argument = Expression.ofRoot(call.argument);
+    final Set<String> refs = argument.references.fields;
+    final bool scalarToo = call.calculation == JetCalculation.min ||
+        call.calculation == JetCalculation.max;
+    if (refs.isEmpty && scalarToo && span == PageTotalSpan.page) return null;
+    final int index = indexByKey.putIfAbsent(source.trim(), () {
+      final AggregatePath? resolved = refs.length == 1
+          ? resolveAggregatePath(rootFields, refs.single)
+          : null;
+      specs.add(PageAggregate(
+        index: specs.length,
+        calculation: call!.calculation,
+        argument: argument,
+        path: resolved is DescendPath ? resolved.path : const <String>[],
+        ambiguous: resolved is Ambiguous,
+      ));
+      return specs.length - 1;
+    });
+    return '\$V{${PageAggregate.nameFor(index, span)}}';
+  }
+
+  String? rewrite(String? expr) {
+    if (expr == null) return null;
+    try {
+      Expression.parse(expr);
+    } on ExpressionException {
+      return expr; // reported where the page is laid out
+    }
+    return _rewriteCalls(expr, (String ident, String inner, String verbatim) {
+      final PageTotalSpan? span = pageTotalWrappers[ident.toUpperCase()];
+      return span == null
+          ? lift(verbatim, PageTotalSpan.page)
+          : lift(inner, span);
+    });
+  }
+
+  BoolProperty rewriteVisible(BoolProperty visible) {
+    final String? next = rewrite(visible.expression);
+    return next == visible.expression
+        ? visible
+        : visible.copyWith(expression: () => next);
+  }
+
+  ReportElement rewriteElement(ReportElement e) {
+    final BoolProperty visible = rewriteVisible(e.visible);
+    final ReportElement next =
+        identical(visible, e.visible) ? e : e.withVisible(visible);
+    return next is TextElement && next.expression != null
+        ? next.copyWith(expression: () => rewrite(next.expression))
+        : next;
+  }
+
+  Band? rewriteBand(Band? band) => band?.copyWith(
+        visible: rewriteVisible(band.visible),
+        elements: <ReportElement>[
+          for (final ReportElement e in band.elements) rewriteElement(e),
+        ],
+      );
+
+  final Band? header = rewriteBand(def.furniture.pageHeader);
+  final Band? footer = rewriteBand(def.furniture.pageFooter);
+  if (specs.isEmpty) {
+    return PageAggregateLift(def.furniture, const <PageAggregate>[]);
+  }
+  return PageAggregateLift(
+    def.furniture.copyWith(pageHeader: () => header, pageFooter: () => footer),
     specs,
   );
 }

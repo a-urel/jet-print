@@ -254,6 +254,9 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get exprGroupAggregate => 'Toplam';
 
   @override
+  String get exprGroupPage => 'Sayfa';
+
+  @override
   String get exprGroupHost => 'Uygulama';
 
   @override

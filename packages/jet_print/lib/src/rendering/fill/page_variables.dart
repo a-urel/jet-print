@@ -4,4 +4,12 @@
 library;
 
 /// Variable names that denote page-scoped values (resolved at layout time).
-const Set<String> kPageScopedVariables = <String>{'PAGE_NUMBER', 'PAGE_COUNT'};
+///
+/// A section is the run of pages from one `startNewPage` break to the next, or
+/// the whole report when it has none (decision 0011).
+const Set<String> kPageScopedVariables = <String>{
+  'PAGE_NUMBER',
+  'PAGE_COUNT',
+  'SECTION_PAGE_NUMBER',
+  'SECTION_PAGE_COUNT',
+};

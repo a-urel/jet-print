@@ -102,7 +102,7 @@ columns as collections recursively.
 
 ## Where an aggregate folds
 
-Four routes, by where the aggregate is *authored* and where its operand *lives*.
+Five routes, by where the aggregate is *authored* and where its operand *lives*.
 
 1. **A declared `ReportVariable`** folds in
    `expression/aggregate/variable_calculator.dart` → `VariableCalculator`, whose
@@ -131,16 +131,23 @@ Four routes, by where the aggregate is *authored* and where its operand *lives*.
    `DetailScope.totals` has no band at all: `augmentForScope` folds it and
    injects the result **as a field on the parent row**, read upstream as
    `$F{name}`.
+5. **In a page header or footer.** The total depends on where pages end, which
+   fill does not know. `liftPageAggregates` rewrites `SUM(…)`, `CARRIED(SUM(…))`
+   and `BROUGHT(SUM(…))` to `$V{__ppage<n>}`, `$V{__pcarried<n>}` and
+   `$V{__pbrought<n>}`, fill records each row's value with the index of the
+   first band it printed (`rendering/fill/page_totals.dart`), and layout folds
+   them per page (→ page 03).
 
 The order in `fillDefinition` is fixed: open the cursor (route 3 wants its
 schema), lift, expand, then per master row run `augmentForScope` *before*
 `calc.advance`, so a grand total over a published total sums it live. Outside
 those sinks an aggregate is flagged — but only a *top-level* one:
 `domain/report_validation.dart` → `aggregateBand` tests `topLevelAggregate`
-against the expression root, so I8 catches a bare `SUM($F{x})` in a page header
+against the expression root, so I8 catches a bare `SUM($F{x})` in a detail band
 and misses `SUM($F{x}) + 500` wherever it is misplaced — the same shape route 2
 legitimately expands when it *is* in a summary or root group footer, the only
-slots `expandAggregates` rewrites.
+slots `expandAggregates` rewrites. I11 reports a misplaced `CARRIED` or
+`BROUGHT` at any depth.
 
 ## Why it is like this, and the alternative rejected
 
@@ -162,7 +169,7 @@ The costs are real. **Fill is eager over rows** even when the source is not: the
 `while (ds.moveNext())` loop runs to completion and materializes every band
 before layout begins, so `JetPagedDataSource` streams into a fill that does not.
 **The sinks are a closed set**, and **the `__` variable prefix is reserved**
-(`validate` rule I9) for the generated `__agg`, `__dagg` and `__nagg`.
+(`validate` rule I9) for the generated `__agg`, `__dagg`, `__nagg` and `__p…`.
 
 ## Run it
 
@@ -193,7 +200,7 @@ straight back into rendered output.
 ## Next
 
 Page 03, [pagination](03-pagination.md), turns the filled band stream into
-pages. The hand-off is visible here: `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}`, the
+pages. The hand-off is visible here: `$V{PAGE_NUMBER}` and the other
 reserved names in `rendering/fill/page_variables.dart` → `kPageScopedVariables`,
 resolve to `JetNull` in `FillEvalContext.resolveVariable`, which records them
 for the filler to reject. How many pages there are is the one question this pass

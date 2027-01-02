@@ -22,6 +22,25 @@ const Map<String, JetCalculation> _aggregates = <String, JetCalculation>{
   'MAX': JetCalculation.max,
 };
 
+/// Which rows a page-furniture aggregate covers (decision 0011).
+enum PageTotalSpan {
+  /// The rows on this page: a bare aggregate, `SUM($F{amount})`.
+  page,
+
+  /// The rows up to the end of this page: `CARRIED(SUM($F{amount}))`.
+  carried,
+
+  /// The rows before this page: `BROUGHT(SUM($F{amount}))`.
+  brought,
+}
+
+/// The function names that wrap an aggregate in a page header or footer, each
+/// with the rows it covers. They mean nothing in any other band.
+const Map<String, PageTotalSpan> pageTotalWrappers = <String, PageTotalSpan>{
+  'CARRIED': PageTotalSpan.carried,
+  'BROUGHT': PageTotalSpan.brought,
+};
+
 /// The calculation for aggregate-function [name] (case-insensitive), or null if
 /// [name] is not an aggregate function.
 JetCalculation? aggregateCalculationFor(String name) =>
@@ -124,3 +143,31 @@ List<AggregateCall> aggregatesIn(Expr expr) {
       ],
   };
 }
+
+/// Every call in [expr] to one of the [pageTotalWrappers], wherever it sits.
+List<CallExpr> pageTotalCallsIn(Expr expr) => switch (expr) {
+      FieldRefExpr() ||
+      LiteralExpr() ||
+      ParamRefExpr() ||
+      VariableRefExpr() =>
+        const <CallExpr>[],
+      UnaryExpr(:final Expr operand) => pageTotalCallsIn(operand),
+      BinaryExpr(:final Expr left, :final Expr right) => <CallExpr>[
+          ...pageTotalCallsIn(left),
+          ...pageTotalCallsIn(right),
+        ],
+      ConditionalExpr(
+        :final Expr condition,
+        :final Expr thenBranch,
+        :final Expr elseBranch,
+      ) =>
+        <CallExpr>[
+          ...pageTotalCallsIn(condition),
+          ...pageTotalCallsIn(thenBranch),
+          ...pageTotalCallsIn(elseBranch),
+        ],
+      CallExpr(:final String name, :final List<Expr> arguments) => <CallExpr>[
+          if (pageTotalWrappers.containsKey(name.toUpperCase())) expr,
+          for (final Expr a in arguments) ...pageTotalCallsIn(a),
+        ],
+    };

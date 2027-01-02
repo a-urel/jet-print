@@ -149,7 +149,7 @@ the boundary pass into `chromeExprs` with parse failures and statically
 unresolvable references recorded alongside. `buildPage` evaluates that compiled
 expression against `rendering/layout/page_eval_context.dart` → `PageEvalContext`,
 whose `resolveField` is always `JetNull`, whose params come from
-`FilledReport.params`, and whose two reserved names are the point:
+`FilledReport.params`, and whose page names are the point:
 
 ```dart
 if (name == 'PAGE_NUMBER') return JetString('$_pageNumber');
@@ -166,6 +166,24 @@ A body band cannot reach either name — the hand-off page 02 set up from its si
 returns `JetNull` for anything in `kPageScopedVariables` and records the name;
 `ElementResolver` (text), `rendering/fill/visibility.dart` (visibility) and
 `ReportFiller`'s `scanPageScoped` (variables, group keys) reject it.
+
+## Page totals and sections
+
+`report_layouter.dart` → `_pageVariablesFor` settles everything else a page's
+chrome can read, once, at the end of the boundary pass: one small map per page,
+which `PageEvalContext` falls back to. Settling it there is what keeps pages
+lazy, since page 7 then needs nothing from page 6.
+
+Two things come out of that pass. A **section** is the run of pages from one
+`startNewPage` break to the next; `SECTION_PAGE_NUMBER` and `SECTION_PAGE_COUNT`
+place a page in it. And each **page aggregate** (page 02, route 5) gets three
+values per page: the rows on it, the rows up to its end, and the rows before it.
+The last two start over with each section
+([`decisions/0011`](decisions/0011-page-totals-and-carried-forward.md)).
+
+A row belongs to the page of the first band it printed, so fill records band
+*indexes* and layout turns them into pages. Anything that inserts bands after the
+rows were read must shift those indexes, as `planAndSpliceCrosstabs` does.
 
 ## Why it is like this, and the alternative rejected
 

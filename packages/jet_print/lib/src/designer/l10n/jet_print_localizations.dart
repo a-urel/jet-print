@@ -587,6 +587,12 @@ abstract class JetPrintLocalizations {
   /// **'Aggregate'**
   String get exprGroupAggregate;
 
+  /// Label for the group of functions that total a page or carry a total to the next one, in the expression editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get exprGroupPage;
+
   /// Label for the group of functions added by the host application in the expression editor.
   ///
   /// In en, this message translates to:

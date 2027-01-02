@@ -17,7 +17,7 @@ import '../../expression/host_functions.dart';
 ///
 /// [host] holds the functions the host passed to the designer
 /// ([hostFunctionEntries]); the built-in catalog has no entry in it.
-enum ExpressionFunctionGroup { string, math, logic, aggregate, host }
+enum ExpressionFunctionGroup { string, math, logic, aggregate, page, host }
 
 /// One palette entry: the registry [name], its [group], a human [signature]
 /// label, the friendly-syntax [insertSnippet] dropped into the editor, and the
@@ -84,6 +84,15 @@ final List<ExpressionFunction> expressionFunctionCatalog = <ExpressionFunction>[
   for (final String n in const <String>['SUM', 'AVG', 'COUNT', 'MIN', 'MAX'])
     if (aggregateCalculationFor(n) != null)
       _fn(n, ExpressionFunctionGroup.aggregate, '$n(expression)'),
+  // Page totals — they wrap an aggregate, so the snippet brings one along.
+  for (final String n in pageTotalWrappers.keys)
+    ExpressionFunction(
+      name: n,
+      group: ExpressionFunctionGroup.page,
+      signature: '$n(SUM(expression))',
+      insertSnippet: '$n(SUM())',
+      caretOffset: '$n(SUM('.length,
+    ),
 ];
 
 /// The palette entries for a host's own [functions], in the host's order.
