@@ -9,7 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
 to the report. Other reports print and save exactly as with `1.1.0`, except one
-with a `MIN` or `MAX` in a group header (see *Changed*).
+with a `MIN` or `MAX` in a group header, and one whose groups break across pages
+in one of two ways (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -132,6 +133,23 @@ What the upgrade asks of you is under *Migration*.
 - **Breaking (output): `MIN` and `MAX` of a field in a group header print the
   group's smallest and largest value.** `1.1.0` printed the first row's value
   there, without a warning. `SUM`, `AVG` and `COUNT` printed `!ERR`.
+
+- **Breaking (output): a group with `keepTogether` that fills a page exactly is
+  no longer split.** With fractional band heights, such as a third of a page,
+  adding them up could miss the page height by a rounding error. The group was
+  then split, or moved off a page it fitted. It now counts as fitting when it
+  is at most a millionth of a point too tall. Nothing changes for a group
+  without `keepTogether`, or for one that misses by more.
+
+- **Breaking (output): the header of an outer group is no longer left alone at
+  the bottom of a page.** When the header or first row of the inner group below
+  it did not fit there, or `keepTogether` moved the inner group, the outer
+  header stayed behind. It now moves along, so that page ends earlier and later
+  pages can shift. Only reports with at least two group levels on the main rows
+  are affected, and only where a header was left behind like this. These print
+  as before: the header of a single or innermost group with its first row on the
+  next page, an inner group with *start new page*, and two groups that do not
+  fit on one page together.
 
 - **Breaking (file format): a report with a chart, a watermark expression or a
   total in a group header is written at schema version 4.** `1.x` refuses such a file with a
