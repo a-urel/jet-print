@@ -152,9 +152,12 @@ whose `resolveField` is always `JetNull`, whose params come from
 `FilledReport.params`, and whose page names are the point:
 
 ```dart
-if (name == 'PAGE_NUMBER') return JetString('$_pageNumber');
-if (name == 'PAGE_COUNT') return JetString('$_pageCount');
+if (name == JetPageVariables.pageNumber) return JetString('$_pageNumber');
+if (name == JetPageVariables.pageCount) return JetString('$_pageCount');
 ```
+
+`rendering/fill/page_variables.dart` → `JetPageVariables` is where the two are
+spelled, `PAGE_NUMBER` and `PAGE_COUNT`, and the barrel exports it.
 
 Strings, deliberately. The expression engine holds every number as a `double`, so
 a `JetNumber` here would render `1.0` — the hazard page 02's *Trap* describes for

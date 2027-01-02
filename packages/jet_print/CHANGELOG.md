@@ -80,6 +80,16 @@ What the upgrade asks of you is under *Migration*.
   header wherever the group runs on. Both need the group to have a header band.
   They set `GroupLevel.keepTogether` and `GroupLevel.reprintHeaderOnEachPage`,
   which reports could already carry, so no existing report prints differently.
+- **A newer report and a damaged one are told apart by type.** Opening a report
+  that a newer version of the library wrote throws a
+  `NewerReportVersionException`, with the `documentVersion` it found and the
+  `supportedVersion` of this build: ask the user to update the app. Anything
+  else that cannot be read throws a `MalformedReportException`. Both are
+  `ReportFormatException`s with the same messages as before, so an existing
+  `catch` needs no change.
+- **`JetPageVariables` names the page variables** for an app that builds a page
+  footer in code: `pageNumber`, `pageCount`, `sectionPageNumber` and
+  `sectionPageCount`. Expressions read as before.
 
 ### Changed
 

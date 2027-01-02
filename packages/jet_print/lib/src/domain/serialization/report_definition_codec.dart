@@ -228,13 +228,14 @@ ReportDefinition decodeDefinition(
 }) {
   final Object? rawVersion = json['schemaVersion'];
   if (rawVersion is! int) {
-    throw const ReportFormatException(
+    throw const MalformedReportException(
         'Missing or non-integer "schemaVersion".');
   }
   if (rawVersion > kReportDefinitionSchemaVersion) {
-    throw ReportFormatException(
-        'Report schemaVersion $rawVersion is newer than this build supports '
-        '($kReportDefinitionSchemaVersion).');
+    throw NewerReportVersionException(
+      documentVersion: rawVersion,
+      supportedVersion: kReportDefinitionSchemaVersion,
+    );
   }
   // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 adds
   // none), so only a document older than the baseline needs migrating.
@@ -250,7 +251,7 @@ ReportDefinition decodeDefinition(
 
   final Object? body = upgraded['body'];
   if (body is! Map) {
-    throw const ReportFormatException('"body" must be a JSON object.');
+    throw const MalformedReportException('"body" must be a JSON object.');
   }
   return ReportDefinition(
     name: upgraded['name']! as String,
@@ -268,7 +269,7 @@ ReportDefinition decodeDefinition(
 PageFurniture _decodeFurniture(Object? raw, ElementCodecRegistry registry) {
   if (raw == null) return const PageFurniture();
   if (raw is! Map) {
-    throw const ReportFormatException('"furniture" must be a JSON object.');
+    throw const MalformedReportException('"furniture" must be a JSON object.');
   }
   final Map<String, Object?> f = raw.cast<String, Object?>();
   return PageFurniture(
@@ -287,7 +288,7 @@ ReportBody _decodeBody(
     Map<String, Object?> json, ElementCodecRegistry registry) {
   final Object? root = json['root'];
   if (root is! Map) {
-    throw const ReportFormatException('body "root" must be a JSON object.');
+    throw const MalformedReportException('body "root" must be a JSON object.');
   }
   return ReportBody(
     title: _decodeBandOrNull(json['title'], registry),
@@ -301,11 +302,11 @@ DetailScope _decodeScope(
     Map<String, Object?> json, ElementCodecRegistry registry) {
   final Object? children = json['children'];
   if (children != null && children is! List) {
-    throw const ReportFormatException('scope "children" must be a list.');
+    throw const MalformedReportException('scope "children" must be a list.');
   }
   final Object? groups = json['groups'];
   if (groups != null && groups is! List) {
-    throw const ReportFormatException('scope "groups" must be a list.');
+    throw const MalformedReportException('scope "groups" must be a list.');
   }
   return DetailScope(
     id: json['id']! as String,
@@ -330,12 +331,12 @@ DetailScope _decodeScope(
 List<ScopeTotal> _decodeScopeTotals(Object? raw) {
   if (raw == null) return const <ScopeTotal>[];
   if (raw is! List) {
-    throw const ReportFormatException('scope "totals" must be a list.');
+    throw const MalformedReportException('scope "totals" must be a list.');
   }
   return <ScopeTotal>[
     for (final Object? e in raw)
       if (e is! Map)
-        throw const ReportFormatException(
+        throw const MalformedReportException(
             'Each "totals" entry must be a JSON object.')
       else
         ScopeTotal(_requireString(e, 'name'), _requireString(e, 'expression')),
@@ -345,7 +346,7 @@ List<ScopeTotal> _decodeScopeTotals(Object? raw) {
 String _requireString(Map<Object?, Object?> entry, String key) {
   final Object? value = entry[key];
   if (value is! String) {
-    throw ReportFormatException('A "totals" entry "$key" must be a string.');
+    throw MalformedReportException('A "totals" entry "$key" must be a string.');
   }
   return value;
 }
@@ -384,7 +385,7 @@ GroupLevel _decodeGroup(
 Band? _decodeBandOrNull(Object? raw, ElementCodecRegistry registry) {
   if (raw == null) return null;
   if (raw is! Map) {
-    throw const ReportFormatException('A band must be a JSON object.');
+    throw const MalformedReportException('A band must be a JSON object.');
   }
   return _decodeBand(raw.cast<String, Object?>(), registry);
 }
@@ -392,7 +393,7 @@ Band? _decodeBandOrNull(Object? raw, ElementCodecRegistry registry) {
 Band _decodeBand(Map<String, Object?> json, ElementCodecRegistry registry) {
   final Object? elements = json['elements'];
   if (elements != null && elements is! List) {
-    throw const ReportFormatException('Band "elements" must be a list.');
+    throw const MalformedReportException('Band "elements" must be a list.');
   }
   return Band(
     id: json['id']! as String,
@@ -418,12 +419,12 @@ Band _decodeBand(Map<String, Object?> json, ElementCodecRegistry registry) {
 
 BandType _parseBandType(Object? name) {
   if (name is! String) {
-    throw const ReportFormatException('Band "type" must be a string.');
+    throw const MalformedReportException('Band "type" must be a string.');
   }
   try {
     return BandType.values.byName(name);
   } on ArgumentError {
-    throw ReportFormatException('Unknown band type "$name".');
+    throw MalformedReportException('Unknown band type "$name".');
   }
 }
 
@@ -434,12 +435,13 @@ List<T> _decodeList<T>(
 ) {
   if (raw == null) return <T>[];
   if (raw is! List) {
-    throw ReportFormatException('"$key" must be a list.');
+    throw MalformedReportException('"$key" must be a list.');
   }
   return <T>[
     for (final Object? entry in raw)
       if (entry is! Map)
-        throw ReportFormatException('Each "$key" entry must be a JSON object.')
+        throw MalformedReportException(
+            'Each "$key" entry must be a JSON object.')
       else
         fromJson(entry.cast<String, Object?>()),
   ];

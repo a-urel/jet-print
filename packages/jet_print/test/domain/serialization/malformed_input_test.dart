@@ -155,7 +155,7 @@ Map<String, Object?> _mutate(Map<String, Object?> root, List<Object> path,
   return copy;
 }
 
-Matcher get _reportFormatError => throwsA(isA<ReportFormatException>());
+Matcher get _reportFormatError => throwsA(isA<MalformedReportException>());
 
 void main() {
   test('the fixture round-trips, so every mutation below starts valid', () {
@@ -186,6 +186,16 @@ void main() {
           _reportFormatError);
     });
 
+    test('text that is JSON but not an object', () {
+      expect(
+          () => JetReportFormat.decodeDefinitionJson('[]'), _reportFormatError);
+    });
+
+    test('a version older than any migration', () {
+      final Map<String, Object?> json = _encoded()..['schemaVersion'] = 0;
+      expect(() => JetReportFormat.decodeDefinition(json), _reportFormatError);
+    });
+
     test('the exception keeps the underlying cause in its message', () {
       final Map<String, Object?> json = _encoded();
       ((json['variables']! as List).single as Map)['calculation'] = 'median';
@@ -200,8 +210,10 @@ void main() {
 
   // Every value in the document swapped for each wrong-typed stand-in, and
   // every key removed: decoding must either succeed (a tolerant default) or
-  // throw ReportFormatException — never any other type.
-  test('no malformed shape escapes as anything but ReportFormatException', () {
+  // throw one of ReportFormatException's two subtypes — never any other type, and
+  // never the bare supertype, which would leave a host unable to tell which.
+  test('no malformed shape escapes as anything but a ReportFormatException',
+      () {
     final Map<String, Object?> base = _encoded();
     const List<Object?> standIns = <Object?>[
       null,
@@ -215,8 +227,11 @@ void main() {
     void attempt(String label, Map<String, Object?> json) {
       try {
         JetReportFormat.decodeDefinition(json);
-      } on ReportFormatException {
+      } on MalformedReportException {
         // The contract.
+      } on NewerReportVersionException {
+        // Only the stand-in 42 for the version itself is a newer report.
+        if (json['schemaVersion'] != 42) escapes.add('$label → newer');
       } catch (e) {
         escapes.add('$label → ${e.runtimeType}');
       }

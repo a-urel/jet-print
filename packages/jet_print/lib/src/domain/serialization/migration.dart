@@ -19,7 +19,7 @@ abstract class SchemaMigration {
 
 /// Walks [json] forward from version [from] to version [to] by applying the
 /// matching [migrations] one version at a time. Returns [json] unchanged when
-/// `from == to`. Throws [ReportFormatException] if a step has no migration.
+/// `from == to`. Throws [MalformedReportException] if a step has no migration.
 Map<String, Object?> runMigrations(
   Map<String, Object?> json, {
   required int from,
@@ -32,7 +32,7 @@ Map<String, Object?> runMigrations(
     final int step = version;
     final SchemaMigration migration = migrations.firstWhere(
       (SchemaMigration m) => m.fromVersion == step,
-      orElse: () => throw ReportFormatException(
+      orElse: () => throw MalformedReportException(
         'No migration registered from schemaVersion $step.',
       ),
     );

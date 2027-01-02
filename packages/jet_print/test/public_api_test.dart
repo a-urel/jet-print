@@ -311,6 +311,42 @@ void main() {
         JetReportFormat.encodeDefinition(withChart)['schemaVersion'], version);
   });
 
+  test('a host tells a newer report from a malformed one by type', () {
+    // What a host that stores reports writes, without reading the message.
+    String outcome(String source) {
+      try {
+        JetReportFormat.decodeDefinitionJson(source);
+        return 'opened';
+      } on NewerReportVersionException catch (e) {
+        return 'update: ${e.documentVersion} > ${e.supportedVersion}';
+      } on MalformedReportException {
+        return 'restore';
+      }
+    }
+
+    const int supported = JetReportFormat.schemaVersion;
+    expect(
+        outcome(JetReportFormat.encodeDefinitionJson(_detailDef())), 'opened');
+    expect(outcome('{"schemaVersion": ${supported + 1}}'),
+        'update: ${supported + 1} > $supported');
+    expect(outcome('{"schemaVersion": $supported}'), 'restore');
+    expect(outcome('{"schemaVersion": '), 'restore');
+  });
+
+  test('JetPageVariables names the page variables of an expression', () {
+    // Consts, so a const report can use them. The names are what saved reports
+    // spell, so they cannot change.
+    const TextElement footer = TextElement(
+      id: 'page',
+      bounds: JetRect(x: 0, y: 0, width: 200, height: 16),
+      text: 'Page',
+      expression: '"Page " + \$V{${JetPageVariables.pageNumber}}'
+          ' + " of " + \$V{${JetPageVariables.pageCount}}',
+    );
+    expect(footer.expression,
+        r'"Page " + $V{PAGE_NUMBER} + " of " + $V{PAGE_COUNT}');
+  });
+
   test('JetReportDesignerController.rename is the additive 017 mutator', () {
     final JetReportDesignerController controller =
         JetReportDesignerController();

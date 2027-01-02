@@ -1004,8 +1004,10 @@ class ReportLayouter {
       }
       for (int p = start; p < end; p++) {
         // Text, for the reason PAGE_NUMBER is.
-        pages[p]['SECTION_PAGE_NUMBER'] = JetString('${p - start + 1}');
-        pages[p]['SECTION_PAGE_COUNT'] = JetString('${end - start}');
+        pages[p][JetPageVariables.sectionPageNumber] =
+            JetString('${p - start + 1}');
+        pages[p][JetPageVariables.sectionPageCount] =
+            JetString('${end - start}');
       }
       start = end;
     }

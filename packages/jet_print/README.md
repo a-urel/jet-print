@@ -225,8 +225,10 @@ void openReport(JetReportDesignerController controller, String json) =>
 
 Each document records the lowest schema version that holds it, and
 `JetReportFormat.schemaVersion` is the newest one this build reads and writes.
-Older documents are migrated as they load; a newer one throws
-`ReportFormatException`.
+Older documents are migrated as they load. A newer one throws
+`NewerReportVersionException`: the app needs an update. A damaged one throws
+`MalformedReportException`. Both are a `ReportFormatException`, if one `catch`
+is enough for you.
 
 ## Bind your data
 
@@ -332,9 +334,10 @@ of the page and `BROUGHT(SUM($F{amount}))` the total before it: put the first in
 the footer and the second in the header, and the total is carried from page to
 page. Both start over where a group with `startNewPage` opens a page.
 
-Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page footer.
-`$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count within the pages of
-one such group instead.
+Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page header
+or footer. `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count within
+the pages of one such group instead. `JetPageVariables` has these names as
+constants.
 `validate(definition, schema: schema)` checks every binding before you render.
 
 ## What you can extend
