@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/src/expression/eval_context.dart';
 import 'package:jet_print/src/expression/function_registry.dart';
 import 'package:jet_print/src/expression/value.dart';
+import 'package:jet_print/src/rendering/fill/page_variables.dart';
 import 'package:jet_print/src/rendering/layout/page_eval_context.dart';
 
 void main() {
@@ -23,6 +24,20 @@ void main() {
       final EvalContext c = ctx(pageNumber: 2, pageCount: 5);
       expect(c.resolveVariable('PAGE_NUMBER'), const JetString('2'));
       expect(c.resolveVariable('PAGE_COUNT'), const JetString('5'));
+    });
+
+    test('the public constants name exactly the variables a page resolves', () {
+      expect(kPageScopedVariables, <String>{
+        JetPageVariables.pageNumber,
+        JetPageVariables.pageCount,
+        JetPageVariables.sectionPageNumber,
+        JetPageVariables.sectionPageCount
+      });
+      final EvalContext c = ctx(pageNumber: 2, pageCount: 5);
+      expect(
+          c.resolveVariable(JetPageVariables.pageNumber), const JetString('2'));
+      expect(
+          c.resolveVariable(JetPageVariables.pageCount), const JetString('5'));
     });
 
     test('a non-page variable resolves to null', () {

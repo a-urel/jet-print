@@ -225,8 +225,10 @@ void openReport(JetReportDesignerController controller, String json) =>
 
 Each document records the lowest schema version that holds it, and
 `JetReportFormat.schemaVersion` is the newest one this build reads and writes.
-Older documents are migrated as they load; a newer one throws
-`ReportFormatException`.
+Older documents are migrated as they load. A newer one throws
+`NewerReportVersionException`: the app needs an update. A damaged one throws
+`MalformedReportException`. Both are a `ReportFormatException`, if one `catch`
+is enough for you.
 
 ## Bind your data
 
@@ -304,26 +306,38 @@ GroupLevel(
 ```
 
 An aggregate (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`) totals the rows of the band
-it sits in. Three bands compute one:
+it sits in. These bands compute one:
 
 - the **summary band**, over every row of the report;
-- the **footer of a group** in the report's top-level scope, over that group's
-  rows;
+- the **header or footer of a group** in the report's top-level scope, over
+  that group's rows;
 - the **footer of a nested scope**, such as an order's lines, over that scope's
-  rows.
+  rows;
+- the **page header and footer**, over the rows on that page.
 
-In all three, an aggregate's argument can be an expression over several
-fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. In the summary band
-and a top-level group footer, the aggregate can also sit inside arithmetic or
+In all of them, an aggregate's argument can be an expression over several
+fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. Except in a nested
+scope's footer, the aggregate can also sit inside arithmetic or
 another function, as in `SUM($F{debit}) - SUM($F{credit})` or
 `ROUND(AVG($F{amount}), 2)`. In a nested scope's footer it must be the
-element's whole expression. Anywhere else, such as a group header, a
-detail band or a page header or footer, no aggregate is computed, and
-`validate` reports an element whose whole expression is one as an error. If
-the rows are not sorted by a group's key, render warns that the group prints
-more than once.
+element's whole expression. Anywhere else, such as the title or a detail
+band, no aggregate is computed, and `validate` reports an element whose
+whole expression is one as an error. If the rows are not sorted by a group's
+key, render warns that the group prints more than once.
 
-Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page footer.
+In a group header, `SUM($F{amount})` is the whole group's total, already known
+when the header prints. A report variable there still has the value it had on the
+group's first row, as every field does.
+
+In a page header or footer, `CARRIED(SUM($F{amount}))` is the total up to the end
+of the page and `BROUGHT(SUM($F{amount}))` the total before it: put the first in
+the footer and the second in the header, and the total is carried from page to
+page. Both start over where a group with `startNewPage` opens a page.
+
+Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page header
+or footer. `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count within
+the pages of one such group instead. `JetPageVariables` has these names as
+constants.
 `validate(definition, schema: schema)` checks every binding before you render.
 
 ## What you can extend

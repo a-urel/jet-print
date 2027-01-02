@@ -587,6 +587,12 @@ abstract class JetPrintLocalizations {
   /// **'Aggregate'**
   String get exprGroupAggregate;
 
+  /// Label for the group of functions that total a page or carry a total to the next one, in the expression editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get exprGroupPage;
+
   /// Label for the group of functions added by the host application in the expression editor.
   ///
   /// In en, this message translates to:
@@ -737,13 +743,13 @@ abstract class JetPrintLocalizations {
   /// **'Reprint header on each page'**
   String get propertiesGroupReprintHeader;
 
-  /// Read-only hint shown when a group row is selected and the group HAS a header band: the header is the carrier band where the group's name, key and start-new-page flag are edited (2026-06-14 design note).
+  /// Read-only hint shown when a group row is selected and the group HAS a header band: the header is the carrier band where the group's name, key and pagination switches are edited (2026-06-14 design note).
   ///
   /// In en, this message translates to:
   /// **'Edit page & group settings on the group header band.'**
   String get propertiesGroupOnHeaderHint;
 
-  /// Read-only hint shown when a group row is selected and the group has NO header band: its footer is then the carrier band where the group's name, key and start-new-page flag are edited.
+  /// Read-only hint shown when a group row is selected and the group has NO header band: its footer is then the carrier band where the group's name, key and pagination switches are edited.
   ///
   /// In en, this message translates to:
   /// **'Edit page & group settings on the group footer band.'**

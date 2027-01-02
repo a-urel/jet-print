@@ -392,8 +392,26 @@ void main() {
     });
 
     test('I4 still flags a nested aggregate in a band that is no sink', () {
-      // Only sinks expand an aggregate; in furniture its operand reads a row
+      // Only sinks expand an aggregate; in the title its operand reads a row
       // that is not there, so the warning is true.
+      final ReportDefinition def = _valid(
+        body: ReportBody(
+          title: Band(
+            id: 'body/title',
+            type: BandType.title,
+            height: 20,
+            elements: <ReportElement>[
+              _txt('f', expression: r'SUM($F{debit}) + 1'),
+            ],
+          ),
+          root: const DetailScope(id: 'root'),
+        ),
+      );
+      expect(_has(validate(def), DiagnosticSeverity.warning, 'field'), isTrue);
+    });
+
+    test('I4 accepts a nested aggregate in a page header', () {
+      // The page header and footer total their page's rows (decision 0011).
       final ReportDefinition def = _valid(
         furniture: PageFurniture(
           pageHeader: Band(
@@ -406,7 +424,7 @@ void main() {
           ),
         ),
       );
-      expect(_has(validate(def), DiagnosticSeverity.warning, 'field'), isTrue);
+      expect(validate(def), isEmpty);
     });
 
     test('I5 flags a band whose type is inconsistent with its slot', () {
@@ -499,9 +517,8 @@ void main() {
           reason: 'a summary inline aggregate validates completely clean');
     });
 
-    test(
-        'an inline aggregate in a group FOOTER is valid, but in a group HEADER '
-        'is an error', () {
+    test('an inline aggregate is valid in a root group\'s header and footer',
+        () {
       Band band(String id, BandType type) => Band(
             id: id,
             type: type,
@@ -530,13 +547,7 @@ void main() {
           ]),
         ),
       );
-      final aggErrors = validate(def)
-          .where((d) => d.severity == DiagnosticSeverity.error)
-          .where((d) => d.message.contains('aggregate'))
-          .toList();
-      expect(aggErrors, hasLength(1),
-          reason: 'header aggregate flagged, footer aggregate allowed');
-      expect(aggErrors.single.elementId, 'gh.el');
+      expect(validate(def), isEmpty);
     });
 
     test('an inline aggregate in a NESTED-scope group footer is an error', () {

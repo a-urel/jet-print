@@ -9,6 +9,7 @@ import '../../domain/page_format.dart';
 import '../../domain/report_band.dart';
 import '../../domain/report_element.dart';
 import '../../expression/value.dart';
+import 'page_totals.dart';
 
 /// One resolved band instance: its [type], designed [height], resolved
 /// [elements] (copies), and the [variables] snapshot as of when it was emitted.
@@ -88,6 +89,7 @@ class FilledReport {
     required List<FilledBand> bands,
     Map<String, JetValue> params = const <String, JetValue>{},
     List<GroupLevel> syntheticGroups = const <GroupLevel>[],
+    this.pageTotals,
   })  : bands = List<FilledBand>.unmodifiable(bands),
         params = Map<String, JetValue>.unmodifiable(params),
         syntheticGroups = List<GroupLevel>.unmodifiable(syntheticGroups);
@@ -109,6 +111,10 @@ class FilledReport {
   /// equal designs over equal data imply equal synthetic groups, so including
   /// them would only churn fill-snapshot goldens.
   final List<GroupLevel> syntheticGroups;
+
+  /// The inputs of the page header's and footer's aggregates, or null when they
+  /// have none. Excluded from `==`/`hashCode` like [syntheticGroups].
+  final PageTotals? pageTotals;
 
   @override
   bool operator ==(Object other) =>

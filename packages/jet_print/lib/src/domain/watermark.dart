@@ -59,7 +59,7 @@ class Watermark with ValueEquality {
     try {
       return JetBoxFit.values.byName(name);
     } on ArgumentError {
-      throw ReportFormatException('Invalid watermark imageFit "$name".');
+      throw MalformedReportException('Invalid watermark imageFit "$name".');
     }
   }
 

@@ -15,6 +15,7 @@ import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
 import '../../domain/crosstab/crosstab.dart';
 import '../../domain/detail_scope.dart';
+import '../../domain/elements/text_element.dart';
 import '../../domain/group_level.dart';
 import '../../domain/report_definition.dart';
 import '../../domain/report_element.dart';
@@ -40,6 +41,7 @@ import 'diagnostic_budget.dart';
 import 'element_resolver.dart';
 import 'fill_eval_context.dart';
 import 'filled_report.dart';
+import 'page_totals.dart';
 import 'report_diagnostics.dart';
 import 'visibility.dart';
 
@@ -154,6 +156,15 @@ class ReportFiller {
     // band-scoped variable + $V{} reference, so it computes through the
     // unchanged calculator. Returns the definition unchanged when there are none.
     final ReportDefinition definition = expandAggregates(lift.definition);
+    // Decision 0011: the page furniture's aggregates are only recorded here,
+    // row by row. Layout folds them once it knows each band's page.
+    final PageAggregateLift pageLift =
+        liftPageAggregates(definition, rootFields);
+    final List<_PageTrack> pageTracks = <_PageTrack>[
+      for (final PageAggregate a in pageLift.aggregates)
+        _PageTrack(a, definition.body.root,
+            fallback: JetValue.from(unresolvedFieldToken)),
+    ];
     final List<DescendantAggregate> descAggs = lift.aggregates;
     final ReportDiagnostics diagnostics = ReportDiagnostics();
     final DiagnosticBudget budget = DiagnosticBudget(diagnostics);
@@ -308,7 +319,31 @@ class ReportFiller {
     // the plan-and-splice step after the row loop.
     final List<GroupLevel> syntheticGroups = <GroupLevel>[];
 
-    void addBand(Band band, DataRow? row, Map<String, JetValue> vars,
+    // Decision 0012: the totals a group's header shows, by group id. They are
+    // known only when the group ends, so the header is added on the first row
+    // without them and completed then.
+    final Set<String> groupTotalNames = <String>{
+      for (final ReportVariable v
+          in definition.variables.skip(rawDefinition.variables.length))
+        v.name,
+      for (final DescendantAggregate a in groupDescAggs) a.name,
+    };
+    final Map<String, Set<String>> headerTotals = <String, Set<String>>{};
+    // The header elements that read one, by identity.
+    final Set<ReportElement> awaitingTotal = Set<ReportElement>.identity();
+    for (final MapEntry<String, Band> h in headerById.entries) {
+      for (final ReportElement e in h.value.elements) {
+        final Set<String> refs = _refsAmong(e, groupTotalNames);
+        if (refs.isEmpty) continue;
+        awaitingTotal.add(e);
+        (headerTotals[h.key] ??= <String>{}).addAll(refs);
+      }
+    }
+    final Map<String, _OpenHeader> openHeaders = <String, _OpenHeader>{};
+
+    // Adds [band] unless it is hidden, and returns whether it did. An element
+    // awaiting a total is left as authored, for `completeHeader`.
+    bool addBand(Band band, DataRow? row, Map<String, JetValue> vars,
         {String? group}) {
       // Band-level visibility gate: skip entirely (collapse) when invisible.
       if (band.visible != const BoolProperty()) {
@@ -326,7 +361,7 @@ class ReportFiller {
         );
         if (!resolveVisibility(band.visible, ctx, diagnostics,
             id: band.id, pageRefs: pageRefs)) {
-          return;
+          return false;
         }
       }
       bands.add(FilledBand(
@@ -336,7 +371,10 @@ class ReportFiller {
           for (final ReportElement e in band.elements)
             if (resolver.isVisible(e,
                 row: row, params: params, variables: vars))
-              resolver.resolve(e, row: row, params: params, variables: vars),
+              if (awaitingTotal.contains(e))
+                e
+              else
+                resolver.resolve(e, row: row, params: params, variables: vars),
         ],
         variables: vars,
         fields: row == null
@@ -347,6 +385,7 @@ class ReportFiller {
               },
         group: group,
       ));
+      return true;
     }
 
     void emitOnce(Band? band, DataRow? row) {
@@ -490,6 +529,49 @@ class ReportFiller {
       return _augmentRow(row, extras, replaced);
     }
 
+    // The per-master-row variable snapshot every registered crosstab's
+    // context reads while folding (Minor review fix): `calc.values` returns a
+    // fresh `Map.unmodifiable` copy on every access, so on the
+    // `collectionField` path (one fold per CHILD row) reading it directly
+    // inside `makeContext` would copy once per child row even though the
+    // snapshot cannot change until the NEXT master row. Read it once per
+    // master row instead (updated just below the row loop's `calc.advance`)
+    // and hand every aggregation's context a callback onto this variable, so
+    // every fold within one master row's children shares the same map. The page
+    // totals read it too.
+    Map<String, JetValue> crosstabRowVars = calc.values;
+
+    final List<VariableAccumulator> pageInputs = <VariableAccumulator>[
+      for (final _PageTrack t in pageTracks) t.inputs,
+    ];
+
+    // Records [row]'s contribution to [t]. The row belongs to the first band it
+    // printed, which is at [firstBand]; one that printed nothing belongs to the
+    // band before it, so it stays in its own group's section.
+    void recordPageTotal(_PageTrack t, DataRow row, int firstBand) {
+      if (t.aggregate.ambiguous) return; // the fallback prints instead
+      final int band = bands.length > firstBand ? firstBand : bands.length - 1;
+      foldDescendantLeaves(
+        rows: <DataRow>[row],
+        path: t.pathBelowScope,
+        acc: t.inputs,
+        eval: (DataRow leaf) {
+          final JetValue value = t.aggregate.argument.evaluate(contextFactory(
+            row: leaf,
+            params: params,
+            variables: crosstabRowVars,
+            functions: _functions,
+          ));
+          if (value is! JetNull && value is! JetError) {
+            t.track.bandIndexes.add(band);
+            t.track.values.add(value);
+          }
+          return value;
+        },
+        childRowsOf: childRowsOf,
+      );
+    }
+
     // A per-row band renders at the current scope row; a nested scope iterates
     // its collection and emits its own children per child row — mirroring the
     // legacy `emitDataBand` recursion exactly.
@@ -529,8 +611,12 @@ class ReportFiller {
                     VariableAccumulator(a.calculation),
                 ];
           for (final DataRow childRow in childRows) {
+            final int firstBand = bands.length;
             for (final ScopeNode child in s.children) {
               emitNode(child, childRow);
+            }
+            for (final _PageTrack t in pageTracks) {
+              if (t.scopeId == s.id) recordPageTotal(t, childRow, firstBand);
             }
             if (footer != null) {
               for (int k = 0; k < footer.aggs.length; k++) {
@@ -601,38 +687,69 @@ class ReportFiller {
     }
 
     void emitDetail(DataRow row) {
+      final int firstBand = bands.length;
       for (final ScopeNode node in definition.body.root.children) {
         emitNode(node, row);
+      }
+      for (final _PageTrack t in pageTracks) {
+        if (t.scopeId == null) recordPageTotal(t, row, firstBand);
       }
     }
 
     void emitGroupHeaders(List<String> ids, DataRow? row) {
       for (final String id in ids) {
         final Band? header = headerById[id];
-        if (header != null) addBand(header, row, calc.values, group: id);
+        if (header == null) continue;
+        if (addBand(header, row, calc.values, group: id) &&
+            headerTotals.containsKey(id)) {
+          openHeaders[id] =
+              _OpenHeader(index: bands.length - 1, row: row, mark: budget.mark);
+        }
       }
+    }
+
+    // Decision 0012: writes the finished totals of group [id], read from the
+    // variables its footer gets, into the header that opened it. Everything else
+    // keeps its first-row value. The band stays where it is in the list, so
+    // nothing that holds a band index notices.
+    void completeHeader(String id, Map<String, JetValue> footerVars) {
+      final _OpenHeader? open = openHeaders.remove(id);
+      if (open == null) return;
+      final FilledBand band = bands[open.index];
+      final Map<String, JetValue> vars = <String, JetValue>{
+        ...band.variables,
+        for (final String name in headerTotals[id]!)
+          name: footerVars[name] ?? const JetNull(),
+      };
+      budget.resumeAt(open.mark, () {
+        bands[open.index] = FilledBand(
+          type: band.type,
+          height: band.height,
+          elements: <ReportElement>[
+            for (final ReportElement e in band.elements)
+              if (awaitingTotal.contains(e))
+                resolver.resolve(e,
+                    row: open.row, params: params, variables: vars)
+              else
+                e,
+          ],
+          variables: vars,
+          fields: band.fields,
+          group: band.group,
+        );
+      });
     }
 
     void emitGroupFooters(
         List<String> ids, DataRow? footerRow, Map<String, JetValue> vars) {
       for (final String id in ids) {
+        completeHeader(id, vars);
         final Band? footer = footerById[id];
         if (footer != null) addBand(footer, footerRow, vars, group: id);
       }
     }
 
     emitOnce(definition.body.title, null);
-
-    // The per-master-row variable snapshot every registered crosstab's
-    // context reads while folding (Minor review fix): `calc.values` returns a
-    // fresh `Map.unmodifiable` copy on every access, so on the
-    // `collectionField` path (one fold per CHILD row) reading it directly
-    // inside `makeContext` would copy once per child row even though the
-    // snapshot cannot change until the NEXT master row. Read it once per
-    // master row instead (updated just below the row loop's `calc.advance`)
-    // and hand every aggregation's context a callback onto this variable, so
-    // every fold within one master row's children shares the same map.
-    Map<String, JetValue> crosstabRowVars = calc.values;
 
     // Spec A (Task 11): register every crosstab before the row loop — it
     // folds during the loop below and its bands are planned and spliced in
@@ -714,7 +831,12 @@ class ReportFiller {
         }
         emitGroupHeaders(brokenInOrder(broken, reversed: false), row);
       }
+      final int pageSkipsBefore = _sumAccSkips(pageInputs);
+      final int pageErrorsBefore = _sumAccErrorSkips(pageInputs);
       emitDetail(row);
+      _reportSkips(budget, 'agg:page', 'a page total',
+          nonNumeric: _sumAccSkips(pageInputs) - pageSkipsBefore,
+          errors: _sumAccErrorSkips(pageInputs) - pageErrorsBefore);
       hadRows = true;
       prevValues = calc.values;
       prevRow = row;
@@ -776,7 +898,11 @@ class ReportFiller {
         if (rc.reservedIndex == null) {
           bands.addAll(plan.bands);
         } else {
-          bands.insertAll(rc.reservedIndex! + insertedSoFar, plan.bands);
+          final int at = rc.reservedIndex! + insertedSoFar;
+          bands.insertAll(at, plan.bands);
+          for (final _PageTrack t in pageTracks) {
+            t.track.shiftForInsertion(at, plan.bands.length);
+          }
           insertedSoFar += plan.bands.length;
         }
       }
@@ -812,6 +938,14 @@ class ReportFiller {
             e.key: JetValue.from(e.value),
         },
         syntheticGroups: syntheticGroups,
+        pageTotals: pageTracks.isEmpty
+            ? null
+            : PageTotals(
+                furniture: pageLift.furniture,
+                tracks: <PageTotalTrack>[
+                  for (final _PageTrack t in pageTracks) t.track,
+                ],
+              ),
       ),
       diagnostics: diagnostics,
     );
@@ -933,6 +1067,18 @@ class ReportFiller {
     }
   }
 
+  /// The names out of [names] that the text of [element] reads.
+  static Set<String> _refsAmong(ReportElement element, Set<String> names) {
+    if (names.isEmpty) return const <String>{};
+    final String? source = element is TextElement ? element.expression : null;
+    if (source == null) return const <String>{};
+    try {
+      return Expression.parse(source).references.variables.intersection(names);
+    } on ExpressionException {
+      return const <String>{}; // reported when the element is resolved
+    }
+  }
+
   /// Every published-total name declared anywhere in [scope]'s nested-scope
   /// tree — the synthetic fields the rollup injects onto parent
   /// rows, so the schema-aware resolver must treat them as known.
@@ -986,5 +1132,62 @@ class ReportFiller {
       for (final MapEntry<String, JetValue> e in extras.entries) e.key: e.value,
     };
     return DataRow(fields: fields, values: values);
+  }
+}
+
+/// A filled group header that still lacks its group's totals: where it is in the
+/// band list, the row that opened the group, and that row's place in the
+/// diagnostics.
+class _OpenHeader {
+  _OpenHeader({required this.index, required this.row, required this.mark});
+
+  final int index;
+  final DataRow? row;
+  final RowMark mark;
+}
+
+/// A page-furniture aggregate during the fill: which scope's rows feed it, and
+/// what they have fed so far.
+class _PageTrack {
+  _PageTrack(this.aggregate, DetailScope root, {required JetValue fallback})
+      : track = PageTotalTrack(
+            calculation: aggregate.calculation,
+            fallback: aggregate.ambiguous ? fallback : null),
+        inputs = VariableAccumulator(aggregate.calculation) {
+    final List<DetailScope> printed = _printedAlong(root, aggregate.path);
+    scopeId = printed.isEmpty ? null : printed.last.id;
+    pathBelowScope = aggregate.path.sublist(printed.length);
+  }
+
+  final PageAggregate aggregate;
+  final PageTotalTrack track;
+
+  /// Sees every input, and is read only for what it had to skip.
+  final VariableAccumulator inputs;
+
+  /// The id of the nested scope whose rows feed this, or null for main rows.
+  late final String? scopeId;
+
+  /// The collections still to descend from one of those rows: not empty when
+  /// the report does not print the operand's own list.
+  late final List<String> pathBelowScope;
+
+  /// The nested scopes that print the collections along [path], as far down as
+  /// any does. The first wins when two print the same list, so that no row
+  /// counts twice.
+  static List<DetailScope> _printedAlong(DetailScope scope, List<String> path) {
+    List<DetailScope> longest = const <DetailScope>[];
+    if (path.isEmpty) return longest;
+    for (final ScopeNode node in scope.children) {
+      if (node is! NestedScope || node.scope.collectionField != path.first) {
+        continue;
+      }
+      final List<DetailScope> found = <DetailScope>[
+        node.scope,
+        ..._printedAlong(node.scope, path.sublist(1)),
+      ];
+      if (found.length > longest.length) longest = found;
+    }
+    return longest;
   }
 }

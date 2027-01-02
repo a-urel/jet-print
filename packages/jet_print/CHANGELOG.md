@@ -8,7 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
-to the report. Reports without a chart print and save exactly as with `1.1.0`.
+to the report. Other reports print and save exactly as with `1.1.0`, except one
+with a `MIN` or `MAX` in a group header (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -39,12 +40,56 @@ What the upgrade asks of you is under *Migration*.
     with a diagnostic, and `validate` reports it before that.
   - `Watermark.text` still prints exactly as written, so every existing
     watermark prints as before, whatever characters it holds.
+- **A group header can show its group's totals.** `{SUM([amount])}` in the header
+  of a top-level group prints the total of that group, as in its footer, so a
+  trial balance can print the main account with its totals above its
+  sub-accounts. All five aggregates work, over a field of the main rows or of a
+  nested list, also inside arithmetic and `FORMAT`. Every other field and
+  variable in the header keeps its value from the group's first row. The data is
+  still read once.
+- **Page totals and totals carried forward** (#139), in Turkish *nakli yekûn*. An
+  aggregate in a page header or footer now totals the rows on that page, and two
+  new functions carry it on:
+  - `{SUM([amount])}` is the total of this page.
+  - `{CARRIED(SUM([amount]))}` is the total up to the end of this page.
+  - `{BROUGHT(SUM([amount]))}` is the total before this page.
+
+  `AVG`, `COUNT`, `MIN` and `MAX` work the same way, also inside arithmetic,
+  `FORMAT` and a visibility condition. The field can come from the main rows or
+  from a nested list, such as an invoice's lines. Carrying starts over where a
+  group starts a new page, so one customer's total never runs into the next.
+  The expression editor offers both functions in a new group, *Page*.
+  - `validate` used to report an aggregate in a page header or footer, and no
+    longer does. It now reports `CARRIED` or `BROUGHT` in any other band, and
+    around anything but an aggregate.
+  - `1.x` opens and saves such a report unchanged, and prints `!ERR` there.
+- **Page numbers within a section.** `$V{SECTION_PAGE_NUMBER}` and
+  `$V{SECTION_PAGE_COUNT}` count from the page a group with *start new page*
+  opened, for "Page 2 of 3" on each invoice. Without such a group they equal
+  `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}`.
 - The expression editor names an unknown function before you insert the
   expression. `1.1.0` showed it as valid.
 - **`showModeSwitch` hides the Designer | Preview switch.** Pass
   `showModeSwitch: false` to `JetReportDesigner` or `JetReportPreview` to use
   either on its own, without a segment that leads nowhere. Every other toolbar
   action stays. The default is `true`, which shows the switch as before.
+- **Keep a group together and repeat its header, from the designer.** The group
+  settings in the Properties panel have two more switches beside *Start on new
+  page*: *Keep together* moves a group that fits on one page to the next page
+  instead of splitting it, and *Reprint header on each page* repeats the group's
+  header wherever the group runs on. Both need the group to have a header band.
+  They set `GroupLevel.keepTogether` and `GroupLevel.reprintHeaderOnEachPage`,
+  which reports could already carry, so no existing report prints differently.
+- **A newer report and a damaged one are told apart by type.** Opening a report
+  that a newer version of the library wrote throws a
+  `NewerReportVersionException`, with the `documentVersion` it found and the
+  `supportedVersion` of this build: ask the user to update the app. Anything
+  else that cannot be read throws a `MalformedReportException`. Both are
+  `ReportFormatException`s with the same messages as before, so an existing
+  `catch` needs no change.
+- **`JetPageVariables` names the page variables** for an app that builds a page
+  footer in code: `pageNumber`, `pageCount`, `sectionPageNumber` and
+  `sectionPageCount`. Expressions read as before.
 
 ### Changed
 
@@ -84,8 +129,12 @@ What the upgrade asks of you is under *Migration*.
   - A translucent series colour is drawn as the tint it has on white paper, so
     what lies behind a bar no longer shows through it.
 
-- **Breaking (file format): a report with a chart or a watermark expression is
-  written at schema version 4.** `1.x` refuses such a file with a
+- **Breaking (output): `MIN` and `MAX` of a field in a group header print the
+  group's smallest and largest value.** `1.1.0` printed the first row's value
+  there, without a warning. `SUM`, `AVG` and `COUNT` printed `!ERR`.
+
+- **Breaking (file format): a report with a chart, a watermark expression or a
+  total in a group header is written at schema version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
@@ -142,7 +191,8 @@ What the upgrade asks of you is under *Migration*.
   example. The old layout is not available in `2.x`. A host that cannot accept
   the change stays on `1.1.0`.
 - **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
-  report with a chart, `1.x` can no longer open it. A chart report that `2.0.0`
+  report with a chart or with a total in a group header, `1.x` can no longer
+  open it. A chart report that `2.0.0`
   has not saved yet still opens in both, and prints the old picture in one and
   the new one in the other.
 

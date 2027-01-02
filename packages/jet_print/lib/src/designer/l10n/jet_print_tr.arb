@@ -95,6 +95,7 @@
   "exprGroupMath": "Matematik",
   "exprGroupLogic": "Mantık",
   "exprGroupAggregate": "Toplam",
+  "exprGroupPage": "Sayfa",
   "exprGroupHost": "Uygulama",
   "exprStatusValid": "Geçerli",
   "exprStatusSyntaxError": "Eksik veya geçersiz ifade",

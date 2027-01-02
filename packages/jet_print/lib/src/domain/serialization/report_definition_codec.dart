@@ -9,6 +9,9 @@
 /// migration) before parsing.
 library;
 
+import '../../expression/aggregate/aggregate_functions.dart';
+import '../../expression/expression.dart';
+import '../../expression/expression_exception.dart';
 import '../band.dart';
 import '../band_list.dart';
 import '../bool_property.dart';
@@ -17,6 +20,7 @@ import '../crosstab/crosstab.dart';
 import '../crosstab/crosstab_codec.dart';
 import '../detail_scope.dart';
 import '../elements/chart_element.dart';
+import '../elements/text_element.dart';
 import '../group_level.dart';
 import '../page_format.dart';
 import '../report_band.dart' show BandType;
@@ -33,8 +37,8 @@ import 'report_format_exception.dart';
 /// The newest reified-report schema version this build reads and writes.
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
-/// version 4 marks a report that 1.x would print another way: one with a chart
-/// or with a watermark expression. A document is stamped with the lowest version
+/// version 4 marks a report that 1.x would print another way: one with a chart,
+/// a watermark expression or a total in a group header. A document is stamped with the lowest version
 /// that holds it ([schemaVersionFor]), so a report that uses none of these is
 /// still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
@@ -51,12 +55,14 @@ const int kReportDefinitionBaselineSchemaVersion = 2;
 const int kReportDefinitionRollPaperSchemaVersion = 3;
 
 /// The version of a report that 1.x would open but print another way, since
-/// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), or with
-/// a watermark expression, whose key 1.x ignores (`docs/decisions/0010`).
+/// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
+/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), or with
+/// an aggregate in a group header, where 1.x prints the first row's value for
+/// `MIN` and `MAX` (`docs/decisions/0012`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
-/// The lowest schema version that holds [def]: 4 when it has a chart or a
-/// watermark expression, else 3 when its page is continuous, otherwise
+/// The lowest schema version that holds [def]: 4 when it has a chart, a
+/// watermark expression or an aggregate in a root group header, else 3 when its page is continuous, otherwise
 /// [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
@@ -65,12 +71,26 @@ const int kReportDefinitionRelease2SchemaVersion = 4;
 int schemaVersionFor(ReportDefinition def) {
   final bool hasChart = bandsOf(def).any((Band band) =>
       band.elements.any((ReportElement element) => element is ChartElement));
-  if (hasChart || def.furniture.watermark?.expression != null) {
+  if (hasChart ||
+      def.furniture.watermark?.expression != null ||
+      def.body.root.groups.any(_headerHasAggregate)) {
     return kReportDefinitionRelease2SchemaVersion;
   }
   if (def.page.continuous) return kReportDefinitionRollPaperSchemaVersion;
   return kReportDefinitionBaselineSchemaVersion;
 }
+
+bool _headerHasAggregate(GroupLevel group) =>
+    group.header?.elements.any((ReportElement e) {
+      final String? source = e is TextElement ? e.expression : null;
+      if (source == null) return false;
+      try {
+        return aggregatesIn(Expression.parse(source).root).isNotEmpty;
+      } on ExpressionException {
+        return false;
+      }
+    }) ??
+    false;
 
 /// Encodes [def] to a JSON-safe map, stamping [schemaVersionFor] it and
 /// routing each element through [registry].
@@ -208,13 +228,14 @@ ReportDefinition decodeDefinition(
 }) {
   final Object? rawVersion = json['schemaVersion'];
   if (rawVersion is! int) {
-    throw const ReportFormatException(
+    throw const MalformedReportException(
         'Missing or non-integer "schemaVersion".');
   }
   if (rawVersion > kReportDefinitionSchemaVersion) {
-    throw ReportFormatException(
-        'Report schemaVersion $rawVersion is newer than this build supports '
-        '($kReportDefinitionSchemaVersion).');
+    throw NewerReportVersionException(
+      documentVersion: rawVersion,
+      supportedVersion: kReportDefinitionSchemaVersion,
+    );
   }
   // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 adds
   // none), so only a document older than the baseline needs migrating.
@@ -230,7 +251,7 @@ ReportDefinition decodeDefinition(
 
   final Object? body = upgraded['body'];
   if (body is! Map) {
-    throw const ReportFormatException('"body" must be a JSON object.');
+    throw const MalformedReportException('"body" must be a JSON object.');
   }
   return ReportDefinition(
     name: upgraded['name']! as String,
@@ -248,7 +269,7 @@ ReportDefinition decodeDefinition(
 PageFurniture _decodeFurniture(Object? raw, ElementCodecRegistry registry) {
   if (raw == null) return const PageFurniture();
   if (raw is! Map) {
-    throw const ReportFormatException('"furniture" must be a JSON object.');
+    throw const MalformedReportException('"furniture" must be a JSON object.');
   }
   final Map<String, Object?> f = raw.cast<String, Object?>();
   return PageFurniture(
@@ -267,7 +288,7 @@ ReportBody _decodeBody(
     Map<String, Object?> json, ElementCodecRegistry registry) {
   final Object? root = json['root'];
   if (root is! Map) {
-    throw const ReportFormatException('body "root" must be a JSON object.');
+    throw const MalformedReportException('body "root" must be a JSON object.');
   }
   return ReportBody(
     title: _decodeBandOrNull(json['title'], registry),
@@ -281,11 +302,11 @@ DetailScope _decodeScope(
     Map<String, Object?> json, ElementCodecRegistry registry) {
   final Object? children = json['children'];
   if (children != null && children is! List) {
-    throw const ReportFormatException('scope "children" must be a list.');
+    throw const MalformedReportException('scope "children" must be a list.');
   }
   final Object? groups = json['groups'];
   if (groups != null && groups is! List) {
-    throw const ReportFormatException('scope "groups" must be a list.');
+    throw const MalformedReportException('scope "groups" must be a list.');
   }
   return DetailScope(
     id: json['id']! as String,
@@ -310,12 +331,12 @@ DetailScope _decodeScope(
 List<ScopeTotal> _decodeScopeTotals(Object? raw) {
   if (raw == null) return const <ScopeTotal>[];
   if (raw is! List) {
-    throw const ReportFormatException('scope "totals" must be a list.');
+    throw const MalformedReportException('scope "totals" must be a list.');
   }
   return <ScopeTotal>[
     for (final Object? e in raw)
       if (e is! Map)
-        throw const ReportFormatException(
+        throw const MalformedReportException(
             'Each "totals" entry must be a JSON object.')
       else
         ScopeTotal(_requireString(e, 'name'), _requireString(e, 'expression')),
@@ -325,7 +346,7 @@ List<ScopeTotal> _decodeScopeTotals(Object? raw) {
 String _requireString(Map<Object?, Object?> entry, String key) {
   final Object? value = entry[key];
   if (value is! String) {
-    throw ReportFormatException('A "totals" entry "$key" must be a string.');
+    throw MalformedReportException('A "totals" entry "$key" must be a string.');
   }
   return value;
 }
@@ -364,7 +385,7 @@ GroupLevel _decodeGroup(
 Band? _decodeBandOrNull(Object? raw, ElementCodecRegistry registry) {
   if (raw == null) return null;
   if (raw is! Map) {
-    throw const ReportFormatException('A band must be a JSON object.');
+    throw const MalformedReportException('A band must be a JSON object.');
   }
   return _decodeBand(raw.cast<String, Object?>(), registry);
 }
@@ -372,7 +393,7 @@ Band? _decodeBandOrNull(Object? raw, ElementCodecRegistry registry) {
 Band _decodeBand(Map<String, Object?> json, ElementCodecRegistry registry) {
   final Object? elements = json['elements'];
   if (elements != null && elements is! List) {
-    throw const ReportFormatException('Band "elements" must be a list.');
+    throw const MalformedReportException('Band "elements" must be a list.');
   }
   return Band(
     id: json['id']! as String,
@@ -398,12 +419,12 @@ Band _decodeBand(Map<String, Object?> json, ElementCodecRegistry registry) {
 
 BandType _parseBandType(Object? name) {
   if (name is! String) {
-    throw const ReportFormatException('Band "type" must be a string.');
+    throw const MalformedReportException('Band "type" must be a string.');
   }
   try {
     return BandType.values.byName(name);
   } on ArgumentError {
-    throw ReportFormatException('Unknown band type "$name".');
+    throw MalformedReportException('Unknown band type "$name".');
   }
 }
 
@@ -414,12 +435,13 @@ List<T> _decodeList<T>(
 ) {
   if (raw == null) return <T>[];
   if (raw is! List) {
-    throw ReportFormatException('"$key" must be a list.');
+    throw MalformedReportException('"$key" must be a list.');
   }
   return <T>[
     for (final Object? entry in raw)
       if (entry is! Map)
-        throw ReportFormatException('Each "$key" entry must be a JSON object.')
+        throw MalformedReportException(
+            'Each "$key" entry must be a JSON object.')
       else
         fromJson(entry.cast<String, Object?>()),
   ];

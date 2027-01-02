@@ -75,9 +75,12 @@ abstract final class JetReportFormat {
       defcodec.encodeDefinition(definition, _registry);
 
   /// Decodes a report [json] map into a [ReportDefinition], migrating a legacy
-  /// v1 (flat-band) document forward when needed. Throws [ReportFormatException]
-  /// on malformed input or a `schemaVersion` newer than this build — and only
-  /// that: see [_asFormatError].
+  /// v1 (flat-band) document forward when needed.
+  ///
+  /// Throws a [NewerReportVersionException] on a `schemaVersion` newer than this
+  /// build, and a [MalformedReportException] on malformed input. Both are
+  /// [ReportFormatException]s, and nothing else is thrown: see
+  /// [_asFormatError].
   static ReportDefinition decodeDefinition(Map<String, Object?> json) =>
       _asFormatError(() => defcodec.decodeDefinition(json, _registry,
           migrations: _definitionMigrations));
@@ -88,18 +91,19 @@ abstract final class JetReportFormat {
       jsonEncode(encodeDefinition(definition));
 
   /// Decodes a UTF-8 JSON [source] string into a [ReportDefinition]
-  /// (convenience over [decodeDefinition]). Throws [ReportFormatException] when
-  /// the text is not a JSON object.
+  /// (convenience over [decodeDefinition], and throws as it does). Text that is
+  /// not a JSON object is a [MalformedReportException].
   static ReportDefinition decodeDefinitionJson(String source) {
     final Object? decoded = _asFormatError(() => jsonDecode(source));
     if (decoded is! Map) {
-      throw const ReportFormatException('Report JSON must be a JSON object.');
+      throw const MalformedReportException(
+          'Report JSON must be a JSON object.');
     }
     return decodeDefinition(decoded.cast<String, Object?>());
   }
 
   /// Runs [decode], turning anything a malformed document can raise into a
-  /// [ReportFormatException], so a host needs exactly one `catch`.
+  /// [MalformedReportException], so a host needs exactly one `catch`.
   ///
   /// The codecs check the shapes they expect explicitly where a message helps,
   /// but a document can be wrong in more places than are worth a hand-written
@@ -114,11 +118,11 @@ abstract final class JetReportFormat {
     } on ReportFormatException {
       rethrow;
     } on FormatException catch (e) {
-      throw ReportFormatException('Malformed report: ${e.message}');
+      throw MalformedReportException('Malformed report: ${e.message}');
     } on TypeError catch (e) {
-      throw ReportFormatException('Malformed report: $e');
+      throw MalformedReportException('Malformed report: $e');
     } on ArgumentError catch (e) {
-      throw ReportFormatException('Malformed report: ${e.message}: '
+      throw MalformedReportException('Malformed report: ${e.message}: '
           '${e.invalidValue}');
     }
   }

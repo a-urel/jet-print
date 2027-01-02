@@ -27,6 +27,9 @@ import '../../domain/report_element.dart';
 import '../../domain/report_parameter.dart';
 import '../../domain/watermark.dart';
 import '../../domain/watermark_expression.dart';
+import '../../expression/aggregate/aggregate_functions.dart';
+import '../../expression/aggregate/aggregate_synthesizer.dart';
+import '../../expression/aggregate/variable_accumulator.dart';
 import '../../expression/expression.dart';
 import '../../expression/expression_exception.dart';
 import '../../expression/format/apply_jet_format.dart';
@@ -39,6 +42,7 @@ import '../elements/element_type_registry.dart';
 import '../elements/render_context.dart';
 import '../engine/element_print_callback.dart';
 import '../fill/filled_report.dart';
+import '../fill/page_totals.dart';
 import '../fill/page_variables.dart';
 import '../fill/report_diagnostics.dart';
 import '../fill/visibility.dart';
@@ -115,6 +119,7 @@ class LazyLayout {
     required Set<String> chromeParseFailed,
     required Set<String> chromeFlagged,
     required Map<String, JetValue> params,
+    required List<Map<String, JetValue>> pageVariables,
     required double left,
     required double top,
     required double bodyBottom,
@@ -134,6 +139,7 @@ class LazyLayout {
         _chromeParseFailed = chromeParseFailed,
         _chromeFlagged = chromeFlagged,
         _params = params,
+        _pageVariables = pageVariables,
         _left = left,
         _top = top,
         _bodyBottom = bodyBottom,
@@ -154,6 +160,11 @@ class LazyLayout {
   final Set<String> _chromeParseFailed;
   final Set<String> _chromeFlagged;
   final Map<String, JetValue> _params;
+
+  /// Per page, its place in its section and its totals (decision 0011).
+  /// Settled by the boundary pass, so that any page can be built alone. Every
+  /// page has the same names.
+  final List<Map<String, JetValue>> _pageVariables;
   final double _left;
   final double _top;
   final double _bodyBottom;
@@ -266,6 +277,7 @@ class LazyLayout {
       pageCount: pageCount,
       params: _params,
       functions: _functions,
+      pageVariables: _pageVariables[pageNumber - 1],
     ));
     if (value is JetError && !_chromeFlagged.contains(el.id)) {
       if (_runtimeDiagnosed.add('${el.id} ${value.message}')) {
@@ -319,6 +331,7 @@ class LazyLayout {
           pageCount: pageCount,
           params: _params,
           functions: _functions,
+          pageVariables: _pageVariables[pageNumber - 1],
         ),
         found,
         id: id);
@@ -331,7 +344,7 @@ class LazyLayout {
   /// The fields and non-page variables [source] references, described for a
   /// diagnostic, or null when it references neither (or does not parse — a
   /// parse failure is `resolveVisibility`'s to report).
-  static String? _pageUnavailableRefs(String? source) {
+  String? _pageUnavailableRefs(String? source) {
     if (source == null) return null;
     final ({
       Set<String> fields,
@@ -345,7 +358,9 @@ class LazyLayout {
     }
     final List<String> fields = refs.fields.toList()..sort();
     final List<String> vars = refs.variables
-        .where((String v) => !kPageScopedVariables.contains(v))
+        .where((String v) =>
+            !kPageScopedVariables.contains(v) &&
+            !_pageVariables.first.containsKey(v))
         .toList()
       ..sort();
     if (fields.isEmpty && vars.isEmpty) return null;
@@ -538,12 +553,20 @@ class ReportLayouter {
     final double bottom = page.height - page.margins.bottom;
     final double contentHeight = bottom - top;
 
+    final PageTotals? pageTotals = filled.pageTotals;
+    final PageFurniture furniture = pageTotals?.furniture ?? def.furniture;
     final List<Band> headers = <Band>[
-      if (def.furniture.pageHeader != null) def.furniture.pageHeader!,
+      if (furniture.pageHeader != null) furniture.pageHeader!,
     ];
     final List<Band> footers = <Band>[
-      if (def.furniture.pageFooter != null) def.furniture.pageFooter!,
+      if (furniture.pageFooter != null) furniture.pageFooter!,
     ];
+    final Set<String> pageVariableNames = <String>{
+      ...kPageScopedVariables,
+      for (int i = 0; i < (pageTotals?.tracks.length ?? 0); i++)
+        for (final PageTotalSpan span in PageTotalSpan.values)
+          PageAggregate.nameFor(i, span),
+    };
     double sumHeight(List<Band> bands) {
       double h = 0;
       for (final Band b in bands) {
@@ -610,7 +633,7 @@ class ReportLayouter {
             chromeFlagged.add(el.id);
           }
           final List<String> nonPageVars = refs.variables
-              .where((String v) => !kPageScopedVariables.contains(v))
+              .where((String v) => !pageVariableNames.contains(v))
               .toList()
             ..sort();
           if (nonPageVars.isNotEmpty) {
@@ -678,6 +701,10 @@ class ReportLayouter {
     // Where each page's body content ends — what a continuous page is fitted
     // to. A sheet ignores it.
     final List<double> bodyEnds = <double>[];
+    // The page each filled band was placed on, and the pages a `startNewPage`
+    // break opened: what the page totals fold by.
+    final List<int> pageOfBand = <int>[];
+    final Set<int> sectionStarts = <int>{};
 
     if (columns != null && measured.isNotEmpty) {
       // Spec 034 — uniform label grid, horizontal print order. Cells are fixed
@@ -704,6 +731,7 @@ class ReportLayouter {
             left + col * (columns.columnWidth + columns.columnSpacing);
         final double y = bodyTop + row * pitch;
         plans.last.add((band: measured[i], x: x, y: y));
+        pageOfBand.add(plans.length - 1);
         // Cells are the designed height, so a row ends at y + labelHeight.
         if (k == 0) {
           bodyEnds.add(y + labelHeight);
@@ -830,6 +858,7 @@ class ReportLayouter {
             openStack.removeLast();
           }
           breakPage();
+          sectionStarts.add(linearPlans.length - 1);
         }
 
         bool broke = false;
@@ -861,6 +890,7 @@ class ReportLayouter {
               '$bodyCapacity; content overflows');
         }
         linearPlans.last.add((band: mb, x: left, y: cursorY));
+        pageOfBand.add(linearPlans.length - 1);
         cursorY += mb.height;
 
         if (band.type == BandType.groupHeader && isGroupBand) {
@@ -932,6 +962,12 @@ class ReportLayouter {
       chromeParseFailed: chromeParseFailed,
       chromeFlagged: chromeFlagged,
       params: filled.params,
+      pageVariables: _pageVariablesFor(
+        pageCount: plans.length,
+        sectionStarts: sectionStarts,
+        pageOfBand: pageOfBand,
+        tracks: pageTotals?.tracks ?? const <PageTotalTrack>[],
+      ),
       left: left,
       top: top,
       bodyBottom: bodyBottom,
@@ -943,6 +979,64 @@ class ReportLayouter {
       onElementPrint: onElementPrint,
       watermark: _resolveWatermark(def, filled.params, diagnostics),
     );
+  }
+
+  /// What each page's furniture can read beyond the page number: its place in
+  /// its section, and every page aggregate over this page, up to its end and
+  /// before it (decision 0011).
+  ///
+  /// The carried total is folded in row order by the accumulator the summary
+  /// uses, so the last one of a report with one section equals the summary's
+  /// own total exactly.
+  static List<Map<String, JetValue>> _pageVariablesFor({
+    required int pageCount,
+    required Set<int> sectionStarts,
+    required List<int> pageOfBand,
+    required List<PageTotalTrack> tracks,
+  }) {
+    final List<Map<String, JetValue>> pages = <Map<String, JetValue>>[
+      for (int p = 0; p < pageCount; p++) <String, JetValue>{},
+    ];
+    for (int start = 0; start < pageCount;) {
+      int end = start + 1;
+      while (end < pageCount && !sectionStarts.contains(end)) {
+        end++;
+      }
+      for (int p = start; p < end; p++) {
+        // Text, for the reason PAGE_NUMBER is.
+        pages[p][JetPageVariables.sectionPageNumber] =
+            JetString('${p - start + 1}');
+        pages[p][JetPageVariables.sectionPageCount] =
+            JetString('${end - start}');
+      }
+      start = end;
+    }
+    for (int t = 0; t < tracks.length; t++) {
+      final PageTotalTrack track = tracks[t];
+      final VariableAccumulator onPage = VariableAccumulator(track.calculation);
+      final VariableAccumulator carried =
+          VariableAccumulator(track.calculation);
+      int next = 0;
+      for (int p = 0; p < pageCount; p++) {
+        if (sectionStarts.contains(p)) carried.reset();
+        final JetValue before = carried.value;
+        onPage.reset();
+        // A row before any band (-1) belongs to the first page.
+        while (next < track.values.length &&
+            (track.bandIndexes[next] < 0 ||
+                pageOfBand[track.bandIndexes[next]] <= p)) {
+          onPage.fold(track.values[next]);
+          carried.fold(track.values[next]);
+          next++;
+        }
+        void set(PageTotalSpan span, JetValue value) =>
+            pages[p][PageAggregate.nameFor(t, span)] = track.fallback ?? value;
+        set(PageTotalSpan.brought, before);
+        set(PageTotalSpan.page, onPage.value);
+        set(PageTotalSpan.carried, carried.value);
+      }
+    }
+    return pages;
   }
 
   /// The watermark of [def] with its expression replaced by the text it gives,

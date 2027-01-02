@@ -1,18 +1,14 @@
 // Spec 024 / C11, refined by the 2026-06-14 design note
-// (group-flags-on-band-inspector): the group's key + its start-new-page flag
+// (group-flags-on-band-inspector): the group's key + its three pagination flags
 // are edited from the band the author sees — the group's HEADER band — not from
 // an abstract group node. The footer band shows height only; a headerless group
 // falls back to its footer so the section is never unreachable; selecting the
 // group row shows a read-only summary with no flag switches.
-//
-// One flag, not all three: `keepTogether` and `reprintHeaderOnEachPage` are
-// implemented and covered by `test/rendering/layout/report_layouter_test.dart`,
-// but kept out of the UI (same design note), which is why the cases below assert
-// only `startNewPage`.
 // Consumer-style: public API + the shared widget harness only.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/jet_print.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show ShadSwitch;
 
 import 'support/designer_harness.dart';
 
@@ -65,12 +61,13 @@ ReportDefinition _footerOnly() => const ReportDefinition(
 Finder _field(String field) =>
     find.byKey(ValueKey<String>('jet_print.designer.properties.field.$field'));
 
-GroupLevel _g1(JetReportDesignerController c) =>
-    c.definition.body.root.groups.single;
+GroupLevel _g1(JetReportDesignerController c) => _g1Of(c.definition);
+
+GroupLevel _g1Of(ReportDefinition d) => d.body.root.groups.single;
 
 void main() {
   testWidgets(
-      'the group HEADER band carries the key + Start-on-new-page, plus height',
+      'the group HEADER band carries the key + the three flags, plus height',
       (WidgetTester tester) async {
     final JetReportDesignerController controller =
         JetReportDesignerController(definition: _grouped());
@@ -84,10 +81,10 @@ void main() {
         reason: 'the band keeps its own height field');
     expect(_field('groupKey'), findsOneWidget);
     expect(_field('groupNewPage'), findsOneWidget);
-    // keepTogether + reprintHeader are implemented but hidden for now
-    // (2026-06-14 design note) — only Start-on-new-page is surfaced.
-    expect(_field('groupKeepTogether'), findsNothing);
-    expect(_field('groupReprintHeader'), findsNothing);
+    expect(_field('groupKeepTogether'), findsOneWidget);
+    expect(_field('groupReprintHeader'), findsOneWidget);
+    expect(find.text('Keep together'), findsOneWidget);
+    expect(find.text('Reprint header on each page'), findsOneWidget);
   });
 
   testWidgets('toggling a flag on the group header band edits the GroupLevel',
@@ -108,6 +105,60 @@ void main() {
     expect(controller.canUndo, isTrue);
   });
 
+  for (final (String field, bool Function(GroupLevel) read)
+      in <(String, bool Function(GroupLevel))>[
+    ('groupKeepTogether', (GroupLevel g) => g.keepTogether),
+    ('groupReprintHeader', (GroupLevel g) => g.reprintHeaderOnEachPage),
+  ]) {
+    testWidgets('the $field switch edits only its own flag, and undoes',
+        (WidgetTester tester) async {
+      final JetReportDesignerController controller =
+          JetReportDesignerController(definition: _grouped());
+      await pumpDesignerWith(tester, controller: controller);
+      await openPropertiesTab(tester);
+      controller.selectBand('gh');
+      await tester.pumpAndSettle();
+
+      bool shown() => tester.widget<ShadSwitch>(_field(field)).value;
+      expect(read(_g1(controller)), isFalse);
+      expect(shown(), isFalse);
+
+      await tester.ensureVisible(_field(field));
+      await tester.pumpAndSettle();
+      await tester.tap(_field(field));
+      await tester.pumpAndSettle();
+      final GroupLevel edited = _g1(controller);
+      expect(read(edited), isTrue);
+      expect(shown(), isTrue);
+      expect(
+          <bool>[
+            edited.startNewPage,
+            edited.keepTogether,
+            edited.reprintHeaderOnEachPage,
+          ].where((bool on) => on),
+          hasLength(1));
+
+      // Undo and redo with the band selected again: an undo may move the
+      // selection, and the switch is only on screen for the carrier band.
+      controller.undo();
+      controller.selectBand('gh');
+      await tester.pumpAndSettle();
+      expect(_g1(controller), _g1Of(_grouped()));
+      expect(shown(), isFalse);
+
+      controller.redo();
+      controller.selectBand('gh');
+      await tester.pumpAndSettle();
+      expect(_g1(controller), edited);
+      expect(shown(), isTrue);
+
+      // And off again, from the switch itself.
+      await tester.tap(_field(field));
+      await tester.pumpAndSettle();
+      expect(read(_g1(controller)), isFalse);
+    });
+  }
+
   testWidgets(
       'the group FOOTER band shows height only (no flags) when a header exists',
       (WidgetTester tester) async {
@@ -123,6 +174,8 @@ void main() {
     expect(_field('groupNewPage'), findsNothing,
         reason: 'the footer does not carry the flags when the group has a '
             'header');
+    expect(_field('groupKeepTogether'), findsNothing);
+    expect(_field('groupReprintHeader'), findsNothing);
     expect(_field('groupKey'), findsNothing);
   });
 
@@ -139,6 +192,8 @@ void main() {
     expect(_field('groupNewPage'), findsOneWidget,
         reason: 'with no header, the footer carries the flags so they stay '
             'reachable');
+    expect(_field('groupKeepTogether'), findsOneWidget);
+    expect(_field('groupReprintHeader'), findsOneWidget);
     expect(_field('groupKey'), findsOneWidget);
   });
 

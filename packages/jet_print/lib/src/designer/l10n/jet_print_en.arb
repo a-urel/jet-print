@@ -340,6 +340,10 @@
   "@exprGroupAggregate": {
     "description": "Label for the aggregate-functions group in the expression editor."
   },
+  "exprGroupPage": "Page",
+  "@exprGroupPage": {
+    "description": "Label for the group of functions that total a page or carry a total to the next one, in the expression editor."
+  },
   "exprGroupHost": "Application",
   "@exprGroupHost": {
     "description": "Label for the group of functions added by the host application in the expression editor."
@@ -444,11 +448,11 @@
   },
   "propertiesGroupOnHeaderHint": "Edit page & group settings on the group header band.",
   "@propertiesGroupOnHeaderHint": {
-    "description": "Read-only hint shown when a group row is selected and the group HAS a header band: the header is the carrier band where the group's name, key and start-new-page flag are edited (2026-06-14 design note)."
+    "description": "Read-only hint shown when a group row is selected and the group HAS a header band: the header is the carrier band where the group's name, key and pagination switches are edited (2026-06-14 design note)."
   },
   "propertiesGroupOnFooterHint": "Edit page & group settings on the group footer band.",
   "@propertiesGroupOnFooterHint": {
-    "description": "Read-only hint shown when a group row is selected and the group has NO header band: its footer is then the carrier band where the group's name, key and start-new-page flag are edited."
+    "description": "Read-only hint shown when a group row is selected and the group has NO header band: its footer is then the carrier band where the group's name, key and pagination switches are edited."
   },
   "propertiesScope": "Scope",
   "@propertiesScope": {

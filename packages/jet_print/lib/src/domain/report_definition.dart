@@ -24,7 +24,17 @@ import 'watermark.dart';
 
 /// Record-blind, per-page chrome. Every slot is laid out against a page-scoped
 /// context (`PAGE_NUMBER`/`PAGE_COUNT`/params) with no data row — so a furniture
-/// band carries no `$F{}` field bindings (validated). [columnHeader],
+/// band carries no `$F{}` field bindings (validated), except inside an
+/// aggregate.
+///
+/// In [pageHeader] and [pageFooter] an aggregate totals the rows on the page:
+/// `SUM($F{amount})`. `CARRIED(SUM($F{amount}))` is the total up to the end of
+/// the page and `BROUGHT(SUM($F{amount}))` the total before it. Both start over
+/// on each page that a group with `startNewPage` opens, and
+/// `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count the pages from
+/// one such page to the next.
+///
+/// [columnHeader],
 /// [columnFooter] and [background] are **reserved** (not laid out yet;
 /// multi-column is a future feature). [watermark] is laid out on every page
 /// (not reserved).

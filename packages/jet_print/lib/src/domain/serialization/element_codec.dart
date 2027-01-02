@@ -65,7 +65,8 @@ class ElementCodecRegistry {
   ReportElement decode(Map<String, Object?> json) {
     final Object? typeKey = json['type'];
     if (typeKey is! String) {
-      throw const ReportFormatException('Element JSON missing string "type".');
+      throw const MalformedReportException(
+          'Element JSON missing string "type".');
     }
     final ElementCodec<ReportElement>? codec = _codecs[typeKey];
     if (codec == null) {
@@ -79,7 +80,7 @@ class ElementCodecRegistry {
     } on ReportFormatException {
       rethrow;
     } catch (error) {
-      throw ReportFormatException(
+      throw MalformedReportException(
         'Malformed "$typeKey" element: $error',
       );
     }

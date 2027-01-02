@@ -95,6 +95,7 @@
   "exprGroupMath": "Mathe",
   "exprGroupLogic": "Logik",
   "exprGroupAggregate": "Aggregat",
+  "exprGroupPage": "Seite",
   "exprGroupHost": "Anwendung",
   "exprStatusValid": "Gültig",
   "exprStatusSyntaxError": "Unvollständiger oder ungültiger Ausdruck",
