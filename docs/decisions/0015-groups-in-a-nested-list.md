@@ -70,7 +70,8 @@ recognizes an aggregate only when it is the whole expression.
    - `startNewPage`: every group after the first **of its list** starts a page.
      The break comes before the outermost group header that opens with it, so no
      header stays behind alone, and the first group stays under its order's
-     heading.
+     heading. As at the root, the break stays at the inner header when its group
+     has `keepTogether` and does not fit on one page with the outer header.
 
    All three need a printed header band, as at the root.
 
@@ -138,9 +139,9 @@ is one number per record of the list being printed, and one range per group.
 **What the designer shows is what prints.** No new property, function or public
 name is added.
 
-**One rule for `startNewPage` at both levels**, once the root is fixed too: an
-inner root group breaks before its own header today and leaves the outer header
-alone at the foot of the page before. That fix is separate work for 2.0.0.
+**One rule for `startNewPage` at both levels.** In 1.x an inner root group breaks
+before its own header and leaves the outer header alone at the foot of the page
+before. 2.0.0 fixes that as well, in separate work.
 
 **A report that is one record with everything in a nested list is one section.**
 A page per nested group there does not restart its carried total.

@@ -700,11 +700,8 @@ class ReportFiller {
       final int opened = runs.opened[index];
       if (opened == levels.length) return;
       if (index > 0) closeRuns(runs, opened, index - 1);
-      // One break before all of these headers, however many of them ask for it.
-      bool startsPage = index > 0 &&
-          levels
-              .skip(opened)
-              .any((GroupLevel g) => g.startNewPage && g.header != null);
+      // The outermost header this record prints.
+      int? outermost;
       for (int l = opened; l < levels.length; l++) {
         int end = index + 1;
         while (end < runs.rows.length && runs.opened[end] > l) {
@@ -722,11 +719,13 @@ class ReportFiller {
         if (group.header != null &&
             addBand(group.header!, runs.rows[index], totals,
                 group: levels[l].id)) {
+          outermost ??= start;
           final _OpenNestedGroup open = _OpenNestedGroup(levels[l], start,
-              hasInner: l < levels.length - 1, startsPage: startsPage);
+              hasInner: l < levels.length - 1,
+              pageStart:
+                  index > 0 && levels[l].startNewPage ? outermost : null);
           nestedGroups.add(open);
           runs.open[l] = open;
-          startsPage = false;
         }
       }
     }
@@ -1048,7 +1047,7 @@ class ReportFiller {
                 start: g.start,
                 end: g.end,
                 hasInner: g.hasInner,
-                startsPage: g.startsPage),
+                pageStart: g.pageStart),
         ],
         pageTotals: pageTracks.isEmpty
             ? null
@@ -1302,19 +1301,21 @@ class _NestedRuns {
 /// crosstab can still be inserted before it.
 class _OpenNestedGroup {
   _OpenNestedGroup(this.level, this.start,
-      {required this.hasInner, required this.startsPage});
+      {required this.hasInner, required this.pageStart});
 
   final GroupLevel level;
   int start;
   late int end;
   final bool hasInner;
-  final bool startsPage;
+  int? pageStart;
 
   /// Moves the span when [count] bands are inserted at [at].
   void shiftForInsertion(int at, int count) {
     if (start < at) return;
     start += count;
     end += count;
+    final int? page = pageStart;
+    if (page != null) pageStart = page + count;
   }
 }
 

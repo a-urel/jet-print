@@ -857,7 +857,13 @@ class ReportLayouter {
         nestedAt[span.start] = span;
         nestedLevelAt[span.start] = groups.length + enclosingEnds.length;
         enclosingEnds.add(span.end);
-        if (span.startsPage) startNewPageAt.add(span.start);
+        final int? pageStart = span.pageStart;
+        if (pageStart != null) {
+          startNewPageAt.add(span.start);
+          if (pageStart < span.start) {
+            (startNewPageAbove[pageStart] ??= <int>[]).add(span.start);
+          }
+        }
         if (span.level.keepTogether) {
           keepExtent[span.start] =
               (extent: cum[span.end] - cum[span.start], end: span.end);
@@ -871,6 +877,11 @@ class ReportLayouter {
         if (band.type != BandType.groupHeader) return -1;
         return nestedLevelAt[i] ?? levelOf[band.group] ?? -1;
       }
+
+      /// Whether the header at [i] repeats on the pages its group runs over.
+      bool repeatsHeaderAt(int i) =>
+          (nestedAt[i]?.level ?? groupById[filled.bands[i].group]!)
+              .reprintHeaderOnEachPage;
 
       /// Whether the band at [i] is the header of a group with another one
       /// inside it.
@@ -939,7 +950,7 @@ class ReportLayouter {
             }
           }
           y += height;
-          if (groupById[filled.bands[j].group]!.reprintHeaderOnEachPage) {
+          if (repeatsHeaderAt(j)) {
             repeated += height;
           }
         }
@@ -982,8 +993,7 @@ class ReportLayouter {
           outer = level;
           here += measured[j].height;
           fresh += measured[j].height;
-          final GroupLevel group = nestedAt[j]?.level ?? groupById[band.group]!;
-          if (group.reprintHeaderOnEachPage) {
+          if (repeatsHeaderAt(j)) {
             repeated += measured[j].height;
           }
         }

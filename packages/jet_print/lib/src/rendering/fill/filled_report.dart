@@ -94,7 +94,7 @@ class NestedGroupSpan {
     required this.start,
     required this.end,
     required this.hasInner,
-    required this.startsPage,
+    required this.pageStart,
   });
 
   /// The group this is one instance of.
@@ -109,10 +109,10 @@ class NestedGroupSpan {
   /// Whether its list has another group inside this one.
   final bool hasInner;
 
-  /// Whether a page starts before this header. Of the headers that open on one
-  /// record only the outermost says so, and never for the first record of a
-  /// list.
-  final bool startsPage;
+  /// Where the page this group starts begins: at the outermost header that opened
+  /// on the same record, or [start] when that is its own. Null when it starts
+  /// none, as on the first record of a list.
+  final int? pageStart;
 }
 
 /// The full resolved report: a [page] and an ordered list of [bands].

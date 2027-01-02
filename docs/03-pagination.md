@@ -108,9 +108,9 @@ root group ends from the next band of its level. That fails for a group inside a
 list, where any band can follow: the list's footer, another list, the next order.
 So fill records each one as a `NestedGroupSpan`, from its header to the index past
 its last band, and the loop takes `keepExtent`, the break before it and the end of
-its open-group entry from there. `startsPage` is set for every group of a list but
-its first, on the outermost header that opens with it. From there on the same
-code runs, `strandsOuterHeader` included
+its open-group entry from there. `pageStart` names the outermost header that opened
+with a group that starts a page, and is never set for the first of a list. From
+there on the same code runs, `startsTogether` and `strandsOuterHeader` included
 ([`decisions/0015`](decisions/0015-groups-in-a-nested-list.md)).
 
 One shape skips the loop entirely: when `domain/report_definition.dart` → `soleDetailBand`

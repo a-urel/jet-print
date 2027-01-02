@@ -27,7 +27,7 @@ final List<Map<String, Object?>> _orders = <Map<String, Object?>>[
   order('2', <Map<String, Object?>>[line('d', '20', 1, kind: 'y')]),
 ];
 
-/// Each span as `group start-end`, with a `*` where it starts a page.
+/// Each span as `group start-end`, with `*` and the band its page starts at.
 List<String> _spans(List<ScopeNode> children) {
   final FilledReport report = ReportFiller()
       .fillDefinition(ordersReport(children),
@@ -39,7 +39,7 @@ List<String> _spans(List<ScopeNode> children) {
   }
   return <String>[
     for (final NestedGroupSpan s in report.nestedGroups)
-      '${s.level.id} ${s.start}-${s.end}${s.startsPage ? '*' : ''}',
+      '${s.level.id} ${s.start}-${s.end}${s.pageStart == null ? '' : '*${s.pageStart}'}',
   ];
 }
 
@@ -57,7 +57,7 @@ void main() {
         ]);
   });
 
-  test('the outermost header that opens starts the page, once', () {
+  test('each group that starts a page names the outermost header', () {
     expect(
         _spans(<ScopeNode>[
           linesOf(groups: <GroupLevel>[
@@ -66,8 +66,8 @@ void main() {
           ]),
         ]),
         <String>[
-          'vat 0-6', 'kind 1-3', 'kind 3-5*', //
-          'vat 6-10*', 'kind 7-9',
+          'vat 0-6', 'kind 1-3', 'kind 3-5*3', //
+          'vat 6-10*6', 'kind 7-9*6',
           // The first group of the next order stays under that order's heading.
           'vat 10-14', 'kind 11-13',
         ]);
@@ -78,7 +78,7 @@ void main() {
         _spans(<ScopeNode>[
           linesOf(groups: <GroupLevel>[_vat(), _kind(startNewPage: true)]),
         ]),
-        containsAll(<String>['kind 3-5*', 'vat 6-10*', 'kind 7-9']));
+        containsAll(<String>['kind 3-5*3', 'vat 6-10', 'kind 7-9*6']));
   });
 
   test('a group without a header has no span', () {

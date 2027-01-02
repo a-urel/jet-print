@@ -284,6 +284,28 @@ void main() {
           ]);
     });
 
+    test('leaves an outer header that has no room above a kept group', () {
+      // Above the break, the outer header would be alone on its page.
+      expect(
+          _pages(
+            <GroupLevel>[_vat(), _kind(keep: true, newPage: true)],
+            <Map<String, Object?>>[_order('1', 'xyyyy', kinds: 'ppppp')],
+          ),
+          <String>[
+            'no:1 h:0.5 k:p line:a h:2.0',
+            'k:p line:b line:c line:d line:e',
+          ]);
+    });
+
+    test('once, when both levels ask for a page', () {
+      expect(
+          _pages(
+            <GroupLevel>[_vat(newPage: true), _kind(newPage: true)],
+            <Map<String, Object?>>[_order('1', 'xy', kinds: 'pp')],
+          ),
+          <String>['no:1 h:0.5 k:p line:a', 'h:0.5 k:p line:b']);
+    });
+
     test('does nothing without a header that prints', () {
       expect(
           _pages(<GroupLevel>[
