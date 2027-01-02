@@ -7,12 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## 2.0.0 (unreleased)
 
 Charts have a new layout, and it is the only one. **Every report with a bar,
-line or pie chart prints differently after this upgrade**, without any change
-to the report. Other reports print and save exactly as with `1.1.0`, except for
-some totals in a group header or a nested list's footer, groups inside a nested
-list, justified text, groups that break across pages in one of three ways, and a
-column header, column footer or background band, which `1.1.0` ignored (see
-*Changed*).
+line or pie chart prints differently after this upgrade**, without any change to
+the report. Other reports print and save exactly as with `1.1.0`, except for
+whole numbers and `+` inside a text, some totals in a group header or a nested
+list's footer, groups inside a nested list, justified text, groups that break
+across pages in one of three ways, and a column header, column footer or
+background band, which `1.1.0` ignored (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -205,6 +205,19 @@ What the upgrade asks of you is under *Migration*.
   words, so no height and no page break changes. Only a report built in code or
   edited as JSON can have this alignment, since the designer could not set it.
   To keep the old look, set `JetTextAlign.left`.
+
+- **Breaking (output): a whole number inside a text prints without `.0`.**
+  `CONCAT("Qty: ", [qty])`, which is also what the template `Qty: {[qty]}`
+  becomes, printed `Qty: 5.0` in `1.1.0` and now prints `Qty: 5`. Other numbers
+  in a text, and a number printed by itself, are as before. Use `FORMAT` to
+  choose the decimals.
+
+- **Breaking (output): `+` joins a text and a number.** `"Qty: " + [qty]`
+  printed `!ERR` in `1.1.0` and now prints `Qty: 5`. It works from the left, so
+  `1 + 2 + "x"` is `3x` and `"x" + 1 + 2` is `x12`. A number that is stored as
+  text stays a text: `"10" + 5` is `105`. The page variables are texts too, so
+  `$V{PAGE_NUMBER} + 1` is `11` on page 1, not `2`. A text with a boolean, a
+  date or an empty value is still an error.
 
 - **Breaking (output): an aggregate that is only part of an expression in a nested
   list's footer prints its total.** `{SUM([amount]) + 500}` and

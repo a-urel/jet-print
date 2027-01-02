@@ -40,7 +40,9 @@ the background it reads and leaves out of the page
 ([`decisions/0014`](decisions/0014-column-and-background-bands.md)). It leaves out the
 bands of a nested list's groups too, and prints an error for the footer's larger expression
 ([`decisions/0015`](decisions/0015-groups-in-a-nested-list.md)). Justified
-text is not marked: 1.x prints the same words on the same lines, left-aligned. The stamp covers what
+text is not marked: 1.x prints the same words on the same lines, left-aligned.
+Nor is a number in a text, which 1.x prints as `5.0` in `CONCAT` and as an error after `+`:
+whether an expression does that depends on the data. The stamp covers what
 this build can read: a chart inside an unknown scope node does not raise it, and need
 not, since an older build draws nothing for that node and keeps it verbatim too.
 `decodeDefinition` reads the version before anything else, and the three branches are

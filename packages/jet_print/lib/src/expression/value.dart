@@ -156,7 +156,8 @@ String _doubleToString(double v) {
   return v.toString();
 }
 
-/// Renders a [JetValue] to display text (used by `CONCAT` and direct display).
+/// Renders a [JetValue] to display text when it is printed by itself. Inside a
+/// longer text it goes through [jetJoinText] instead.
 ///
 /// [JetNull]→`''`; [JetBool]→`'true'`/`'false'`; [JetNumber]→`double.toString()`
 /// (so `5.0` prints `5.0` on both VM and web — use `FORMAT` for presentation);
@@ -169,6 +170,23 @@ String jetStringify(JetValue value) => switch (value) {
       JetDate(value: final DateTime v) => v.toIso8601String(),
       JetError() => '!ERR',
     };
+
+/// Renders a [JetValue] as part of a longer text, for `CONCAT` and for `+`
+/// between a text and a number.
+///
+/// As [jetStringify], but a whole number has no decimal part: `5.0` is `5`, and
+/// negative zero is `0`. From `1e21` on, a number keeps its scientific form.
+/// The same on the VM and the web.
+String jetJoinText(JetValue value) {
+  if (value is JetNumber) {
+    final double v = value.value;
+    if (v == 0) return '0';
+    if (v.isFinite && v == v.truncateToDouble() && v.abs() < 1e21) {
+      return v.toStringAsFixed(0);
+    }
+  }
+  return jetStringify(value);
+}
 
 /// Compares two [JetValue]s that share an orderable type.
 ///

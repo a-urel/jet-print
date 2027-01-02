@@ -93,10 +93,11 @@ JetValue _binary(BinaryOp op, Expr leftExpr, Expr rightExpr, EvalContext ctx) {
       if (left is JetNumber && right is JetNumber) {
         return JetNumber(left.value + right.value);
       }
-      if (left is JetString && right is JetString) {
-        return JetString(left.value + right.value);
+      if (left is JetString && (right is JetString || right is JetNumber) ||
+          left is JetNumber && right is JetString) {
+        return JetString(jetJoinText(left) + jetJoinText(right));
       }
-      return const JetError('Operator "+" requires two numbers or two strings');
+      return const JetError('Operator "+" requires numbers or strings');
     case BinaryOp.subtract:
       return _arith(left, right, '-', (double a, double b) => a - b);
     case BinaryOp.multiply:

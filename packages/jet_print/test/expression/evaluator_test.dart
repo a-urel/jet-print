@@ -74,8 +74,19 @@ void main() {
       expect(_eval("'a' + 'b'"), const JetString('ab'));
     });
 
-    test('+ on string and number is an error (use CONCAT)', () {
-      expect(_eval("'a' + 1"), isA<JetError>());
+    test('+ joins a string and a number, as CONCAT does', () {
+      expect(_eval("'a' + 1"), const JetString('a1'));
+      expect(_eval("2.5 + ' kg'"), const JetString('2.5 kg'));
+    });
+
+    test('+ works from the left: numbers before the text are added', () {
+      expect(_eval("1 + 2 + 'x'"), const JetString('3x'));
+      expect(_eval("'x' + 1 + 2"), const JetString('x12'));
+    });
+
+    test('+ on a string and any other type is still an error', () {
+      expect(_eval("'a' + true"), isA<JetError>());
+      expect(_eval("'a' + null"), isA<JetError>());
     });
   });
 
