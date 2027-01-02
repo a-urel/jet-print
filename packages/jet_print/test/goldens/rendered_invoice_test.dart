@@ -81,6 +81,9 @@ ReportDefinition _definition() => const ReportDefinition(
                       text: 'qty',
                       style: JetTextStyle(align: JetTextAlign.right),
                       expression: r'$F{qty}',
+                      // The goldens show `1.0`, which an unformatted number
+                      // no longer prints.
+                      format: '0.0',
                     ),
                     TextElement(
                       id: 'lineTotal',

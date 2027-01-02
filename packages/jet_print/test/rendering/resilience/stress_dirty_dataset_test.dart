@@ -135,7 +135,7 @@ void main() {
     // Invariant 3: per-row isolation — the clean rows summed correctly; only the
     // dirty rows (every _dirtyEvery-th) were skipped.
     final int dirty = (_n / _dirtyEvery).ceil(); // i = 0,100,200,...
-    final double expectedTotal = (_n - dirty) * 1.0;
+    final int expectedTotal = _n - dirty;
     expect(total, '$expectedTotal');
   });
 }

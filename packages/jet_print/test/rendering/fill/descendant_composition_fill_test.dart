@@ -55,12 +55,12 @@ const List<FieldDef> _rootSchema = <FieldDef>[
 /// Assertions:
 ///   `SUM([lineTotal]) * 1.1`:
 ///     A → 35 * 1.1 = 38.5
-///     B → 300 * 1.1 = 330.0
-///     C → 0 * 1.1  = 0.0
+///     B → 300 * 1.1 = 330
+///     C → 0 * 1.1  = 0
 ///   `SUM([lineTotal]) + COUNT([orderNo])`:
-///     A → 35 + 2 = 37.0
-///     B → 300 + 1 = 301.0
-///     C → 0 + 0  = 0.0
+///     A → 35 + 2 = 37
+///     B → 300 + 1 = 301
+///     C → 0 + 0  = 0
 List<Map<String, Object?>> _rows() => <Map<String, Object?>>[
       <String, Object?>{
         'customerCode': 'A',
@@ -215,16 +215,15 @@ void main() {
             reason: 'A: SUM(10+20+5)=35, 35*1.1=38.5');
       });
 
-      test('customer B: (100+200) * 1.1 = 330.0', () {
+      test('customer B: (100+200) * 1.1 = 330', () {
         final FilledBand footer = footerFor('B');
-        expect(scaledText(footer), '330.0',
-            reason: 'B: SUM(100+200)=300, 300*1.1=330.0');
+        expect(scaledText(footer), '330',
+            reason: 'B: SUM(100+200)=300, 300*1.1=330');
       });
 
-      test('customer C (no orders): 0 * 1.1 = 0.0', () {
+      test('customer C (no orders): 0 * 1.1 = 0', () {
         final FilledBand footer = footerFor('C');
-        expect(scaledText(footer), '0.0',
-            reason: 'C: no lines → SUM=0, 0*1.1=0.0');
+        expect(scaledText(footer), '0', reason: 'C: no lines → SUM=0, 0*1.1=0');
       });
     });
 
@@ -240,19 +239,19 @@ void main() {
       // orderNo  is path [orders]         — one level down
       // Each sub-term lifts independently via _expandInlineAggregates.
 
-      test('customer A: SUM(lineTotal)=35 + COUNT(orderNo)=2 = 37.0', () {
+      test('customer A: SUM(lineTotal)=35 + COUNT(orderNo)=2 = 37', () {
         final FilledBand footer = footerFor('A');
-        expect(sumPlusCountText(footer), '37.0', reason: 'A: 35 + 2 = 37');
+        expect(sumPlusCountText(footer), '37', reason: 'A: 35 + 2 = 37');
       });
 
-      test('customer B: SUM(lineTotal)=300 + COUNT(orderNo)=1 = 301.0', () {
+      test('customer B: SUM(lineTotal)=300 + COUNT(orderNo)=1 = 301', () {
         final FilledBand footer = footerFor('B');
-        expect(sumPlusCountText(footer), '301.0', reason: 'B: 300 + 1 = 301');
+        expect(sumPlusCountText(footer), '301', reason: 'B: 300 + 1 = 301');
       });
 
-      test('customer C (no orders): SUM=0 + COUNT=0 = 0.0', () {
+      test('customer C (no orders): SUM=0 + COUNT=0 = 0', () {
         final FilledBand footer = footerFor('C');
-        expect(sumPlusCountText(footer), '0.0', reason: 'C: 0 + 0 = 0');
+        expect(sumPlusCountText(footer), '0', reason: 'C: 0 + 0 = 0');
       });
     });
   });

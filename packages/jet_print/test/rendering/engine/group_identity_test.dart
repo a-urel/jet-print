@@ -15,8 +15,7 @@ import 'package:jet_print/src/rendering/text/text_measurer.dart' show TextLine;
 const PageFormat _page =
     PageFormat(width: 400, height: 600, margins: JetEdgeInsets.all(10));
 
-// Numbers print through a fixed pattern: a stringified whole double reads
-// "1.0" on the VM and "1" on the web.
+// Numbers print through a fixed pattern.
 TextElement _text(String id, String expression) => TextElement(
       id: id,
       bounds: const JetRect(x: 0, y: 0, width: 360, height: 16),

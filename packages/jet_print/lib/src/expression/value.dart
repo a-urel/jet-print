@@ -144,23 +144,25 @@ final class JetError extends JetValue {
   String toString() => 'JetError($message)';
 }
 
-/// VM-consistent stringification: Dart's `double.toString()` diverges on web
-/// (JS) for integer-valued doubles (`5.0` → `'5'` instead of `'5.0'`).
-/// Reproduce the VM representation so rendered numbers match across platforms
-/// (and the macOS goldens). Only integer-valued finite doubles below the
-/// scientific-notation threshold differ; everything else already agrees.
+/// A number as text: a whole one without a decimal part, so `5.0` is `5` and
+/// negative zero is `0`, any other as `double.toString()`.
+///
+/// Dart's own `toString` writes a whole double as `5.0` on the VM and `5` on the
+/// web, so this spells it out to print the same everywhere. From `1e21` on, both
+/// use the scientific form.
 String _doubleToString(double v) {
+  if (v == 0) return '0';
   if (v.isFinite && v == v.truncateToDouble() && v.abs() < 1e21) {
-    return '${v.toStringAsFixed(0)}.0';
+    return v.toStringAsFixed(0);
   }
   return v.toString();
 }
 
-/// Renders a [JetValue] to display text when it is printed by itself. Inside a
-/// longer text it goes through [jetJoinText] instead.
+/// Renders a [JetValue] to display text, by itself or inside a longer text
+/// (`CONCAT`, and `+` between a text and a number).
 ///
-/// [JetNull]→`''`; [JetBool]→`'true'`/`'false'`; [JetNumber]→`double.toString()`
-/// (so `5.0` prints `5.0` on both VM and web — use `FORMAT` for presentation);
+/// [JetNull]→`''`; [JetBool]→`'true'`/`'false'`; [JetNumber]→its digits, a whole
+/// number without a decimal part (`5`, `2.5`; use `FORMAT` for presentation);
 /// [JetString]→its text; [JetDate]→ISO 8601; [JetError]→`'!ERR'`.
 String jetStringify(JetValue value) => switch (value) {
       JetNull() => '',
@@ -170,23 +172,6 @@ String jetStringify(JetValue value) => switch (value) {
       JetDate(value: final DateTime v) => v.toIso8601String(),
       JetError() => '!ERR',
     };
-
-/// Renders a [JetValue] as part of a longer text, for `CONCAT` and for `+`
-/// between a text and a number.
-///
-/// As [jetStringify], but a whole number has no decimal part: `5.0` is `5`, and
-/// negative zero is `0`. From `1e21` on, a number keeps its scientific form.
-/// The same on the VM and the web.
-String jetJoinText(JetValue value) {
-  if (value is JetNumber) {
-    final double v = value.value;
-    if (v == 0) return '0';
-    if (v.isFinite && v == v.truncateToDouble() && v.abs() < 1e21) {
-      return v.toStringAsFixed(0);
-    }
-  }
-  return jetStringify(value);
-}
 
 /// Compares two [JetValue]s that share an orderable type.
 ///

@@ -185,13 +185,13 @@ void main() {
               .text;
 
       // Customer A: orders 1 (10+20=30) + 2 (5) = 35
-      expect(footerText(footers[0]), '35.0',
+      expect(footerText(footers[0]), '35',
           reason: 'customer A: SUM(10 + 20 + 5) = 35');
       // Customer B: order 3 (100+200=300)
-      expect(footerText(footers[1]), '300.0',
+      expect(footerText(footers[1]), '300',
           reason: 'customer B: SUM(100 + 200) = 300');
       // Customer C: no orders → 0
-      expect(footerText(footers[2]), '0.0',
+      expect(footerText(footers[2]), '0',
           reason: 'customer C: no lines → sum = 0');
 
       // Summary should have grand total 335.
@@ -201,8 +201,7 @@ void main() {
                   .firstWhere((ReportElement e) => e.id == 'summaryTotal')
               as TextElement)
           .text;
-      expect(summaryText, '335.0',
-          reason: 'grand total = 10+20+5+100+200 = 335');
+      expect(summaryText, '335', reason: 'grand total = 10+20+5+100+200 = 335');
 
       // No diagnostics errors.
       expect(res.diagnostics.hasErrors, isFalse,
@@ -226,8 +225,8 @@ void main() {
                   .firstWhere((ReportElement e) => e.id == 'summaryTotal')
               as TextElement)
           .text;
-      // 5 lines: 10, 20, 5, 100, 200. Sum=335. AVG = 335/5 = 67.0
-      expect(summaryText, '67.0',
+      // 5 lines: 10, 20, 5, 100, 200. Sum=335. AVG = 335/5 = 67
+      expect(summaryText, '67',
           reason: 'flat AVG over all 5 lines = 335 / 5 = 67');
 
       expect(res.diagnostics.hasErrors, isFalse);
@@ -256,7 +255,7 @@ void main() {
         for (final FilledBand b in res.report.bands)
           if (b.type == BandType.groupFooter) footerText(b),
       ];
-      expect(footers, <String>['35.0', '300.0', '0.0'],
+      expect(footers, <String>['35', '300', '0'],
           reason: 'inferred schema descends [orders, lines] like a declared '
               'one');
 
@@ -265,7 +264,7 @@ void main() {
                   .firstWhere((ReportElement e) => e.id == 'summaryTotal')
               as TextElement)
           .text;
-      expect(summaryText, '335.0',
+      expect(summaryText, '335',
           reason: 'grand total over an inferred schema = 335');
       expect(res.diagnostics.hasErrors, isFalse);
     });

@@ -199,10 +199,9 @@ if (name == JetPageVariables.pageCount) return JetString('$_pageCount');
 `rendering/fill/page_variables.dart` → `JetPageVariables` is where the two are
 spelled, `PAGE_NUMBER` and `PAGE_COUNT`, and the barrel exports it.
 
-Strings, deliberately. The expression engine holds every number as a `double`, so
-a `JetNumber` here would render `1.0` — the hazard page 02's *Trap* describes for
-`jetStringify`, sidestepped by never making these numbers. The cost is that a
-first-page condition is written as string equality, `$V{PAGE_NUMBER} == "1"`.
+Strings, from when a whole `JetNumber` still printed as `1.0`. It no longer does,
+but saved reports compare these with a text, so they stay strings. The cost is that
+`$V{PAGE_NUMBER} + 1` is the text `11` on page 1, and that a first-page condition is written as string equality, `$V{PAGE_NUMBER} == "1"`.
 
 A body band cannot reach either name — the hand-off page 02 set up from its side.
 `rendering/fill/fill_eval_context.dart` → `FillEvalContext.resolveVariable`

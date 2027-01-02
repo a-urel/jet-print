@@ -400,11 +400,9 @@ void main() {
         numericRow(10, 'x', 'Q1', 1),
       ];
       final CrosstabMatrix m = _run(_ct(), numeric);
-      // JetValue's all-double model stringifies 9/10 as '9.0'/'10.0' (see
-      // value.dart's `_doubleToString`) -- the point here is the ORDER
-      // (numeric 9 before 10), not the exact text.
+      // The point here is the ORDER: numeric 9 before 10.
       expect(m.rowAxis.map((CrosstabAxisNode n) => n.pathKey),
-          <String>['9.0', '10.0']);
+          <String>['9', '10']);
     });
 
     test(

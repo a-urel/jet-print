@@ -141,7 +141,7 @@ embedding and raster decode are secondary risks.
 surface held. What did not was arithmetic: JavaScript has one number type, so
 `Number.toString()` drops the trailing `.0` an integer-valued Dart `double`
 keeps on the VM, and the same expression rendered `5` on web where it rendered
-`5.0` on desktop. `jetStringify` now normalizes it, and
+`5.0` on desktop. `jetStringify` now normalizes it (to `5` since `2.0.0`), and
 `test/web/jet_stringify_web_test.dart` pins the behaviour on the Chrome leg.
 The trap is recorded in [`../AGENTS.md`](../AGENTS.md).
 

@@ -547,7 +547,7 @@ void main() {
       final List<TextElement> cells = _textsOf(north)
           .where((TextElement e) => !e.id.endsWith('/label'))
           .toList();
-      expect(cells.map((TextElement e) => e.text), <String>['120.0', '140.0']);
+      expect(cells.map((TextElement e) => e.text), <String>['120', '140']);
       expect(cells.map((TextElement e) => e.bounds.x), <double>[100, 150]);
       expect(cells.map((TextElement e) => e.bounds.width), <double>[50, 50]);
       expect(cells.map((TextElement e) => e.id),
@@ -563,7 +563,7 @@ void main() {
           .map((TextElement e) => e.text);
       expect(texts, contains(''));
       expect(texts, isNot(contains('0')));
-      expect(texts, isNot(contains('0.0')));
+      expect(texts, isNot(contains('0')));
     });
 
     test('a measure format is applied to the cell value', () {
@@ -822,7 +822,7 @@ void main() {
       // Yet each resolves to its OWN parent's aggregated value, not a
       // shared/clobbered one -- proof the leaf map is identity-keyed.
       expect(_rowCells(_details(plan).first),
-          <String>['', '', '999.0', '', '', '888.0']);
+          <String>['', '', '999', '', '', '888']);
     });
 
     test('the grand-total column is a trailing depth-0 leaf sliceColumns sees',
@@ -880,16 +880,16 @@ void main() {
       // Total 2026, Total. Amounts are 1<<i over the row order declared in
       // _totalRows.
       expect(_rowCells(_rowNamed(plan, 'Istanbul')), <String>[
-        '1.0', '2.0', '3.0', // 1+2
-        '4.0', '8.0', '12.0', // 4+8
-        '15.0', // 1+2+4+8
+        '1', '2', '3', // 1+2
+        '4', '8', '12', // 4+8
+        '15', // 1+2+4+8
       ]);
       expect(_rowCells(_rowNamed(plan, 'Total North')), <String>[
-        '17.0', '34.0', '51.0', // 1+16, 2+32, 17+34
-        '68.0', '136.0', '204.0', // 4+64, 8+128, 68+136
-        '255.0', // 1..128
+        '17', '34', '51', // 1+16, 2+32, 17+34
+        '68', '136', '204', // 4+64, 8+128, 68+136
+        '255', // 1..128
       ]);
-      expect(_rowCells(_rowNamed(plan, 'Total')).last, '4095.0'); // 1..2048
+      expect(_rowCells(_rowNamed(plan, 'Total')).last, '4095'); // 1..2048
 
       // And each of those is exactly what the aggregator holds at the prefix
       // the planner claims to be printing.

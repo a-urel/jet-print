@@ -51,11 +51,19 @@ void main() {
     test('renders each variant', () {
       expect(jetStringify(const JetNull()), '');
       expect(jetStringify(const JetBool(true)), 'true');
-      expect(jetStringify(const JetNumber(5)), '5.0'); // all-double model
+      expect(jetStringify(const JetNumber(2.5)), '2.5');
       expect(jetStringify(const JetString('hi')), 'hi');
       expect(jetStringify(JetDate(DateTime(2026, 6, 7))),
           DateTime(2026, 6, 7).toIso8601String());
       expect(jetStringify(const JetError('boom')), '!ERR');
+    });
+
+    test('writes a whole number without a decimal part', () {
+      expect(jetStringify(const JetNumber(5)), '5');
+      expect(jetStringify(const JetNumber(-3)), '-3');
+      expect(jetStringify(const JetNumber(1000000)), '1000000');
+      expect(jetStringify(const JetNumber(-0.0)), '0');
+      expect(jetStringify(const JetNumber(1e21)), '1e+21');
     });
   });
 }

@@ -95,7 +95,7 @@ JetValue _binary(BinaryOp op, Expr leftExpr, Expr rightExpr, EvalContext ctx) {
       }
       if (left is JetString && (right is JetString || right is JetNumber) ||
           left is JetNumber && right is JetString) {
-        return JetString(jetJoinText(left) + jetJoinText(right));
+        return JetString(jetStringify(left) + jetStringify(right));
       }
       return const JetError('Operator "+" requires numbers or strings');
     case BinaryOp.subtract:
