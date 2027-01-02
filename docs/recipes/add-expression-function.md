@@ -39,7 +39,12 @@ name, and its own must keep winning until the next major version.
    `designer/template/expression_function_catalog.dart`: the registry name, its
    group, and a signature label. The catalog is presentation-only metadata; the
    engine does not read it and the designer does not read the registry.
-6. **Document it** — dartdoc on the implementation, and a `CHANGELOG.md` entry,
+6. **Describe it in one line** for that editor: an `exprFn<Name>` string in the
+   three ARB files ([`add-localized-string.md`](add-localized-string.md)) and an
+   arm in `designer/l10n/expression_function_description.dart`. Say what the
+   function gives, as its neighbours do; authors search by these words.
+   `expression_function_description_test.dart` fails without one.
+7. **Document it** — dartdoc on the implementation, and a `CHANGELOG.md` entry,
    since a new function is user-visible.
 
 ## Where the two halves come apart
@@ -74,7 +79,7 @@ already.
 
 ## Next
 
-[`add-localized-string.md`](add-localized-string.md) if the function needs a
-label anywhere in the designer. [Page 02](../02-binding-data.md) for where an
+[`add-localized-string.md`](add-localized-string.md) for the description's
+strings. [Page 02](../02-binding-data.md) for where an
 expression is evaluated and what a `JetError` looks like once it reaches a
 band.

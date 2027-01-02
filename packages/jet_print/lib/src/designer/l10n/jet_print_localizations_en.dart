@@ -242,6 +242,142 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
   String get exprEditorFunctionsLabel => 'Functions';
 
   @override
+  String get exprEditorSearchHint => 'Search fields and functions';
+
+  @override
+  String get exprEditorNoMatches => 'Nothing matches';
+
+  @override
+  String get exprFnUpper => 'The text in capital letters';
+
+  @override
+  String get exprFnLower => 'The text in small letters';
+
+  @override
+  String get exprFnTrim => 'The text without spaces at either end';
+
+  @override
+  String get exprFnLength => 'How many characters the text has';
+
+  @override
+  String get exprFnConcat => 'The values joined into one text';
+
+  @override
+  String get exprFnSubstring => 'Part of a text; the first character is at 0';
+
+  @override
+  String get exprFnFormat =>
+      'A number or date written in a pattern, as “#,##0.00”';
+
+  @override
+  String get exprFnReplace => 'The text with every “from” changed to “to”';
+
+  @override
+  String get exprFnPadLeft => 'Filled on the left up to a width, as 000042';
+
+  @override
+  String get exprFnPadRight => 'Filled on the right up to a width';
+
+  @override
+  String get exprFnWords => 'A whole number in words';
+
+  @override
+  String get exprFnMoneyWords =>
+      'An amount in words, with its currency, as “EUR”';
+
+  @override
+  String get exprFnRoman => 'A whole number as a Roman numeral, as XIV';
+
+  @override
+  String get exprFnAbs => 'The number without its sign';
+
+  @override
+  String get exprFnRound => 'Rounded to a number of decimal places';
+
+  @override
+  String get exprFnCeil => 'Rounded up to a whole number';
+
+  @override
+  String get exprFnFloor => 'Rounded down to a whole number';
+
+  @override
+  String get exprFnMin => 'The smallest of the numbers';
+
+  @override
+  String get exprFnMax => 'The largest of the numbers';
+
+  @override
+  String get exprFnIf => 'One of two values, by a condition';
+
+  @override
+  String get exprFnCoalesce => 'The first value that is not empty';
+
+  @override
+  String get exprFnIsNull => 'Whether the value is missing';
+
+  @override
+  String get exprFnIif => 'The value after the first condition that is true';
+
+  @override
+  String get exprFnInRange =>
+      'Whether a value is at least “from” and below “to”';
+
+  @override
+  String get exprFnContains => 'Whether the text has the part in it';
+
+  @override
+  String get exprFnStartsWith => 'Whether the text begins with the part';
+
+  @override
+  String get exprFnEndsWith => 'Whether the text ends with the part';
+
+  @override
+  String get exprFnAddDays => 'The date a number of days later, as a due date';
+
+  @override
+  String get exprFnAddMonths => 'The date a number of months later';
+
+  @override
+  String get exprFnAddYears => 'The date a number of years later';
+
+  @override
+  String get exprFnGetDay => 'The day of the month, 1 to 31';
+
+  @override
+  String get exprFnGetMonth => 'The month of the date, 1 to 12';
+
+  @override
+  String get exprFnGetYear => 'The year of the date';
+
+  @override
+  String get exprFnDateDiffDay => 'How many days lie between two dates';
+
+  @override
+  String get exprFnDateDiffMonth =>
+      'How many month changes lie between two dates';
+
+  @override
+  String get exprFnSum => 'The total over the rows';
+
+  @override
+  String get exprFnAvg => 'The average over the rows';
+
+  @override
+  String get exprFnCount => 'How many rows have a value';
+
+  @override
+  String get exprFnMinOfRows => 'The smallest value in the rows';
+
+  @override
+  String get exprFnMaxOfRows => 'The largest value in the rows';
+
+  @override
+  String get exprFnCarried => 'The total up to the end of this page';
+
+  @override
+  String get exprFnBrought => 'The total before this page';
+
+  @override
   String get exprGroupString => 'String';
 
   @override

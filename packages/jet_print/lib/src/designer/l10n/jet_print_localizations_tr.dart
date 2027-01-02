@@ -242,6 +242,142 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get exprEditorFunctionsLabel => 'Fonksiyonlar';
 
   @override
+  String get exprEditorSearchHint => 'Alan ve fonksiyon ara';
+
+  @override
+  String get exprEditorNoMatches => 'Eşleşme yok';
+
+  @override
+  String get exprFnUpper => 'Metnin büyük harfli hâli';
+
+  @override
+  String get exprFnLower => 'Metnin küçük harfli hâli';
+
+  @override
+  String get exprFnTrim => 'Başındaki ve sonundaki boşluklar olmadan metin';
+
+  @override
+  String get exprFnLength => 'Metindeki karakter sayısı';
+
+  @override
+  String get exprFnConcat => 'Değerlerin tek metinde birleşimi';
+
+  @override
+  String get exprFnSubstring => 'Metnin bir parçası; ilk karakterin yeri 0’dır';
+
+  @override
+  String get exprFnFormat =>
+      '“#,##0.00” gibi bir biçimle yazılmış sayı veya tarih';
+
+  @override
+  String get exprFnReplace => 'Her “from” yerine “to” konmuş metin';
+
+  @override
+  String get exprFnPadLeft =>
+      'Soldan istenen uzunluğa doldurulmuş, örneğin 000042';
+
+  @override
+  String get exprFnPadRight => 'Sağdan istenen uzunluğa doldurulmuş';
+
+  @override
+  String get exprFnWords => 'Yazıyla tam sayı';
+
+  @override
+  String get exprFnMoneyWords =>
+      'Para birimiyle birlikte yazıyla tutar, örneğin “TRY”';
+
+  @override
+  String get exprFnRoman => 'Romen rakamıyla tam sayı, örneğin XIV';
+
+  @override
+  String get exprFnAbs => 'İşareti olmadan sayı';
+
+  @override
+  String get exprFnRound => 'İstenen ondalık basamağa yuvarlanmış sayı';
+
+  @override
+  String get exprFnCeil => 'Yukarıya, tam sayıya yuvarlanmış sayı';
+
+  @override
+  String get exprFnFloor => 'Aşağıya, tam sayıya yuvarlanmış sayı';
+
+  @override
+  String get exprFnMin => 'Sayıların en küçüğü';
+
+  @override
+  String get exprFnMax => 'Sayıların en büyüğü';
+
+  @override
+  String get exprFnIf => 'Koşula göre iki değerden biri';
+
+  @override
+  String get exprFnCoalesce => 'Boş olmayan ilk değer';
+
+  @override
+  String get exprFnIsNull => 'Değerin eksik olup olmadığı';
+
+  @override
+  String get exprFnIif => 'Doğru olan ilk koşulun ardındaki değer';
+
+  @override
+  String get exprFnInRange =>
+      'Değerin en az “from” ve “to”dan küçük olup olmadığı';
+
+  @override
+  String get exprFnContains => 'Metnin parçayı içerip içermediği';
+
+  @override
+  String get exprFnStartsWith => 'Metnin parçayla başlayıp başlamadığı';
+
+  @override
+  String get exprFnEndsWith => 'Metnin parçayla bitip bitmediği';
+
+  @override
+  String get exprFnAddDays => 'Belirli gün sonraki tarih, örneğin vade tarihi';
+
+  @override
+  String get exprFnAddMonths => 'Belirli ay sonraki tarih';
+
+  @override
+  String get exprFnAddYears => 'Belirli yıl sonraki tarih';
+
+  @override
+  String get exprFnGetDay => 'Ayın günü, 1–31';
+
+  @override
+  String get exprFnGetMonth => 'Tarihin ayı, 1–12';
+
+  @override
+  String get exprFnGetYear => 'Tarihin yılı';
+
+  @override
+  String get exprFnDateDiffDay => 'İki tarih arasındaki gün sayısı';
+
+  @override
+  String get exprFnDateDiffMonth => 'İki tarih arasındaki ay değişimi sayısı';
+
+  @override
+  String get exprFnSum => 'Satırların toplamı';
+
+  @override
+  String get exprFnAvg => 'Satırların ortalaması';
+
+  @override
+  String get exprFnCount => 'Değeri olan satır sayısı';
+
+  @override
+  String get exprFnMinOfRows => 'Satırlardaki en küçük değer';
+
+  @override
+  String get exprFnMaxOfRows => 'Satırlardaki en büyük değer';
+
+  @override
+  String get exprFnCarried => 'Bu sayfanın sonuna kadar olan toplam';
+
+  @override
+  String get exprFnBrought => 'Bu sayfadan önceki toplam';
+
+  @override
   String get exprGroupString => 'Metin';
 
   @override

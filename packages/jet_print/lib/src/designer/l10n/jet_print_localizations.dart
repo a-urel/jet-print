@@ -563,6 +563,270 @@ abstract class JetPrintLocalizations {
   /// **'Functions'**
   String get exprEditorFunctionsLabel;
 
+  /// Placeholder of the search box over the palettes of the expression editor, which filters fields by name and functions by name and description.
+  ///
+  /// In en, this message translates to:
+  /// **'Search fields and functions'**
+  String get exprEditorSearchHint;
+
+  /// Shown in the expression editor when neither a field nor a function matches the search text.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get exprEditorNoMatches;
+
+  /// One-line description of the UPPER function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The text in capital letters'**
+  String get exprFnUpper;
+
+  /// One-line description of the LOWER function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The text in small letters'**
+  String get exprFnLower;
+
+  /// One-line description of the TRIM function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The text without spaces at either end'**
+  String get exprFnTrim;
+
+  /// One-line description of the LENGTH function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'How many characters the text has'**
+  String get exprFnLength;
+
+  /// One-line description of the CONCAT function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The values joined into one text'**
+  String get exprFnConcat;
+
+  /// One-line description of the SUBSTRING function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of a text; the first character is at 0'**
+  String get exprFnSubstring;
+
+  /// One-line description of the FORMAT function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'A number or date written in a pattern, as “#,##0.00”'**
+  String get exprFnFormat;
+
+  /// One-line description of the REPLACE function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The text with every “from” changed to “to”'**
+  String get exprFnReplace;
+
+  /// One-line description of the PADLEFT function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled on the left up to a width, as 000042'**
+  String get exprFnPadLeft;
+
+  /// One-line description of the PADRIGHT function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled on the right up to a width'**
+  String get exprFnPadRight;
+
+  /// One-line description of the WORDS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole number in words'**
+  String get exprFnWords;
+
+  /// One-line description of the MONEYWORDS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'An amount in words, with its currency, as “EUR”'**
+  String get exprFnMoneyWords;
+
+  /// One-line description of the ROMAN function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole number as a Roman numeral, as XIV'**
+  String get exprFnRoman;
+
+  /// One-line description of the ABS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The number without its sign'**
+  String get exprFnAbs;
+
+  /// One-line description of the ROUND function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded to a number of decimal places'**
+  String get exprFnRound;
+
+  /// One-line description of the CEIL function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded up to a whole number'**
+  String get exprFnCeil;
+
+  /// One-line description of the FLOOR function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded down to a whole number'**
+  String get exprFnFloor;
+
+  /// One-line description of the MIN function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The smallest of the numbers'**
+  String get exprFnMin;
+
+  /// One-line description of the MAX function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The largest of the numbers'**
+  String get exprFnMax;
+
+  /// One-line description of the IF function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'One of two values, by a condition'**
+  String get exprFnIf;
+
+  /// One-line description of the COALESCE function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The first value that is not empty'**
+  String get exprFnCoalesce;
+
+  /// One-line description of the ISNULL function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the value is missing'**
+  String get exprFnIsNull;
+
+  /// One-line description of the IIF function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The value after the first condition that is true'**
+  String get exprFnIif;
+
+  /// One-line description of the INRANGE function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether a value is at least “from” and below “to”'**
+  String get exprFnInRange;
+
+  /// One-line description of the CONTAINS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the text has the part in it'**
+  String get exprFnContains;
+
+  /// One-line description of the STARTSWITH function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the text begins with the part'**
+  String get exprFnStartsWith;
+
+  /// One-line description of the ENDSWITH function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the text ends with the part'**
+  String get exprFnEndsWith;
+
+  /// One-line description of the ADDDAYS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The date a number of days later, as a due date'**
+  String get exprFnAddDays;
+
+  /// One-line description of the ADDMONTHS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The date a number of months later'**
+  String get exprFnAddMonths;
+
+  /// One-line description of the ADDYEARS function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The date a number of years later'**
+  String get exprFnAddYears;
+
+  /// One-line description of the GETDAY function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The day of the month, 1 to 31'**
+  String get exprFnGetDay;
+
+  /// One-line description of the GETMONTH function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The month of the date, 1 to 12'**
+  String get exprFnGetMonth;
+
+  /// One-line description of the GETYEAR function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The year of the date'**
+  String get exprFnGetYear;
+
+  /// One-line description of the DATEDIFFDAY function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'How many days lie between two dates'**
+  String get exprFnDateDiffDay;
+
+  /// One-line description of the DATEDIFFMONTH function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'How many month changes lie between two dates'**
+  String get exprFnDateDiffMonth;
+
+  /// One-line description of the SUM function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The total over the rows'**
+  String get exprFnSum;
+
+  /// One-line description of the AVG function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The average over the rows'**
+  String get exprFnAvg;
+
+  /// One-line description of the COUNT function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'How many rows have a value'**
+  String get exprFnCount;
+
+  /// One-line description of the MIN function over rows in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The smallest value in the rows'**
+  String get exprFnMinOfRows;
+
+  /// One-line description of the MAX function over rows in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The largest value in the rows'**
+  String get exprFnMaxOfRows;
+
+  /// One-line description of the CARRIED function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The total up to the end of this page'**
+  String get exprFnCarried;
+
+  /// One-line description of the BROUGHT function in the expression editor palette.
+  ///
+  /// In en, this message translates to:
+  /// **'The total before this page'**
+  String get exprFnBrought;
+
   /// Label for the string-functions group in the expression editor.
   ///
   /// In en, this message translates to:

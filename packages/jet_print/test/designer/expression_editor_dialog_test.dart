@@ -22,6 +22,20 @@ const Key _cancelKey = ValueKey<String>('jet_print.designer.exprEditor.cancel');
 Finder _fieldChip(String n) =>
     find.byKey(ValueKey<String>('jet_print.designer.exprEditor.field.$n'));
 
+Finder _fn(String name, String group) => find
+    .byKey(ValueKey<String>('jet_print.designer.exprEditor.fn.$name.$group'));
+const Key _searchKey = ValueKey<String>('jet_print.designer.exprEditor.search');
+const Key _noMatchesKey =
+    ValueKey<String>('jet_print.designer.exprEditor.noMatches');
+
+Future<void> _search(WidgetTester tester, String query) async {
+  await tester.enterText(
+      find.descendant(
+          of: find.byKey(_searchKey), matching: find.byType(EditableText)),
+      query);
+  await tester.pumpAndSettle();
+}
+
 String _editorText(WidgetTester tester) => tester
     .widget<EditableText>(
       find.descendant(
@@ -38,8 +52,10 @@ Future<void> _open(
     FieldDef('qty', type: JetFieldType.integer),
     FieldDef('price', type: JetFieldType.double),
   ],
+  Locale? locale,
 }) async {
   await tester.pumpWidget(ShadApp(
+    locale: locale,
     localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
       JetPrintLocalizations.delegate,
     ],
@@ -54,6 +70,7 @@ Future<void> _open(
       );
     }),
   ));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
 }
@@ -144,5 +161,96 @@ void main() {
     await tester.tap(find.byKey(_cancelKey));
     await tester.pumpAndSettle();
     expect(find.byKey(_statusKey), findsNothing);
+  });
+
+  group('the palette', () {
+    testWidgets('shows a signature and a description for each function',
+        (WidgetTester tester) async {
+      await _open(tester, initial: '');
+      expect(
+          find.descendant(
+              of: _fn('ROUND', 'math'),
+              matching: find.text('ROUND(number, places)')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: _fn('ROUND', 'math'),
+              matching: find.text('Rounded to a number of decimal places')),
+          findsOneWidget);
+    });
+
+    testWidgets('filters by name, and hides the groups left empty',
+        (WidgetTester tester) async {
+      await _open(tester, initial: '');
+      await _search(tester, 'rou');
+      expect(_fn('ROUND', 'math'), findsOneWidget);
+      // "brought" has it too.
+      expect(_fn('BROUGHT', 'page'), findsOneWidget);
+      expect(_fn('UPPER', 'string'), findsNothing);
+      expect(
+          find.byKey(const ValueKey<String>(
+              'jet_print.designer.exprEditor.group.string')),
+          findsNothing);
+      expect(_fieldChip('qty'), findsNothing);
+      await _search(tester, '');
+      expect(_fn('UPPER', 'string'), findsOneWidget);
+      expect(_fieldChip('qty'), findsOneWidget);
+    });
+
+    testWidgets('finds a function by what it does, in any word order',
+        (WidgetTester tester) async {
+      await _open(tester, initial: '');
+      await _search(tester, 'later days');
+      expect(_fn('ADDDAYS', 'date'), findsOneWidget);
+      expect(_fn('ADDMONTHS', 'date'), findsNothing);
+    });
+
+    testWidgets('finds a field', (WidgetTester tester) async {
+      await _open(tester, initial: '');
+      await _search(tester, 'PRI');
+      expect(_fieldChip('price'), findsOneWidget);
+      expect(_fieldChip('qty'), findsNothing);
+    });
+
+    testWidgets('says when nothing matches', (WidgetTester tester) async {
+      await _open(tester, initial: '');
+      expect(find.byKey(_noMatchesKey), findsNothing);
+      await _search(tester, 'zzz');
+      expect(find.byKey(_noMatchesKey), findsOneWidget);
+    });
+
+    testWidgets('the search leaves the expression and its caret alone',
+        (WidgetTester tester) async {
+      await _open(tester, initial: '{}');
+      tester
+          .widget<EditableText>(find.descendant(
+              of: find.byKey(_editorKey), matching: find.byType(EditableText)))
+          .controller
+          .selection = const TextSelection.collapsed(offset: 1);
+      await _search(tester, 'upper');
+      await tester.tap(_fn('UPPER', 'string'));
+      await tester.pumpAndSettle();
+      expect(_editorText(tester), '{UPPER()}');
+    });
+
+    test('a search finds İ, I, ı and i alike', () {
+      for (final String query in <String>['İKİ TARİH', 'iki tarih', 'IKI']) {
+        expect(paletteFilter(query)('İki tarih arasındaki gün sayısı'), isTrue,
+            reason: query);
+      }
+      expect(paletteFilter('YIL')('Tarihin yılı'), isTrue);
+      expect(paletteFilter('iki ay')('İki tarih'), isFalse);
+    });
+
+    // German, as its strings are the widest. The one locale besides English
+    // in this file: see localization_test.dart.
+    testWidgets('fits a phone', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _open(tester, initial: '', locale: const Locale('de'));
+      expect(tester.takeException(), isNull);
+      expect(
+          tester.getRect(_fn('UPPER', 'string')).right, lessThanOrEqualTo(360));
+    });
   });
 }

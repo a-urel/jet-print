@@ -324,6 +324,182 @@
   "@exprEditorFunctionsLabel": {
     "description": "Label for the functions palette in the expression editor."
   },
+  "exprEditorSearchHint": "Search fields and functions",
+  "@exprEditorSearchHint": {
+    "description": "Placeholder of the search box over the palettes of the expression editor, which filters fields by name and functions by name and description."
+  },
+  "exprEditorNoMatches": "Nothing matches",
+  "@exprEditorNoMatches": {
+    "description": "Shown in the expression editor when neither a field nor a function matches the search text."
+  },
+  "exprFnUpper": "The text in capital letters",
+  "@exprFnUpper": {
+    "description": "One-line description of the UPPER function in the expression editor palette."
+  },
+  "exprFnLower": "The text in small letters",
+  "@exprFnLower": {
+    "description": "One-line description of the LOWER function in the expression editor palette."
+  },
+  "exprFnTrim": "The text without spaces at either end",
+  "@exprFnTrim": {
+    "description": "One-line description of the TRIM function in the expression editor palette."
+  },
+  "exprFnLength": "How many characters the text has",
+  "@exprFnLength": {
+    "description": "One-line description of the LENGTH function in the expression editor palette."
+  },
+  "exprFnConcat": "The values joined into one text",
+  "@exprFnConcat": {
+    "description": "One-line description of the CONCAT function in the expression editor palette."
+  },
+  "exprFnSubstring": "Part of a text; the first character is at 0",
+  "@exprFnSubstring": {
+    "description": "One-line description of the SUBSTRING function in the expression editor palette."
+  },
+  "exprFnFormat": "A number or date written in a pattern, as “#,##0.00”",
+  "@exprFnFormat": {
+    "description": "One-line description of the FORMAT function in the expression editor palette."
+  },
+  "exprFnReplace": "The text with every “from” changed to “to”",
+  "@exprFnReplace": {
+    "description": "One-line description of the REPLACE function in the expression editor palette."
+  },
+  "exprFnPadLeft": "Filled on the left up to a width, as 000042",
+  "@exprFnPadLeft": {
+    "description": "One-line description of the PADLEFT function in the expression editor palette."
+  },
+  "exprFnPadRight": "Filled on the right up to a width",
+  "@exprFnPadRight": {
+    "description": "One-line description of the PADRIGHT function in the expression editor palette."
+  },
+  "exprFnWords": "A whole number in words",
+  "@exprFnWords": {
+    "description": "One-line description of the WORDS function in the expression editor palette."
+  },
+  "exprFnMoneyWords": "An amount in words, with its currency, as “EUR”",
+  "@exprFnMoneyWords": {
+    "description": "One-line description of the MONEYWORDS function in the expression editor palette."
+  },
+  "exprFnRoman": "A whole number as a Roman numeral, as XIV",
+  "@exprFnRoman": {
+    "description": "One-line description of the ROMAN function in the expression editor palette."
+  },
+  "exprFnAbs": "The number without its sign",
+  "@exprFnAbs": {
+    "description": "One-line description of the ABS function in the expression editor palette."
+  },
+  "exprFnRound": "Rounded to a number of decimal places",
+  "@exprFnRound": {
+    "description": "One-line description of the ROUND function in the expression editor palette."
+  },
+  "exprFnCeil": "Rounded up to a whole number",
+  "@exprFnCeil": {
+    "description": "One-line description of the CEIL function in the expression editor palette."
+  },
+  "exprFnFloor": "Rounded down to a whole number",
+  "@exprFnFloor": {
+    "description": "One-line description of the FLOOR function in the expression editor palette."
+  },
+  "exprFnMin": "The smallest of the numbers",
+  "@exprFnMin": {
+    "description": "One-line description of the MIN function in the expression editor palette."
+  },
+  "exprFnMax": "The largest of the numbers",
+  "@exprFnMax": {
+    "description": "One-line description of the MAX function in the expression editor palette."
+  },
+  "exprFnIf": "One of two values, by a condition",
+  "@exprFnIf": {
+    "description": "One-line description of the IF function in the expression editor palette."
+  },
+  "exprFnCoalesce": "The first value that is not empty",
+  "@exprFnCoalesce": {
+    "description": "One-line description of the COALESCE function in the expression editor palette."
+  },
+  "exprFnIsNull": "Whether the value is missing",
+  "@exprFnIsNull": {
+    "description": "One-line description of the ISNULL function in the expression editor palette."
+  },
+  "exprFnIif": "The value after the first condition that is true",
+  "@exprFnIif": {
+    "description": "One-line description of the IIF function in the expression editor palette."
+  },
+  "exprFnInRange": "Whether a value is at least “from” and below “to”",
+  "@exprFnInRange": {
+    "description": "One-line description of the INRANGE function in the expression editor palette."
+  },
+  "exprFnContains": "Whether the text has the part in it",
+  "@exprFnContains": {
+    "description": "One-line description of the CONTAINS function in the expression editor palette."
+  },
+  "exprFnStartsWith": "Whether the text begins with the part",
+  "@exprFnStartsWith": {
+    "description": "One-line description of the STARTSWITH function in the expression editor palette."
+  },
+  "exprFnEndsWith": "Whether the text ends with the part",
+  "@exprFnEndsWith": {
+    "description": "One-line description of the ENDSWITH function in the expression editor palette."
+  },
+  "exprFnAddDays": "The date a number of days later, as a due date",
+  "@exprFnAddDays": {
+    "description": "One-line description of the ADDDAYS function in the expression editor palette."
+  },
+  "exprFnAddMonths": "The date a number of months later",
+  "@exprFnAddMonths": {
+    "description": "One-line description of the ADDMONTHS function in the expression editor palette."
+  },
+  "exprFnAddYears": "The date a number of years later",
+  "@exprFnAddYears": {
+    "description": "One-line description of the ADDYEARS function in the expression editor palette."
+  },
+  "exprFnGetDay": "The day of the month, 1 to 31",
+  "@exprFnGetDay": {
+    "description": "One-line description of the GETDAY function in the expression editor palette."
+  },
+  "exprFnGetMonth": "The month of the date, 1 to 12",
+  "@exprFnGetMonth": {
+    "description": "One-line description of the GETMONTH function in the expression editor palette."
+  },
+  "exprFnGetYear": "The year of the date",
+  "@exprFnGetYear": {
+    "description": "One-line description of the GETYEAR function in the expression editor palette."
+  },
+  "exprFnDateDiffDay": "How many days lie between two dates",
+  "@exprFnDateDiffDay": {
+    "description": "One-line description of the DATEDIFFDAY function in the expression editor palette."
+  },
+  "exprFnDateDiffMonth": "How many month changes lie between two dates",
+  "@exprFnDateDiffMonth": {
+    "description": "One-line description of the DATEDIFFMONTH function in the expression editor palette."
+  },
+  "exprFnSum": "The total over the rows",
+  "@exprFnSum": {
+    "description": "One-line description of the SUM function in the expression editor palette."
+  },
+  "exprFnAvg": "The average over the rows",
+  "@exprFnAvg": {
+    "description": "One-line description of the AVG function in the expression editor palette."
+  },
+  "exprFnCount": "How many rows have a value",
+  "@exprFnCount": {
+    "description": "One-line description of the COUNT function in the expression editor palette."
+  },
+  "exprFnMinOfRows": "The smallest value in the rows",
+  "@exprFnMinOfRows": {
+    "description": "One-line description of the MIN function over rows in the expression editor palette."
+  },
+  "exprFnMaxOfRows": "The largest value in the rows",
+  "@exprFnMaxOfRows": {
+    "description": "One-line description of the MAX function over rows in the expression editor palette."
+  },
+  "exprFnCarried": "The total up to the end of this page",
+  "@exprFnCarried": {
+    "description": "One-line description of the CARRIED function in the expression editor palette."
+  },
+  "exprFnBrought": "The total before this page",
+  "@exprFnBrought": {
+    "description": "One-line description of the BROUGHT function in the expression editor palette."
+  },
   "exprGroupString": "String",
   "@exprGroupString": {
     "description": "Label for the string-functions group in the expression editor."

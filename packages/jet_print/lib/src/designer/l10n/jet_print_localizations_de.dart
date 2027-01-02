@@ -242,6 +242,145 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get exprEditorFunctionsLabel => 'Funktionen';
 
   @override
+  String get exprEditorSearchHint => 'Felder und Funktionen durchsuchen';
+
+  @override
+  String get exprEditorNoMatches => 'Keine Treffer';
+
+  @override
+  String get exprFnUpper => 'Der Text in Großbuchstaben';
+
+  @override
+  String get exprFnLower => 'Der Text in Kleinbuchstaben';
+
+  @override
+  String get exprFnTrim => 'Der Text ohne Leerzeichen am Anfang und Ende';
+
+  @override
+  String get exprFnLength => 'Die Anzahl der Zeichen im Text';
+
+  @override
+  String get exprFnConcat => 'Die Werte zu einem Text verbunden';
+
+  @override
+  String get exprFnSubstring =>
+      'Ein Teil des Textes; das erste Zeichen steht an Stelle 0';
+
+  @override
+  String get exprFnFormat =>
+      'Eine Zahl oder ein Datum nach einem Muster wie „#,##0.00“';
+
+  @override
+  String get exprFnReplace =>
+      'Der Text, in dem jedes „from“ durch „to“ ersetzt ist';
+
+  @override
+  String get exprFnPadLeft => 'Links auf eine Breite aufgefüllt, etwa 000042';
+
+  @override
+  String get exprFnPadRight => 'Rechts auf eine Breite aufgefüllt';
+
+  @override
+  String get exprFnWords => 'Eine ganze Zahl in Worten';
+
+  @override
+  String get exprFnMoneyWords =>
+      'Ein Betrag in Worten mit seiner Währung, etwa „EUR“';
+
+  @override
+  String get exprFnRoman => 'Eine ganze Zahl als römische Zahl, etwa XIV';
+
+  @override
+  String get exprFnAbs => 'Die Zahl ohne Vorzeichen';
+
+  @override
+  String get exprFnRound => 'Auf eine Anzahl von Nachkommastellen gerundet';
+
+  @override
+  String get exprFnCeil => 'Auf eine ganze Zahl aufgerundet';
+
+  @override
+  String get exprFnFloor => 'Auf eine ganze Zahl abgerundet';
+
+  @override
+  String get exprFnMin => 'Die kleinste der Zahlen';
+
+  @override
+  String get exprFnMax => 'Die größte der Zahlen';
+
+  @override
+  String get exprFnIf => 'Einer von zwei Werten, je nach Bedingung';
+
+  @override
+  String get exprFnCoalesce => 'Der erste Wert, der nicht leer ist';
+
+  @override
+  String get exprFnIsNull => 'Ob der Wert fehlt';
+
+  @override
+  String get exprFnIif => 'Der Wert nach der ersten Bedingung, die zutrifft';
+
+  @override
+  String get exprFnInRange =>
+      'Ob ein Wert mindestens „from“ und kleiner als „to“ ist';
+
+  @override
+  String get exprFnContains => 'Ob der Text den Teil enthält';
+
+  @override
+  String get exprFnStartsWith => 'Ob der Text mit dem Teil beginnt';
+
+  @override
+  String get exprFnEndsWith => 'Ob der Text mit dem Teil endet';
+
+  @override
+  String get exprFnAddDays =>
+      'Das Datum eine Anzahl von Tagen später, etwa eine Fälligkeit';
+
+  @override
+  String get exprFnAddMonths => 'Das Datum eine Anzahl von Monaten später';
+
+  @override
+  String get exprFnAddYears => 'Das Datum eine Anzahl von Jahren später';
+
+  @override
+  String get exprFnGetDay => 'Der Tag des Monats, 1 bis 31';
+
+  @override
+  String get exprFnGetMonth => 'Der Monat des Datums, 1 bis 12';
+
+  @override
+  String get exprFnGetYear => 'Das Jahr des Datums';
+
+  @override
+  String get exprFnDateDiffDay => 'Wie viele Tage zwischen zwei Daten liegen';
+
+  @override
+  String get exprFnDateDiffMonth =>
+      'Wie viele Monatswechsel zwischen zwei Daten liegen';
+
+  @override
+  String get exprFnSum => 'Die Summe über die Zeilen';
+
+  @override
+  String get exprFnAvg => 'Der Durchschnitt über die Zeilen';
+
+  @override
+  String get exprFnCount => 'Wie viele Zeilen einen Wert haben';
+
+  @override
+  String get exprFnMinOfRows => 'Der kleinste Wert in den Zeilen';
+
+  @override
+  String get exprFnMaxOfRows => 'Der größte Wert in den Zeilen';
+
+  @override
+  String get exprFnCarried => 'Die Summe bis zum Ende dieser Seite';
+
+  @override
+  String get exprFnBrought => 'Die Summe vor dieser Seite';
+
+  @override
   String get exprGroupString => 'Text';
 
   @override

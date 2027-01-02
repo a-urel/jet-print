@@ -50,6 +50,11 @@ What the upgrade asks of you is under *Migration*.
   an ISO text, as JSON carries it. The expression editor has a group for dates.
   - Their names and those of the functions above are not reserved: your own
     function of the same name wins.
+- **The expression editor explains and searches its functions.** Each of the
+  about 40 functions shows its signature and, in English, German and Turkish, one
+  line on what it gives. A search field above the palettes finds fields by name
+  and functions by name or by that line, so "due date" finds `ADDDAYS`. A
+  function of your app is listed without a description.
 - **A watermark chosen by a parameter** (#136). `Watermark.expression` takes an
   expression such as `$P{status}`, so one report prints "DRAFT", "CANCELLED" or
   "COPY" by what the host passes in `RenderOptions.parameters`. An empty result
