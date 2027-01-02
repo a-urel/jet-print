@@ -216,8 +216,8 @@ What the upgrade asks of you is under *Migration*.
   printed `!ERR` in `1.1.0` and now prints `Qty: 5`. It works from the left, so
   `1 + 2 + "x"` is `3x` and `"x" + 1 + 2` is `x12`. A number that is stored as
   text stays a text: `"10" + 5` is `105`. The page variables are texts too, so
-  `$V{PAGE_NUMBER} + 1` is `11` on page 1, not `2`. A text with a boolean, a date or an empty value is still
-  an error.
+  `$V{PAGE_NUMBER} + 1` is `11` on page 1, not `2`. A text with a boolean, a
+  date or an empty value is still an error.
 
 - **Breaking (output): an aggregate that is only part of an expression in a nested
   list's footer prints its total.** `{SUM([amount]) + 500}` and
