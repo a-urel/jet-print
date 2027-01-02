@@ -316,14 +316,13 @@ it sits in. These bands compute one:
 - the **page header and footer**, over the rows on that page.
 
 In all of them, an aggregate's argument can be an expression over several
-fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. Except in a nested
-scope's footer, the aggregate can also sit inside arithmetic or
-another function, as in `SUM($F{debit}) - SUM($F{credit})` or
-`ROUND(AVG($F{amount}), 2)`. In a nested scope's footer it must be the
-element's whole expression. Anywhere else, such as the title or a detail
-band, no aggregate is computed, and `validate` reports an element whose
-whole expression is one as an error. If the rows are not sorted by a group's
-key, render warns that the group prints more than once.
+fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. The aggregate can also
+sit inside arithmetic or another function, as in
+`SUM($F{debit}) - SUM($F{credit})` or `ROUND(AVG($F{amount}), 2)`. Anywhere
+else, such as the title or a detail band, no aggregate is computed, and
+`validate` reports an element whose whole expression is one as an error. If the
+rows are not sorted by a group's key, render warns that the group prints more
+than once.
 
 In a group header, `SUM($F{amount})` is the whole group's total, already known
 when the header prints. A report variable there still has the value it had on the

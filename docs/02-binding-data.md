@@ -123,11 +123,11 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    not a mean of subtotals. Same-scope wins over deeper, and two paths are
    `Ambiguous`: the engine refuses to guess.
 4. **Inside the nested scope itself.** A `DetailScope.footer` goes through
-   `expression/aggregate/nested_footer.dart` → `prepareNestedFooter`, one fresh
-   `$V{__nagg<n>}` accumulator per scope instance — and `emitNode` classifies
-   its operands with `resolveAggregatePath` just as route 3 does: same-scope
-   folds per child row inside the loop, a `DescendPath` folds once over the
-   subtree after it, `Ambiguous` renders the fallback. A `ScopeTotal` in
+   `expression/aggregate/nested_footer.dart` → `prepareNestedFooter`, which
+   rewrites each call to `$V{__nagg<n>}` wherever it stands in the expression.
+   `foldNested` in the filler then classifies the operands with
+   `resolveAggregatePath` just as route 3 does, and folds each over the list it
+   has in memory, once per parent row. A `ScopeTotal` in
    `DetailScope.totals` has no band at all: `augmentForScope` folds it and
    injects the result **as a field on the parent row**, read upstream as
    `$F{name}`.

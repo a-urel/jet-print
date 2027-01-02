@@ -4,20 +4,17 @@
 /// that sum over the scope's OWN collection. Unlike master-scope aggregates
 /// (which `expandAggregates` turns into `ReportVariable`s for the master
 /// calculator), these are folded by the filler over the scope's child rows.
-/// This pure helper rewrites each aggregate element to a `$V{__naggN}` reference
-/// and returns the specs the filler evaluates per child row.
+/// This pure helper rewrites each aggregate call to a `$V{__naggN}` reference and
+/// returns the specs the filler evaluates per child row.
 library;
 
 import '../../domain/band.dart';
-import '../../domain/elements/text_element.dart';
-import '../../domain/report_element.dart';
 import '../../domain/report_variable.dart';
 import '../expression.dart';
-import '../expression_exception.dart';
-import 'aggregate_functions.dart';
+import 'aggregate_synthesizer.dart';
 
-/// One nested-footer aggregate: the synth variable [name] its element now
-/// references, the [calculation], and the [argument] expression folded over
+/// One nested-footer aggregate: the synth variable [name] its elements now
+/// reference, the [calculation], and the [argument] expression folded over
 /// each child row.
 class NestedAgg {
   /// Creates a nested-footer aggregate spec.
@@ -49,33 +46,21 @@ class PreparedFooter {
 }
 
 /// Prepares [footer] for filler-local folding: returns the band with each inline
-/// aggregate element rewritten to `$V{__naggN}` and the matching [NestedAgg] specs
-/// in [PreparedFooter.aggs]; returns [footer] unchanged with no specs when it holds
-/// no aggregate. Pure.
+/// aggregate, wherever it stands in an element's expression, rewritten to
+/// `$V{__naggN}` and the matching [NestedAgg] specs in [PreparedFooter.aggs];
+/// returns [footer] unchanged with no specs when it holds no aggregate. Pure.
 PreparedFooter prepareNestedFooter(Band footer) {
   final List<NestedAgg> aggs = <NestedAgg>[];
-  bool changed = false;
-  final List<ReportElement> els = <ReportElement>[
-    for (final ReportElement e in footer.elements)
-      _rewrite(e, aggs, () => changed = true),
-  ];
-  if (!changed) return PreparedFooter(footer, const <NestedAgg>[]);
-  return PreparedFooter(footer.copyWith(elements: els), aggs);
+  return PreparedFooter(liftBandAggregates(footer, _registrar(aggs)), aggs);
 }
 
-ReportElement _rewrite(
-    ReportElement e, List<NestedAgg> aggs, void Function() mark) {
-  if (e is! TextElement || e.expression == null) return e;
-  final String expr = e.expression!;
-  final AggregateCall? agg;
-  try {
-    agg = topLevelAggregate(Expression.parse(expr).root);
-  } on ExpressionException {
-    return e;
-  }
-  if (agg == null) return e;
-  final String name = '__nagg${aggs.length}';
-  aggs.add(NestedAgg(name, agg.calculation, Expression.ofRoot(agg.argument)));
-  mark();
-  return e.copyWith(expression: () => '\$V{$name}');
+/// Adds each distinct aggregate to [aggs] once, and names it.
+String Function(JetCalculation, String) _registrar(List<NestedAgg> aggs) {
+  final Map<String, String> nameByKey = <String, String>{};
+  return (JetCalculation calc, String inner) =>
+      nameByKey.putIfAbsent('${calc.name}\x00$inner', () {
+        final String name = '__nagg${aggs.length}';
+        aggs.add(NestedAgg(name, calc, Expression.parse(inner)));
+        return name;
+      });
 }

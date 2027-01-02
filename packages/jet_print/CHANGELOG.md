@@ -8,8 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
-to the report. Other reports print and save exactly as with `1.1.0`, except one
-with a `MIN` or `MAX` in a group header (see *Changed*).
+to the report. Other reports print and save exactly as with `1.1.0`, except for
+some totals in a group header or a nested list's footer (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -133,8 +133,15 @@ What the upgrade asks of you is under *Migration*.
   group's smallest and largest value.** `1.1.0` printed the first row's value
   there, without a warning. `SUM`, `AVG` and `COUNT` printed `!ERR`.
 
-- **Breaking (file format): a report with a chart, a watermark expression or a
-  total in a group header is written at schema version 4.** `1.x` refuses such a file with a
+- **Breaking (output): an aggregate that is only part of an expression in a nested
+  list's footer prints its total.** `{SUM([amount]) + 500}` and
+  `{ROUND(MAX([amount]), 2)}` under an order's lines printed `!ERR` in `1.1.0`,
+  and `MIN` and `MAX` could print the order's own field of that name without a
+  warning. Only an aggregate that was the whole expression worked.
+
+- **Breaking (file format): a report with a chart, a watermark expression, a
+  total in a group header or such a total in a list's footer is written at
+  schema version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build

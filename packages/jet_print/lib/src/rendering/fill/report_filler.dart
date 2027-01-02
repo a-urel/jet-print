@@ -572,6 +572,49 @@ class ReportFiller {
       );
     }
 
+    // Each list's footer, prepared once rather than once per parent row.
+    final Map<DetailScope, PreparedFooter?> nestedFooters =
+        Map<DetailScope, PreparedFooter?>.identity();
+
+    // The values of [aggs] over [rows], records of one nested list, by name. An
+    // operand of the record itself folds over [rows]; one of a list below folds
+    // flat over that list's records; one that could be either of two lists gets
+    // the unresolved fallback. What had to be skipped is reported under [key].
+    Map<String, JetValue> foldNested(
+        List<NestedAgg> aggs, List<DataRow> rows, Map<String, JetValue> vars,
+        {required String key, required String target}) {
+      final Map<String, JetValue> values = <String, JetValue>{};
+      if (aggs.isEmpty) return values;
+      final int instance = ++scopeInstance;
+      for (final NestedAgg a in aggs) {
+        final Set<String> refs = a.argument.references.fields;
+        final AggregatePath? path = refs.length == 1
+            ? resolveAggregatePath(rows.first.fields, refs.single)
+            : null;
+        if (path is Ambiguous) {
+          values[a.name] = JetValue.from(unresolvedFieldToken);
+          continue;
+        }
+        final VariableAccumulator acc = VariableAccumulator(a.calculation);
+        foldDescendantLeaves(
+          rows: rows,
+          path: path is DescendPath ? path.path : const <String>[],
+          acc: acc,
+          eval: (DataRow leaf) => a.argument.evaluate(contextFactory(
+            row: leaf,
+            params: params,
+            variables: vars,
+            functions: _functions,
+          )),
+          childRowsOf: childRowsOf,
+        );
+        _reportSkips(budget, '$key:${a.name}#$instance', target,
+            nonNumeric: acc.skippedNonNumeric, errors: acc.skippedErrors);
+        values[a.name] = acc.value;
+      }
+      return values;
+    }
+
     // A per-row band renders at the current scope row; a nested scope iterates
     // its collection and emits its own children per child row — mirroring the
     // legacy `emitDataBand` recursion exactly.
@@ -585,31 +628,6 @@ class ReportFiller {
           if (childRows.isEmpty) {
             break; // empty collection → no bands, no footer
           }
-          final PreparedFooter? footer =
-              s.footer == null ? null : prepareNestedFooter(s.footer!);
-          // Classify each footer aggregate operand once: same-scope folds over the
-          // immediate child rows; a descendant leaf folds over the whole
-          // subtree; an ambiguous operand renders the fallback.
-          final List<FieldDef> childFields = childRows.first.fields;
-          final List<List<String>?> descPaths =
-              <List<String>?>[]; // null → same-scope
-          final List<bool> ambiguousAgg = <bool>[];
-          if (footer != null) {
-            for (final NestedAgg a in footer.aggs) {
-              final Set<String> refs = a.argument.references.fields;
-              AggregatePath? resolved = refs.length == 1
-                  ? resolveAggregatePath(childFields, refs.single)
-                  : null;
-              descPaths.add(resolved is DescendPath ? resolved.path : null);
-              ambiguousAgg.add(resolved is Ambiguous);
-            }
-          }
-          final List<VariableAccumulator>? accs = footer == null
-              ? null
-              : <VariableAccumulator>[
-                  for (final NestedAgg a in footer.aggs)
-                    VariableAccumulator(a.calculation),
-                ];
           for (final DataRow childRow in childRows) {
             final int firstBand = bands.length;
             for (final ScopeNode child in s.children) {
@@ -618,56 +636,20 @@ class ReportFiller {
             for (final _PageTrack t in pageTracks) {
               if (t.scopeId == s.id) recordPageTotal(t, childRow, firstBand);
             }
-            if (footer != null) {
-              for (int k = 0; k < footer.aggs.length; k++) {
-                // Same-scope: fold over the immediate child rows.
-                if (descPaths[k] == null && !ambiguousAgg[k]) {
-                  accs![k].fold(footer.aggs[k].argument.evaluate(contextFactory(
-                    row: childRow,
-                    params: params,
-                    variables: calc.values,
-                    functions: _functions,
-                  )));
-                }
-              }
-            }
           }
+          final PreparedFooter? footer = nestedFooters.putIfAbsent(s,
+              () => s.footer == null ? null : prepareNestedFooter(s.footer!));
           if (footer != null) {
-            // Descendant folds run once over the whole subtree of this scope instance.
-            for (int k = 0; k < footer.aggs.length; k++) {
-              final List<String>? path = descPaths[k];
-              if (path != null) {
-                foldDescendantLeaves(
-                  rows: childRows,
-                  path: path,
-                  acc: accs![k],
-                  eval: (DataRow leaf) =>
-                      footer.aggs[k].argument.evaluate(contextFactory(
-                    row: leaf,
-                    params: params,
-                    variables: calc.values,
-                    functions: _functions,
-                  )),
-                  childRowsOf: childRowsOf,
-                );
-              }
-            }
-            final Map<String, JetValue> vars = <String, JetValue>{
-              ...calc.values,
-              for (int k = 0; k < footer.aggs.length; k++)
-                footer.aggs[k].name: ambiguousAgg[k]
-                    ? JetValue.from(unresolvedFieldToken)
-                    : accs![k].value,
-            };
-            // Name the nested scope (not the aggregate): footer.aggs[k].name is the synthesized $V{__naggN} name, not a user-facing id — naming the scope is robust and parse-free (spec E2).
-            final int instance = ++scopeInstance;
-            for (int k = 0; k < footer.aggs.length; k++) {
-              _reportSkips(budget, 'agg:footer:${s.id}:$k#$instance',
-                  'a footer aggregate in scope "${s.id}"',
-                  nonNumeric: accs![k].skippedNonNumeric,
-                  errors: accs[k].skippedErrors);
-            }
-            addBand(footer.band, scopeRow, vars);
+            final Map<String, JetValue> vars = calc.values;
+            addBand(footer.band, scopeRow, <String, JetValue>{
+              ...vars,
+              // Name the nested scope (not the aggregate): an aggregate's own
+              // name is the synthesized $V{__naggN} name, not a user-facing id
+              // — naming the scope is robust and parse-free (spec E2).
+              ...foldNested(footer.aggs, childRows, vars,
+                  key: 'agg:footer:${s.id}',
+                  target: 'a footer aggregate in scope "${s.id}"'),
+            });
           }
         case CrosstabNode():
           // PERMANENTLY a no-op — do not "finish" this arm. `emitNode` runs once

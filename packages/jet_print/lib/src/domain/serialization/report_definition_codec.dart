@@ -10,6 +10,7 @@
 library;
 
 import '../../expression/aggregate/aggregate_functions.dart';
+import '../../expression/ast.dart';
 import '../../expression/expression.dart';
 import '../../expression/expression_exception.dart';
 import '../band.dart';
@@ -38,9 +39,9 @@ import 'report_format_exception.dart';
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
 /// version 4 marks a report that 1.x would print another way: one with a chart,
-/// a watermark expression or a total in a group header. A document is stamped with the lowest version
-/// that holds it ([schemaVersionFor]), so a report that uses none of these is
-/// still written at
+/// a watermark expression or one of the totals [schemaVersionFor] lists. A
+/// document is stamped with the lowest version that holds it, so a report that
+/// uses none of these is still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
 /// read only version 2, while one that does is refused by an older build,
 /// instead of losing its roll on save or printing another picture.
@@ -56,14 +57,17 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 
 /// The version of a report that 1.x would open but print another way, since
 /// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
-/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), or with
-/// an aggregate in a group header, where 1.x prints the first row's value for
-/// `MIN` and `MAX` (`docs/decisions/0012`).
+/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
+/// aggregate in a group header, where 1.x prints the first row's value for
+/// `MIN` and `MAX` (`docs/decisions/0012`), or with an aggregate inside a larger
+/// expression in a nested list's footer, where 1.x prints an error or the
+/// parent record's field (`docs/decisions/0015`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
 /// The lowest schema version that holds [def]: 4 when it has a chart, a
-/// watermark expression or an aggregate in a root group header, else 3 when its page is continuous, otherwise
-/// [kReportDefinitionBaselineSchemaVersion].
+/// watermark expression, an aggregate in a root group header, or one that is
+/// only part of an expression in a nested list's footer; else 3 when its page is
+/// continuous, otherwise [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
 /// chart is in one is written at a lower version. An older build that opens it
@@ -73,7 +77,8 @@ int schemaVersionFor(ReportDefinition def) {
       band.elements.any((ReportElement element) => element is ChartElement));
   if (hasChart ||
       def.furniture.watermark?.expression != null ||
-      def.body.root.groups.any(_headerHasAggregate)) {
+      def.body.root.groups.any(_headerHasAggregate) ||
+      _nestedScopesOf(def.body.root).any(_footerHasPartialAggregate)) {
     return kReportDefinitionRelease2SchemaVersion;
   }
   if (def.page.continuous) return kReportDefinitionRollPaperSchemaVersion;
@@ -81,16 +86,33 @@ int schemaVersionFor(ReportDefinition def) {
 }
 
 bool _headerHasAggregate(GroupLevel group) =>
-    group.header?.elements.any((ReportElement e) {
+    _anyText(group.header, (Expr e) => aggregatesIn(e).isNotEmpty);
+
+/// 1.x computes an aggregate that is the whole expression, and only that.
+bool _footerHasPartialAggregate(DetailScope scope) => _anyText(scope.footer,
+    (Expr e) => topLevelAggregate(e) == null && aggregatesIn(e).isNotEmpty);
+
+/// Whether [test] holds for a text of [band] that parses.
+bool _anyText(Band? band, bool Function(Expr) test) =>
+    band?.elements.any((ReportElement e) {
       final String? source = e is TextElement ? e.expression : null;
       if (source == null) return false;
       try {
-        return aggregatesIn(Expression.parse(source).root).isNotEmpty;
+        return test(Expression.parse(source).root);
       } on ExpressionException {
         return false;
       }
     }) ??
     false;
+
+/// Every nested list below [scope], at any depth.
+Iterable<DetailScope> _nestedScopesOf(DetailScope scope) sync* {
+  for (final ScopeNode node in scope.children) {
+    if (node is! NestedScope) continue;
+    yield node.scope;
+    yield* _nestedScopesOf(node.scope);
+  }
+}
 
 /// Encodes [def] to a JSON-safe map, stamping [schemaVersionFor] it and
 /// routing each element through [registry].

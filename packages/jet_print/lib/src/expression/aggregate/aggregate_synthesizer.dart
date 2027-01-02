@@ -111,6 +111,37 @@ ReportDefinition expandAggregates(ReportDefinition def) {
   );
 }
 
+/// [band] with every inline aggregate in its texts rewritten to a `$V{name}`
+/// reference, each name obtained from [register] as in
+/// [_expandInlineAggregates]. An unparseable text is left as it is, and so is
+/// the band, identically, when nothing was lifted.
+Band liftBandAggregates(
+  Band band,
+  String? Function(JetCalculation calc, String inner) register,
+) {
+  bool changed = false;
+  final List<ReportElement> els = <ReportElement>[];
+  for (final ReportElement e in band.elements) {
+    if (e is TextElement && e.expression != null) {
+      final String expr = e.expression!;
+      try {
+        Expression.parse(expr);
+      } on ExpressionException {
+        els.add(e);
+        continue;
+      }
+      final String next = _expandInlineAggregates(expr, register);
+      if (next != expr) {
+        changed = true;
+        els.add(e.copyWith(expression: () => next));
+        continue;
+      }
+    }
+    els.add(e);
+  }
+  return changed ? band.copyWith(elements: els) : band;
+}
+
 /// Rewrites every inline aggregate call found anywhere in [expr] to a `$V{name}`
 /// reference, obtaining each name from [register] (which also synthesizes the
 /// backing variable). Quoted string literals are copied verbatim so an aggregate
@@ -373,31 +404,8 @@ DescendantLift liftDescendantAggregates(
     };
   }
 
-  Band? rewriteBand(Band? band, VariableResetScope scope, String? group) {
-    if (band == null) return null;
-    bool changed = false;
-    final List<ReportElement> els = <ReportElement>[];
-    for (final ReportElement e in band.elements) {
-      if (e is TextElement && e.expression != null) {
-        final String expr = e.expression!;
-        try {
-          Expression.parse(expr);
-        } on ExpressionException {
-          els.add(e);
-          continue;
-        }
-        final String next =
-            _expandInlineAggregates(expr, registrar(scope, group));
-        if (next != expr) {
-          changed = true;
-          els.add(e.copyWith(expression: () => next));
-          continue;
-        }
-      }
-      els.add(e);
-    }
-    return changed ? band.copyWith(elements: els) : band;
-  }
+  Band? rewriteBand(Band? band, VariableResetScope scope, String? group) =>
+      band == null ? null : liftBandAggregates(band, registrar(scope, group));
 
   final Band? summary =
       rewriteBand(def.body.summary, VariableResetScope.report, null);
