@@ -293,14 +293,22 @@ void main() {
     // default, a switch case — without encoding a throwaway definition.
     const int version = JetReportFormat.schemaVersion;
     // A document is stamped with the lowest version that holds it: never
-    // newer than the constant, and the constant itself for roll paper.
+    // newer than the constant, and the constant itself for a report with a chart.
     expect(
       JetReportFormat.encodeDefinition(_detailDef())['schemaVersion']! as int,
       lessThanOrEqualTo(version),
     );
-    final ReportDefinition roll = _detailDef()
-        .copyWith(page: PageFormat.a4Portrait.copyWith(continuous: true));
-    expect(JetReportFormat.encodeDefinition(roll)['schemaVersion'], version);
+    final ReportDefinition withChart = _detailDef(elements: <ReportElement>[
+      const ChartElement(
+        id: 'chart',
+        bounds: JetRect(x: 0, y: 0, width: 200, height: 80),
+        chartType: ChartType.bar,
+        collectionField: 'months',
+        valueExpression: r'$F{revenue}',
+      ),
+    ]);
+    expect(
+        JetReportFormat.encodeDefinition(withChart)['schemaVersion'], version);
   });
 
   test('JetReportDesignerController.rename is the additive 017 mutator', () {

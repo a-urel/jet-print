@@ -14,6 +14,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../data/data_schema.dart';
 import '../domain/report_definition.dart';
+import '../expression/host_functions.dart';
 import '../rendering/engine/rendered_report.dart';
 import '../rendering/text/jet_font.dart';
 import 'controller/jet_report_designer_controller.dart';
@@ -61,6 +62,7 @@ class JetReportWorkspace extends StatefulWidget {
     this.loadingBuilder,
     this.fonts = const <JetFontFamily>[],
     this.showBuiltInFonts = true,
+    this.functions = const <JetFunction>[],
   });
 
   /// The model + undo history shared with the designer canvas and panels.
@@ -118,6 +120,12 @@ class JetReportWorkspace extends StatefulWidget {
   /// `true`; set `false` to offer only your [fonts] catalog (Default stays the
   /// silent render fallback).
   final bool showBuiltInFonts;
+
+  /// The host's own expression functions, forwarded to the nested
+  /// [JetReportDesigner.functions]. The preview computes them through the host's
+  /// [renderReport] callback, so pass the **same** list to
+  /// `RenderOptions.functions` there.
+  final List<JetFunction> functions;
 
   @override
   State<JetReportWorkspace> createState() => _JetReportWorkspaceState();
@@ -223,6 +231,7 @@ class _JetReportWorkspaceState extends State<JetReportWorkspace> {
           dataSchema: widget.dataSchema,
           fonts: widget.fonts,
           showBuiltInFonts: widget.showBuiltInFonts,
+          functions: widget.functions,
           onSaveRequested: widget.onSaveRequested,
           onOpenRequested: widget.onOpenRequested,
           onSelectDataSchema: widget.onSelectDataSchema,

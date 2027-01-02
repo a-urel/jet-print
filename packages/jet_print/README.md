@@ -10,10 +10,12 @@ themselves.
 
 ![The jet_print designer: toolbox, canvas, data fields and property inspector](https://raw.githubusercontent.com/a-urel/jet-print/main/packages/jet_print/doc/screenshots/designer.png)
 
-> **Status: 1.0, stable.** Within `1.x` an upgrade changes no public API, no
+> **Status: stable.** Within `2.x` an upgrade changes no public API, no
 > default, and nothing a report prints for a definition `validate` accepts;
-> anything that would break these promises waits for `2.0`. What counts as
-> breaking is set out in
+> anything that would break these promises waits for `3.0`. There is one
+> exception: a minor release may improve how a chart is drawn inside its box
+> ([decision 0008](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0008-one-chart-look-from-2-0.md)).
+> What counts as breaking is set out in
 > [decision 0004](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0004-what-1-0-must-settle.md),
 > and every change is listed in the [changelog](CHANGELOG.md).
 
@@ -221,9 +223,9 @@ void openReport(JetReportDesignerController controller, String json) =>
     controller.open(JetReportFormat.decodeDefinitionJson(json));
 ```
 
-Each document records the schema version that wrote it, and
-`JetReportFormat.schemaVersion` is the version this build writes. Older
-documents are migrated as they load; a newer one throws
+Each document records the lowest schema version that holds it, and
+`JetReportFormat.schemaVersion` is the newest one this build reads and writes.
+Older documents are migrated as they load; a newer one throws
 `ReportFormatException`.
 
 ## Bind your data
@@ -326,23 +328,27 @@ Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page footer.
 
 ## What you can extend
 
-Four seams are open to your app:
+Five seams are open to your app:
 
 - **Data.** Implement `JetDataSource`, whose `open` returns a `DataSet`
   cursor, to read rows from a database, an API or anything else, and pass it
   to `renderDefinition`.
 - **Fonts.** `RenderOptions.fonts` adds your own font families. The preview,
   PDF and print all draw with the same font files.
+- **Expression functions.** `RenderOptions.functions` takes your own
+  `JetFunction`s, for what only your app can compute, such as a total in words:
+  `{INWORDS(SUM([total]))}`. Pass the same list to `JetReportDesigner.functions`
+  or `JetReportWorkspace.functions`, so that the expression editor offers them.
+  The report saves only the call, never the function.
 - **Elements as they print.** `RenderOptions.onElementPrint` is called for each
   element just before it is painted, with the row it came from, and can change
   or hide it.
 - **The print dialog.** `JetReportPrinter(presenter: ...)` takes a
   `PrintDialogPresenter` that replaces the system print dialog.
 
-Element types and expression functions are not on that list. Both are a fixed
-set that ships with the library: there is no API for registering your own, and
-adding one means changing the
-[jet_print repository](https://github.com/a-urel/jet-print) itself. That keeps
+Element types are not on that list. They are a fixed set that ships with the
+library: there is no API for registering your own, and adding one means changing
+the [jet_print repository](https://github.com/a-urel/jet-print) itself. That keeps
 the saved-JSON format limited to types this library defines, which is how a
 report saved by one version still opens in another.
 
@@ -374,7 +380,8 @@ Printing goes through the [`printing`](https://pub.dev/packages/printing)
 package: a print dialog on macOS, Windows and Linux, the share sheet on iOS and
 Android, and the browser's print dialog on the web. `printReport` returns
 `false` when the user cancels, but on mobile and the web that is best-effort:
-a dismissed dialog may still report success.
+a dismissed dialog may still report success. On the web the library opens the
+browser's dialog itself, without that package.
 
 ## Learn more
 

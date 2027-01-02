@@ -49,8 +49,8 @@ dependencies:
   # The curated offline Google-Fonts catalog (workspace member) — supplies the
   # host-font list demonstrated end-to-end.
   jet_print_google_fonts:
-  # shadcn_ui constraint written by `flutter pub add` (real resolved range).
-  shadcn_ui: ^0.57.1
+  # The library's own range, so that CI can run the app with each minor in it.
+  shadcn_ui: ">=0.56.0 <0.60.0"
 
 dev_dependencies:
   flutter_test:

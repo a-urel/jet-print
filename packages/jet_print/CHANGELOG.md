@@ -4,20 +4,147 @@ All notable changes to the `jet_print` library are documented here. The format i
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.0.0 (unreleased)
+
+Charts have a new layout, and it is the only one. **Every report with a bar,
+line or pie chart prints differently after this upgrade**, without any change
+to the report. Reports without a chart print and save exactly as with `1.1.0`.
+What the upgrade asks of you is under *Migration*.
 
 ### Added
 
+- **Your own expression functions** (#135). `RenderOptions.functions` takes a
+  list of `JetFunction`s: a name, the number of arguments and a Dart function.
+  A report can then read `{INWORDS(SUM([total]))}`, with your app writing the
+  words. `JetReportDesigner.functions` and `JetReportWorkspace.functions` take
+  the same list, and the expression editor offers the functions in a group of
+  their own.
+  - The report saves only the call. An app that does not pass the function
+    prints `!ERR` there, as for any unknown function, and the diagnostics name
+    it.
+  - A wrong number of arguments and anything your function throws print `!ERR`
+    in that element, with a diagnostic; the rest of the report prints.
+  - The names of the built-in functions are reserved. A reserved, malformed or
+    repeated name throws an `ArgumentError` when the render starts.
+- `validate` takes the same list as `functions`, and then reports every call to
+  a function that is neither built in nor in the list. Without it, `validate`
+  says nothing about function names, as before.
+- **A watermark chosen by a parameter** (#136). `Watermark.expression` takes an
+  expression such as `$P{status}`, so one report prints "DRAFT", "CANCELLED" or
+  "COPY" by what the host passes in `RenderOptions.parameters`. An empty result
+  prints no watermark. In the designer, type it in braces in the watermark's
+  text field: `{$P{status}}`.
+  - It can read parameters and call functions, but no field, variable or page
+    number: the mark is the same on every page. One that fails prints `!ERR`,
+    with a diagnostic, and `validate` reports it before that.
+  - `Watermark.text` still prints exactly as written, so every existing
+    watermark prints as before, whatever characters it holds.
+- The expression editor names an unknown function before you insert the
+  expression. `1.1.0` showed it as valid.
 - **`showModeSwitch` hides the Designer | Preview switch.** Pass
   `showModeSwitch: false` to `JetReportDesigner` or `JetReportPreview` to use
   either on its own, without a segment that leads nowhere. Every other toolbar
   action stays. The default is `true`, which shows the switch as before.
 
+### Changed
+
+- **Breaking (output): every chart prints in the new layout.** The chart keeps
+  its place and size on the page, so texts, tables and page breaks around it do
+  not move. Inside its box, an existing chart changes like this:
+  - The title is larger and centred, and the plot or pie below it is smaller.
+    Bars are much narrower, with wide gaps between them. Value labels are
+    centred over their bars, category names under the bar or point, and the
+    legend is one compact, centred row. Lines are thicker, with a marker on
+    each point. Percentages on dark pie slices are white.
+  - The value axis can end at another number and have other steps: one that
+    ended at 2500 may now end at 3000.
+  - **Some numbers read differently.** Bar and line charts keep decimals, with
+    the render locale's decimal separator: `0.12` prints as `0.12`, or `0,12`
+    under `Locale('tr')`, where `1.1.0` rounded it to `0`. Very large numbers
+    are shortened: `1234567890123` prints as `1.23457E+12`, where `1.1.0`
+    printed every digit.
+  - The value axis of a line chart need not start at zero. When the values lie
+    close together it starts just below them, as in Excel: for 2100, 2200 and
+    2400 it starts at 1900, so the same line looks steeper. Bars always start at
+    zero, as before.
+  - A negative value in a bar or line chart is drawn below zero, where `1.1.0`
+    drew it at zero. A pie counts a negative value by its size, where `1.1.0`
+    left the slice out, so the other percentages change too.
+  - Crowded category names are wrapped, turned, cut with `…` or thinned out
+    instead of printed over each other. This gives no warning.
+  - A title or value label that has no room is left out, and one legend entry
+    without room leaves out the whole legend. The render diagnostics then carry
+    one new warning for that chart: `Chart: some texts did not fit and were left
+    out`.
+  - A chart too small for any plot, about 16 pt or less in width or height,
+    prints empty and without a warning.
+  - Pie slices are separated by a thin white outline. On a coloured background
+    it shows as a white ring around the pie, and with very many slices the
+    middle of the pie turns white.
+  - A translucent series colour is drawn as the tint it has on white paper, so
+    what lies behind a bar no longer shows through it.
+
+- **Breaking (file format): a report with a chart or a watermark expression is
+  written at schema version 4.** `1.x` refuses such a file with a
+  `ReportFormatException`, rather than opening it and printing something else.
+  Every other report is written as before. `2.0.0` opens every older file.
+  `JetReportFormat.schemaVersion` is now `4`: the newest version this build
+  reads and writes, not one every document carries.
+
+- **The chart layout may improve within `2.x`.** A minor release may change how
+  a chart is drawn inside its box, with an entry here; a patch release never
+  does. The size of the box, and so the page breaks, the values drawn, and bars
+  starting at zero do not change before `3.0`. Everything else a report prints
+  keeps the full promise of `1.0.0`.
+  [Decision 0008](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0008-one-chart-look-from-2-0.md)
+  records why.
+
+- **Works with `shadcn_ui` 0.56 to 0.59** (#138). `1.1.0` accepted 0.57 only.
+  0.60 and later are not accepted: from there `shadcn_ui` uses the separate
+  `material_ui` package instead of Flutter's own Material library, which the
+  designer still uses, so renaming an object in the designer fails with "No
+  MaterialLocalizations found". They also need Flutter 3.47, and `jet_print`
+  supports 3.44.
+
+- **Two new dependencies, `jet_charts_core` and `jet_core`.** They lay out the
+  charts and are not part of the public API. An app that also takes either of
+  them from git must use the hosted version or a `dependency_overrides` entry,
+  because pub treats the two sources as different packages.
+
 ### Fixed
 
+- **A number pattern with an unfinished part for negative numbers no longer
+  stops the report.** `#,##0.00;-` or `#,##0;` threw a `RangeError` while the
+  report was filled. Such a pattern is now treated like any other malformed
+  one: the text prints its value unformatted, and `FORMAT` prints `!ERR` with a
+  diagnostic. The same holds for a date pattern with `EEEEEE` and for more than
+  18 decimals, which printed wrong digits from 19 on. A complete part for
+  negative numbers repeats the digits: `#,##0.00;-#,##0.00`.
+- **Printing on the web no longer keeps every printed PDF in memory** (#137).
+  `JetReportPrinter` without a presenter now frees the document when the print
+  dialog closes or, where the browser does not tell, at the next print: at most
+  one is held. If you pass your own presenter only to free it, you can drop it.
+- Printing on the web no longer loads pdf.js from a public CDN first, so it also
+  works offline and under a content security policy that blocks that address.
 - **`JetReportPreview.onBack`'s documentation matches what it does.** It said a
   null `onBack` shows no back button; the switch's Designer segment is in fact
   shown disabled.
+
+### Migration
+
+- **No code changes.** Nothing in the public API of `1.1.0` was removed or
+  renamed.
+- **No report needs editing.** Every saved report opens, and its charts take the
+  new layout. Preview the reports that have charts before you ship the upgrade:
+  look for a missing title or legend in a small chart, and for a line whose axis
+  no longer starts at zero. Make the chart larger where a text is left out.
+- **Keep the PDF of anything that must not change**, an issued invoice for
+  example. The old layout is not available in `2.x`. A host that cannot accept
+  the change stays on `1.1.0`.
+- **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
+  report with a chart, `1.x` can no longer open it. A chart report that `2.0.0`
+  has not saved yet still opens in both, and prints the old picture in one and
+  the new one in the other.
 
 ## 1.1.0
 

@@ -4,9 +4,13 @@ A new `{NAME(…)}` the engine evaluates and the fx editor offers — and why th
 
 The language itself is [page 02](../02-binding-data.md); the fx editor's
 projection of it is [page 10](../10-designer-seams.md). This page is the
-sequence, and it is a library-internal one: `JetFunctionRegistry` is not
-exported and no public entry point accepts one, so this recipe is for work
-inside `packages/jet_print`, not for a host.
+sequence for a function the library ships. An app that needs its own does not
+come here: it passes a `JetFunction` through `RenderOptions.functions`
+([decision 0009](../decisions/0009-hosts-may-register-expression-functions.md)).
+
+**Do not add the new name to `reservedFunctionNames`** in
+`expression/host_functions.dart`. An app may already have a function of that
+name, and its own must keep winning until the next major version.
 
 ## The sequence
 

@@ -6,9 +6,10 @@ name: CI
 # (including goldens) and the dart format gate; Ubuntu, Windows and Chrome run
 # the suite with the golden surface excluded, and Android and iOS only build.
 # A floor job repeats the Ubuntu leg under the oldest Flutter the pubspecs
-# accept.
-# Every leg but the manual update-goldens one builds the playground app, to
-# prove the native plugin toolchain links per platform.
+# accept, and a shadcn-ui job repeats its tests with each shadcn_ui minor the
+# library allows.
+# Every leg but shadcn-ui and the manual update-goldens builds the playground
+# app, to prove the native plugin toolchain links per platform.
 on:
   push:
     branches: [main]
@@ -199,6 +200,47 @@ jobs:
       - name: Build the playground app
         working-directory: apps/jet_print_playground
         run: flutter build linux --debug
+
+      - name: Run tests
+        run: >-
+          flutter test --exclude-tags golden packages/jet_print
+          packages/jet_print_google_fonts apps/jet_print_playground
+
+  shadcn-ui:
+    # One run per shadcn_ui minor in jet_print's range: the oldest version
+    # exactly, then the newest patch of each later minor. The other legs run
+    # the one version in the lockfile. Widening the range in the pubspec means
+    # adding an entry here; test/architecture/shadcn_ui_range_test.dart fails
+    # until both agree.
+    name: shadcn_ui ${{ matrix.shadcn_ui }}
+    if: ${{ !inputs.update_goldens }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shadcn_ui: ["0.56.0", "^0.57.0", "^0.58.0", "^0.59.0"]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - name: Resolve with this shadcn_ui
+        # `upgrade` and not `get`, which would keep the version in the lockfile
+        # wherever the entry allows it. Everything else stays locked.
+        run: |
+          printf 'dependency_overrides:\n  shadcn_ui: "%s"\n' \
+            '${{ matrix.shadcn_ui }}' > pubspec_overrides.yaml
+          flutter pub upgrade shadcn_ui
+          grep -A 7 '^  shadcn_ui:' pubspec.lock
+
+      - name: Analyze (zero warnings)
+        run: flutter analyze
 
       - name: Run tests
         run: >-

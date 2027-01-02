@@ -59,6 +59,7 @@ import '../../l10n/object_display_label.dart';
 import '../../margin_presets.dart';
 import '../../paper_presets.dart';
 import '../../template/value_template_compiler.dart';
+import '../../template/watermark_value.dart';
 import '../region_chrome.dart';
 import '../widgets/editable_label.dart';
 import 'barcode_symbology_label.dart';
@@ -936,7 +937,8 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
     ];
     if (wm == null) return out;
 
-    final bool isImage = wm.imageBytes != null && wm.text == null;
+    final bool isImage =
+        wm.imageBytes != null && wm.text == null && wm.expression == null;
     if (isImage) {
       out
         ..add(const SizedBox(height: 10))
@@ -962,10 +964,13 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
           Expanded(
             child: _TextInput(
               fieldKey: const ValueKey<String>('$_p.field.watermarkText'),
-              value: wm.text ?? '',
+              value: switch (wm.expression) {
+                final String e => displayWatermarkExpression(e),
+                null => displayWatermarkText(wm.text ?? ''),
+              },
               placeholder: l10n.watermarkDefaultText,
               onCommit: (String v) =>
-                  controller.setWatermark(wm.copyWith(text: v)),
+                  controller.setWatermark(_watermarkWith(wm, v)),
             ),
           ),
           const SizedBox(width: 8),
@@ -1004,6 +1009,22 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
       ));
     return out;
   }
+
+  /// [wm] showing what was typed, [raw]. Built directly where the fixed text
+  /// goes, which `copyWith` cannot clear.
+  static Watermark _watermarkWith(Watermark wm, String raw) =>
+      switch (parseWatermarkValue(raw)) {
+        LiteralValue(:final String text) =>
+          wm.copyWith(text: text, expression: () => null),
+        BindingValue(:final String expression) => Watermark(
+            expression: expression,
+            textStyle: wm.textStyle,
+            imageBytes: wm.imageBytes,
+            imageFit: wm.imageFit,
+            opacity: wm.opacity,
+            angleDegrees: wm.angleDegrees,
+          ),
+      };
 
   Widget _watermarkOpacity(
     JetReportDesignerController controller,

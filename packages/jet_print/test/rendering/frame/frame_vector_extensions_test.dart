@@ -62,6 +62,19 @@ Future<String> _pdfContent(List<FramePrimitive> primitives) async {
   return PdfInspector(await painter.save()).contentOf(0);
 }
 
+/// A right-angled peak at (50, 50), stroked 20 wide.
+PathPrimitive _peak(bool roundJoin) => PathPrimitive(
+      bounds: const JetRect(x: 20, y: 50, width: 60, height: 30),
+      commands: const <PathCommand>[
+        MoveTo(JetOffset(20, 80)),
+        LineTo(JetOffset(50, 50)),
+        LineTo(JetOffset(80, 80)),
+      ],
+      stroke: _red,
+      strokeWidth: 20,
+      roundJoin: roundJoin,
+    );
+
 /// Alpha of the pixel at ([x], [y]) after rasterizing at scale 1.
 Future<int> _alphaAt(List<FramePrimitive> primitives, int x, int y) async {
   final Uint8List png = await PageRasterizer().rasterize(
@@ -185,6 +198,15 @@ void main() {
       expect(c.indexOf('W'), lessThan(c.lastIndexOf('f')));
     });
 
+    test('roundJoin writes a round join, scoped by q/Q; without it none is set',
+        () async {
+      final String round = await _pdfContent(<FramePrimitive>[_peak(true)]);
+      expect(round, matches(RegExp(r'\b1 j\b')));
+      expect(round.lastIndexOf('Q'), greaterThan(round.indexOf('1 j')));
+      expect(await _pdfContent(<FramePrimitive>[_peak(false)]),
+          isNot(matches(RegExp(r'\d j\b'))));
+    });
+
     test('ArcTo becomes cubic curves', () async {
       final String c = await _pdfContent(const <FramePrimitive>[
         PathPrimitive(
@@ -225,6 +247,14 @@ void main() {
       expect(await _alphaAt(prims, 5, 50), 255, reason: 'inside a dash');
       expect(await _alphaAt(prims, 15, 50), 0, reason: 'inside a gap');
       expect(await _alphaAt(prims, 25, 50), 255, reason: 'next dash');
+    });
+
+    test('roundJoin rounds the corner of a stroke', () async {
+      // The square corner's outer tip is at (50, 50 - 10 * sqrt 2) = (50, 35.9);
+      // the round one ends at (50, 40).
+      expect(await _alphaAt(<FramePrimitive>[_peak(false)], 50, 37), 255);
+      expect(await _alphaAt(<FramePrimitive>[_peak(true)], 50, 37), 0);
+      expect(await _alphaAt(<FramePrimitive>[_peak(true)], 50, 42), 255);
     });
 
     test('ArcTo fills a half disc', () async {

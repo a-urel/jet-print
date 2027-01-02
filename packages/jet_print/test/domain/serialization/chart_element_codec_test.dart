@@ -50,6 +50,25 @@ void main() {
     expect(codec.toJson(el).containsKey('points'), isFalse);
   });
 
+  // Builds of the unreleased 1.2.0 wrote a `look` ("classic" or "modern").
+  // There is one layout now, so whatever the key says the chart opens and the
+  // key is not written back.
+  for (final Object? look in <Object?>['modern', 'classic', 'retro', 3, null]) {
+    test('a saved "look" of $look is ignored and not written back', () {
+      const ChartElement plain = ChartElement(
+          id: 'c4',
+          bounds: JetRect(x: 0, y: 0, width: 10, height: 10),
+          chartType: ChartType.bar,
+          collectionField: 'm',
+          valueExpression: r'$F{v}');
+      final Map<String, Object?> json = codec.toJson(plain);
+      final ChartElement opened =
+          codec.fromJson(<String, Object?>{...json, 'look': look});
+      expect(opened, plain);
+      expect(codec.toJson(opened), json);
+    });
+  }
+
   // Regression: an unrecognized chartType (one a newer build added) loaded as
   // bar and re-saved as "bar", silently replacing the author's choice.
   group('an unknown chartType survives a load/save round-trip', () {

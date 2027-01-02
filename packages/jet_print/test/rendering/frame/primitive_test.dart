@@ -60,6 +60,19 @@ void main() {
     expect(p1, p2);
   });
 
+  test('a round join is part of a path\'s value, and off unless asked for', () {
+    PathPrimitive path({bool? roundJoin}) => roundJoin == null
+        ? const PathPrimitive(
+            bounds: JetRect(x: 0, y: 0, width: 5, height: 5),
+            commands: <PathCommand>[])
+        : PathPrimitive(
+            bounds: const JetRect(x: 0, y: 0, width: 5, height: 5),
+            commands: const <PathCommand>[],
+            roundJoin: roundJoin);
+    expect(path(), path(roundJoin: false));
+    expect(path(), isNot(path(roundJoin: true)));
+  });
+
   test('image primitive compares its bytes by value', () {
     final ImagePrimitive i1 = ImagePrimitive(
         bounds: const JetRect(x: 0, y: 0, width: 8, height: 8),

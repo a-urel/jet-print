@@ -34,11 +34,13 @@ abstract final class JetReportFormat {
   /// older one forward, and rejects a newer one.
   ///
   /// [encodeDefinition] stamps each document with the lowest version that
-  /// holds it, as the first key, `schemaVersion`: `3` for a report on roll
-  /// paper (`PageFormat.continuous`), and `2` for every other report, exactly
-  /// as builds before roll paper wrote it. So a report a `1.0` build could
-  /// open, it still can, and a roll report it could not represent is refused
-  /// there rather than opened as a sheet and flattened on save.
+  /// holds it, as the first key, `schemaVersion`: `4` for a report with a
+  /// chart or a `Watermark.expression`, else `3` for one on roll paper
+  /// (`PageFormat.continuous`), and `2` for every other report, exactly as builds before roll paper wrote it. So
+  /// a report an older build prints the same way, it can still open. One it
+  /// would change is refused there: a chart report by 1.x, which lays charts
+  /// out another way, a watermark expression by 1.x, which would leave the mark
+  /// out, and a roll report by a build that knows only sheets.
   ///
   /// A host that stores reports can keep the stamped version beside each one
   /// — a `schema_version` column, say — and compare it with this constant to
@@ -62,7 +64,7 @@ abstract final class JetReportFormat {
     return registry;
   }
 
-  // --- Reified model (schema v2, v3 for roll paper) ------------
+  // --- Reified model (schema v2, v3 for roll paper, v4 for a chart) ---
   // The same pre-wired element registry serves both formats. A v1 document
   // (schemaVersion 1) is walked forward by the 1→2 migration into a
   // [ReportDefinition]; a v2 document decodes the section tree directly.

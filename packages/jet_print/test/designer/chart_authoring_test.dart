@@ -134,6 +134,15 @@ void main() {
     expect(_chart(c).valueExpression, r'$F{profit}');
   });
 
+  // There is one chart layout (docs/decisions/0008), so there is no choice.
+  testWidgets('the inspector offers no look', (WidgetTester tester) async {
+    await _pump(tester);
+    expect(find.text('Type'), findsWidgets, reason: 'the section is open');
+    expect(find.byKey(const ValueKey<String>('$_p.field.chartLook.c1')),
+        findsNothing);
+    expect(find.text('Look'), findsNothing);
+  });
+
   // Regression: the inspector committed `title: null` for an emptied field, and
   // `setChartOptions` reads null as "leave unchanged", so the title stuck.
   testWidgets('emptying the title field clears the chart title',

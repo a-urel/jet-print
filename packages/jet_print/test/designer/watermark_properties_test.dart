@@ -82,6 +82,38 @@ void main() {
     expect(c.definition.furniture.watermark?.text, 'DRAFT');
   });
 
+  testWidgets('a text in braces becomes an expression, and back',
+      (WidgetTester tester) async {
+    final JetReportDesignerController c = await pumpDesignerWith(tester);
+    c.setWatermark(const Watermark(
+        text: 'DRAFT', opacity: 0.3, textStyle: JetTextStyle(fontSize: 64)));
+    await _openProperties(tester);
+    c.selectReport();
+    await tester.pumpAndSettle();
+    Future<Watermark> commit(String text) async {
+      await tester.enterText(_editable('watermarkText'), text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      return c.definition.furniture.watermark!;
+    }
+
+    final Watermark bound = await commit(r'{$P{status}}');
+    expect(bound.expression, r'$P{status}');
+    expect(bound.text, isNull);
+    expect(bound.opacity, 0.3);
+    expect(
+        tester.widget<EditableText>(_editable('watermarkText')).controller.text,
+        r'{$P{status}}');
+
+    final Watermark fixed = await commit('COPY');
+    expect(fixed.expression, isNull);
+    expect(fixed.text, 'COPY');
+    expect(fixed.opacity, 0.3);
+
+    c.undo();
+    expect(c.definition.furniture.watermark, bound);
+  });
+
   testWidgets('editing opacity commits to the model',
       (WidgetTester tester) async {
     final JetReportDesignerController c = await pumpDesignerWith(tester);

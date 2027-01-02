@@ -16,10 +16,6 @@ final PageFormat _roll =
     PageFormat.a4Portrait.copyWith(width: 226.77, continuous: true);
 
 void main() {
-  test('this build reads and writes up to schema version 3', () {
-    expect(JetReportFormat.schemaVersion, 3);
-  });
-
   test('a sheet report is still written at version 2, byte-for-byte as before',
       () {
     final Map<String, Object?> json =
@@ -49,10 +45,10 @@ void main() {
     expect(JetReportFormat.encodeDefinition(back), equals(rollJson));
   });
 
-  test('a document newer than version 3 is still refused', () {
+  test('a document newer than this build is still refused', () {
     final Map<String, Object?> json =
         JetReportFormat.encodeDefinition(_report(_roll));
-    json['schemaVersion'] = 4;
+    json['schemaVersion'] = JetReportFormat.schemaVersion + 1;
     expect(() => JetReportFormat.decodeDefinition(json),
         throwsA(isA<ReportFormatException>()));
   });

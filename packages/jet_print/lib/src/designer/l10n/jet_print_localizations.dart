@@ -587,6 +587,12 @@ abstract class JetPrintLocalizations {
   /// **'Aggregate'**
   String get exprGroupAggregate;
 
+  /// Label for the group of functions added by the host application in the expression editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Application'**
+  String get exprGroupHost;
+
   /// Status shown when the expression is valid.
   ///
   /// In en, this message translates to:
@@ -604,6 +610,12 @@ abstract class JetPrintLocalizations {
   /// In en, this message translates to:
   /// **'Field not in the data source: {name}'**
   String exprStatusUnresolved(String name);
+
+  /// Status shown when the expression calls a function that does not exist.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown function: {name}'**
+  String exprStatusUnknownFunction(String name);
 
   /// Cancel button in the expression editor.
   ///

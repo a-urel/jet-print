@@ -1,6 +1,6 @@
 # 0002 — The extension seam stays closed for 1.0
 
-**Status:** Accepted — 2026-09-21
+**Status:** Superseded by 0009 — accepted 2026-09-21
 
 ## Context
 

@@ -1,15 +1,22 @@
-// ChartElementRenderer: measure returns box; bar→RectPrimitives+LinePrimitives;
-// line→PathPrimitive; pie→PathPrimitives per slice; empty series doesn't throw.
+// ChartElementRenderer: measure returns the box; a bar chart fills one shape
+// per point, a line chart strokes a path, a pie fills one per slice; a chart
+// without points draws a placeholder.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/src/domain/elements/chart_element.dart';
 import 'package:jet_print/src/domain/geometry.dart';
 import 'package:jet_print/src/domain/page_format.dart';
+import 'package:jet_print/src/domain/styles/color.dart';
 import 'package:jet_print/src/rendering/elements/render_context.dart';
 import 'package:jet_print/src/rendering/elements/renderers/chart_element_renderer.dart';
 import 'package:jet_print/src/rendering/frame/frame_builder.dart';
 import 'package:jet_print/src/rendering/frame/primitive.dart';
 import 'package:jet_print/src/rendering/text/font_registry.dart';
 import 'package:jet_print/src/rendering/text/metrics_text_measurer.dart';
+
+import '../../../support/workspace.dart';
+import '../chart/chart_placeholders.dart';
 
 void main() {
   final RenderContext ctx = RenderContext(
@@ -37,28 +44,47 @@ void main() {
     );
   });
 
-  test('bar: one RectPrimitive per point (plus axis chrome)', () {
+  List<FramePrimitive> emit(ChartElement el) {
     final FrameBuilder out = FrameBuilder(PageFormat.a4Portrait);
-    renderer.emit(chart(ChartType.bar), ctx, bounds, out);
-    final List<FramePrimitive> prims = out.build().primitives;
-    final Iterable<RectPrimitive> rects =
-        prims.whereType<RectPrimitive>().where((r) => r.elementId == 'c1');
-    expect(rects.length, greaterThanOrEqualTo(3));
-    // value axis gridlines are present
-    expect(prims.whereType<LinePrimitive>(), isNotEmpty);
+    renderer.emit(el, ctx, bounds, out);
+    return out.build().primitives;
+  }
+
+  /// The fills of every rectangle and path of element `c1`, in paint order.
+  List<JetColor> fills(List<FramePrimitive> primitives) => <JetColor>[
+        for (final FramePrimitive p in primitives)
+          if (p.elementId == 'c1')
+            if (switch (p) {
+              RectPrimitive() => p.fill,
+              PathPrimitive() => p.fill,
+              _ => null,
+            }
+                case final JetColor fill?)
+              fill,
+      ];
+
+  test('bar: one shape in the series colour per point, over gridlines', () {
+    final List<FramePrimitive> prims = emit(chart(ChartType.bar));
+    expect(fills(prims).where((JetColor c) => c == kDefaultChartColor),
+        hasLength(3));
+    expect(
+        prims.whereType<PathPrimitive>().where((PathPrimitive p) =>
+            p.fill == null &&
+            p.stroke != null &&
+            p.stroke != kDefaultChartColor),
+        isNotEmpty);
   });
 
-  test('line: emits a PathPrimitive polyline', () {
-    final FrameBuilder out = FrameBuilder(PageFormat.a4Portrait);
-    renderer.emit(chart(ChartType.line), ctx, bounds, out);
-    expect(out.build().primitives.whereType<PathPrimitive>(), isNotEmpty);
+  test('line: strokes one path in the series colour', () {
+    expect(
+        emit(chart(ChartType.line)).whereType<PathPrimitive>().where(
+            (PathPrimitive p) =>
+                p.fill == null && p.stroke == kDefaultChartColor),
+        hasLength(1));
   });
 
-  test('pie: one PathPrimitive per slice', () {
-    final FrameBuilder out = FrameBuilder(PageFormat.a4Portrait);
-    renderer.emit(chart(ChartType.pie), ctx, bounds, out);
-    expect(out.build().primitives.whereType<PathPrimitive>().length,
-        greaterThanOrEqualTo(3));
+  test('pie: one path per slice, in the palette order', () {
+    expect(fills(emit(chart(ChartType.pie))), kChartPalette.take(3));
   });
 
   List<FramePrimitive> placeholderPrims(ChartType type) {
@@ -178,5 +204,23 @@ void main() {
     final int textsOff = primsOff.whereType<TextRunPrimitive>().length;
     final int textsOn = primsOn.whereType<TextRunPrimitive>().length;
     expect(textsOn, greaterThan(textsOff));
+  });
+
+  // Recorded at b717c17f, before jet_charts_core was used here. The design
+  // canvas shows these, so a change here is a change of every canvas golden.
+  test('a chart without points draws the recorded placeholder', () {
+    expect(
+        chartPlaceholdersText(),
+        File('${findWorkspaceRoot().path}/packages/jet_print/test/fixtures/'
+                'chart_placeholders_b717c17f.txt')
+            .readAsStringSync());
+  }, testOn: 'vm');
+
+  test('a chart draws its title once', () {
+    final Iterable<TextRunPrimitive> titles =
+        emit(chart(ChartType.bar).copyWith(title: () => 'Sales'))
+            .whereType<TextRunPrimitive>()
+            .where((TextRunPrimitive t) => t.lines.first.text == 'Sales');
+    expect(titles, hasLength(1));
   });
 }

@@ -186,6 +186,7 @@ final class PathPrimitive extends FramePrimitive {
     this.stroke,
     this.strokeWidth = 1.0,
     this.dashPattern,
+    this.roundJoin = false,
     super.elementId,
     super.rotation,
     super.clip,
@@ -207,9 +208,26 @@ final class PathPrimitive extends FramePrimitive {
   /// solid stroke. Never affects the fill.
   final List<double>? dashPattern;
 
+  /// Whether the corners of the stroke are round.
+  ///
+  /// False leaves each backend its own default, a miter cut off at a limit, and
+  /// those limits differ: 4 times the stroke width on the canvas, 10 in a PDF.
+  /// So a corner between about 11 and 29 degrees is cut off on the canvas and
+  /// spikes in a PDF.
+  /// It stays the default because existing reports must keep their output
+  /// (`docs/decisions/0004`).
+  final bool roundJoin;
+
   @override
-  List<Object?> get props =>
-      <Object?>[...baseProps, fill, stroke, strokeWidth, dashPattern, commands];
+  List<Object?> get props => <Object?>[
+        ...baseProps,
+        fill,
+        stroke,
+        strokeWidth,
+        dashPattern,
+        roundJoin,
+        commands,
+      ];
 
   @override
   String toString() => 'PathPrimitive($bounds, ${commands.length} cmds)';

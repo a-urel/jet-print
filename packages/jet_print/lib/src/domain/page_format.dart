@@ -58,9 +58,9 @@ class PageFormat with ValueEquality {
   /// grid lays every label on a single page.
   ///
   /// Serialized only when `true`, so a sheet page's JSON is unchanged. A report
-  /// whose page sets it is written at report schema version 3, which a build
-  /// older than this field refuses rather than reading it as a sheet [height]
-  /// tall and dropping the key when it saves; every other report stays at 2.
+  /// whose page sets it is written at report schema version 3 or newer, which
+  /// a build older than this field refuses rather than reading it as a sheet
+  /// [height] tall and dropping the key when it saves.
   final bool continuous;
 
   /// Returns a copy with the given fields replaced and the rest preserved.

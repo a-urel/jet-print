@@ -99,8 +99,11 @@ test is the thing to argue with — change it deliberately and say so.
   either.
 
 - **Third-party packages stay behind one adapter.** `package:barcode` is reachable
-  only from `lib/src/rendering/elements/barcode/package_barcode_encoder.dart`.
-  Enforced by `test/architecture/barcode_dependency_isolation_test.dart`.
+  only from `lib/src/rendering/elements/barcode/package_barcode_encoder.dart`,
+  and `package:jet_charts_core` and `package:jet_core` only from the directory
+  `lib/src/rendering/elements/chart/`.
+  Enforced by `test/architecture/barcode_dependency_isolation_test.dart` and
+  `test/architecture/jet_charts_dependency_isolation_test.dart`.
 
 - **User-visible changes update `packages/jet_print/CHANGELOG.md`** in the same
   change, and public symbols carry dartdoc.
@@ -114,7 +117,7 @@ test is the thing to argue with — change it deliberately and say so.
 | `data/` | ~15 | Data-source seam: `JetDataSource` and its in-memory / JSON / object / paged implementations, `JetDataSchema`, `FieldDef`, `DataSet` cursors. Pure Dart. |
 | `rendering/` | ~60 | Fill → layout → paint. `report_filler` binds data, `report_layouter` paginates, `paint/` records pictures, `export/` writes PDF/PNG, `crosstab/` plans pivots, `text/` does fonts and metrics. |
 | `designer/` | ~145 | The interactive surface: `canvas/`, `controller/` (commands + undo/redo), `layout/` (panels, inspectors), `preview/`, `interaction/`, `l10n/`, `template/`. |
-| `print/` | 1 | `JetReportPrinter` — the injectable system-printing seam. |
+| `print/` | 3 | `JetReportPrinter` — the injectable system-printing seam — and the browser's own print path. |
 
 Tests mirror this, to the same order of magnitude: `test/domain` (~55),
 `test/expression` (~30), `test/data` (~15), `test/rendering` (~100),
@@ -124,7 +127,7 @@ and ~30 in the playground.
 These are deliberately approximate. An exact count is wrong the moment the next
 file lands, silently, with nothing failing — which is how every number in this
 file drifted before — and what the figures are for is relative weight: the
-designer dwarfs everything, `print/` is one file. Re-derive with
+designer dwarfs everything, `print/` is three files. Re-derive with
 `find packages/jet_print/test -name '*_test.dart' | wc -l` if you need the
 precise number; don't paste it back in.
 
@@ -136,6 +139,7 @@ name — and the list is the point, so a new guard belongs in it:
 |---|---|
 | `layer_boundaries_test.dart` | dependencies point inward; only four rendering files touch `dart:ui` |
 | `barcode_dependency_isolation_test.dart` | `package:barcode` is reachable from one adapter |
+| `jet_charts_dependency_isolation_test.dart` | `package:jet_charts_core` and `package:jet_core` are reachable from one directory, and the barrel exports nothing from it |
 | `built_in_element_registration_test.dart` | the two built-in element lists cannot drift apart |
 | `canvas_painter_single_construction_test.dart` | one place builds a `CanvasPainter`, so one place releases it |
 | `cache_key_isolation_test.dart` | nothing caches on a frame primitive, whose `==` walks its lists |
@@ -146,6 +150,7 @@ name — and the list is the point, so a new guard belongs in it:
 | `documented_claims_test.dart` | the structural claims `docs/` states, each naming the page to update |
 | `guard_table_completeness_test.dart` | this table names every guard in `test/architecture`, and only those |
 | `agent_rule_copies_test.dart` | the Flutter agent rules exist once, and every per-agent copy matches |
+| `shadcn_ui_range_test.dart` | the `shadcn_ui` range in the pubspec is the one CI tests, a run per minor |
 | `platform_claim_test.dart` | the pubspec declares the six platforms 1.0 claims, and each has a CI leg that builds it |
 
 And two of the tests at the `test/` root sit there rather than in a seam because
@@ -282,9 +287,12 @@ Take the row, not the front door.
 | **Add a playground demo** | [`docs/recipes/add-playground-demo.md`](docs/recipes/add-playground-demo.md) |
 | **A golden failed** | [`docs/recipes/update-goldens.md`](docs/recipes/update-goldens.md) |
 
-The element and expression registries are first-party: no host can register a
-type or function, so adding one is a change to this repository, made with the
-two recipes above ([`decisions/0002`](docs/decisions/0002-extension-seam-closed-for-1-0.md)).
+The element registry is first-party: no host can register a type, so adding one
+is a change to this repository
+([`decisions/0002`](docs/decisions/0002-extension-seam-closed-for-1-0.md)). A
+host does add its own expression functions, through `RenderOptions.functions`
+([`decisions/0009`](docs/decisions/0009-hosts-may-register-expression-functions.md));
+the recipe above is for a function the library itself ships.
 
 ## Going deeper
 

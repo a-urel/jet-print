@@ -36,7 +36,7 @@ jet-print/
 │                                 #   · rendering · designer · print)
 ├── packages/jet_print_google_fonts/  # optional offline font catalog (unpublished)
 └── apps/jet_print_playground/   # playground app (consumer; desktop · web · mobile)
-    └── lib/*_sample.dart        # twelve worked samples: invoice, labels,
+    └── lib/*_sample.dart        # worked samples: invoice, labels,
                                   #   barcodes, charts, pivot, ledger, payroll, …
 ```
 
@@ -66,7 +66,7 @@ flutter pub get        # run from the repository root (single root lockfile)
 cd apps/jet_print_playground && flutter run -d macos    # or: -d chrome, windows, linux, …
 ```
 
-The app shows the report designer with twelve worked samples (invoice, labels,
+The app shows the report designer with worked samples (invoice, labels,
 barcodes, charts, a pivot table, a ledger, payroll, a menu, nested lists, a
 packing slip, …) you can edit, preview, export, and print.
 

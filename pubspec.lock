@@ -301,6 +301,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.20.3"
+  jet_charts_core:
+    dependency: transitive
+    description:
+      name: jet_charts_core
+      sha256: cb4ba1d8d814ea1f62c22ba328f1eb1303a3158ff1da3c503937deb6ffd10698
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
+  jet_core:
+    dependency: transitive
+    description:
+      name: jet_core
+      sha256: "541eb661b71e91ce495372d23a5560e8219c12c4edbf50cb41c7e08eb8b3064a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   jni:
     dependency: transitive
     description:

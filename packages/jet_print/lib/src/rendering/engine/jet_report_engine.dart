@@ -11,6 +11,9 @@ import '../../data/jet_data_source.dart';
 import '../../domain/report_definition.dart';
 import '../../domain/report_parameter.dart';
 import '../../expression/format/apply_jet_format.dart';
+import '../../expression/function_registry.dart';
+import '../../expression/functions/built_in_functions.dart';
+import '../../expression/host_functions.dart';
 import '../fill/report_diagnostics.dart';
 import '../fill/report_filler.dart';
 import '../layout/report_layouter.dart';
@@ -79,6 +82,11 @@ class JetReportEngine {
     final FontRegistry fonts = FontRegistry()
       ..registerDefault()
       ..registerHostFonts(options.fonts);
+    // Likewise one function table per render, shared by the fill and the page
+    // builds: the built-ins, then the host's.
+    final JetFunctionRegistry functions = JetFunctionRegistry();
+    registerBuiltInFunctions(functions);
+    registerHostFunctions(functions, options.functions);
     final ReportDiagnostics paramDiagnostics = ReportDiagnostics();
     final Map<String, Object?> params =
         _effectiveParameters(definition, options, paramDiagnostics);
@@ -87,7 +95,7 @@ class JetReportEngine {
     T scoped<T>(T Function() body) => _withLocale(
         localeTag, () => runWithCurrencySymbol(options.currencySymbol, body));
     final FillResult fill = scoped(
-      () => ReportFiller().fillDefinition(
+      () => ReportFiller(functions: functions).fillDefinition(
         definition,
         source,
         params: params,
@@ -96,7 +104,8 @@ class JetReportEngine {
       ),
     );
     final LazyLayout lazy = scoped(
-      () => ReportLayouter(measurer: MetricsTextMeasurer(fonts))
+      () => ReportLayouter(
+              measurer: MetricsTextMeasurer(fonts), functions: functions)
           .layoutLazyDefinition(definition, fill.report,
               onElementPrint: options.onElementPrint),
     );

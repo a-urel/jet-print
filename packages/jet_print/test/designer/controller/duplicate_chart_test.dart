@@ -61,13 +61,19 @@ void main() {
   });
 
   test('copy + paste clones a chart as a typed ChartElement', () {
-    final JetReportDesignerController c = _open()..select('chart1');
+    final JetReportDesignerController c = _open()
+      ..setChartOptions('chart1',
+          showLegend: true, seriesColor: const JetColor(0xFF112233))
+      ..select('chart1');
     c.copy();
     c.paste();
 
     final List<ReportElement> els = _els(c);
     expect(els.length, 2);
-    expect(els[1], isA<ChartElement>());
+    final ChartElement copy = els[1] as ChartElement;
+    expect(copy.title, 'Revenue');
+    expect(copy.showLegend, isTrue);
+    expect(copy.seriesColor, const JetColor(0xFF112233));
     c.dispose();
   });
 }

@@ -11,6 +11,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../data/binding_scope.dart';
 import '../../../data/field_def.dart';
 import '../../../expression/expression.dart';
+import '../../../expression/host_functions.dart';
+import '../../designer_function_scope.dart';
 import '../../l10n/jet_print_localizations.dart';
 import '../../template/expression_function_catalog.dart';
 import '../../template/value_template_compiler.dart';
@@ -22,7 +24,8 @@ const String _k = 'jet_print.designer.exprEditor';
 /// resolvable name set; [fields] is the in-scope field palette.
 /// [descendantOperands] is the set of descendant leaf names valid as aggregate
 /// operands; [descendantFields] is the palette of marked deeper
-/// field buttons.
+/// field buttons. The host's functions are read from the [DesignerFunctionScope]
+/// above [context], which the sheet's own route no longer sees.
 Future<String?> showExpressionEditor(
   BuildContext context, {
   required String initialText,
@@ -31,6 +34,7 @@ Future<String?> showExpressionEditor(
   Set<String> descendantOperands = const <String>{},
   List<FieldDef> descendantFields = const <FieldDef>[],
 }) {
+  final List<JetFunction> functions = DesignerFunctionScope.read(context);
   return showShadSheet<String>(
     context: context,
     side: ShadSheetSide.right,
@@ -40,6 +44,7 @@ Future<String?> showExpressionEditor(
       fields: fields,
       descendantOperands: descendantOperands,
       descendantFields: descendantFields,
+      functions: functions,
     ),
   );
 }
@@ -67,23 +72,39 @@ class StatusUnresolved extends EditorStatus {
   final String name;
 }
 
+/// The text is a well-formed binding whose fields are in scope, but it calls
+/// [name], which is neither built in nor one of the host's functions.
+class StatusUnknownFunction extends EditorStatus {
+  const StatusUnknownFunction(this.name);
+
+  /// The first called name nothing answers.
+  final String name;
+}
+
 /// Pure status computation, unit-testable independent of the widget.
 /// - A binding (`{…}` / `[field]`): every `$F{}` ref must resolve — it is
 ///   resolvable when it is in [names], or when it is an aggregate operand and a
 ///   [descendantOperands] leaf. A bare descendant ref (not an
 ///   aggregate operand) stays unresolved. First out-of-scope ref →
 ///   unresolved(that name).
+/// - A binding whose fields resolve but which calls a name that is neither built
+///   in nor in [functions] → unknown function(that name).
 /// - A `{…}`-wrapped value that does NOT parse to a binding → syntax error.
 /// - Plain literal text → valid.
 EditorStatus statusFor(String text, Set<String> names,
-    {Set<String> descendantOperands = const <String>{}}) {
+    {Set<String> descendantOperands = const <String>{},
+    List<JetFunction> functions = const <JetFunction>[]}) {
   final ValueParse parse = parseValueField(text);
   if (parse is BindingValue) {
     Set<String> operandRefs;
+    Set<String> calls;
     try {
-      operandRefs = Expression.parse(parse.expression).aggregateOperandFields;
+      final Expression parsed = Expression.parse(parse.expression);
+      operandRefs = parsed.aggregateOperandFields;
+      calls = parsed.calledFunctions;
     } on Object {
       operandRefs = const <String>{};
+      calls = const <String>{};
     }
     for (final String ref in fieldRefsIn(parse.expression)) {
       if (names.contains(ref)) continue;
@@ -91,6 +112,10 @@ EditorStatus statusFor(String text, Set<String> names,
         continue;
       }
       return StatusUnresolved(ref);
+    }
+    final bool Function(String) isKnown = functionNameLookup(functions);
+    for (final String name in calls) {
+      if (!isKnown(name)) return StatusUnknownFunction(name);
     }
     return const StatusValid();
   }
@@ -108,6 +133,7 @@ class _ExpressionEditorDialog extends StatefulWidget {
     required this.fields,
     this.descendantOperands = const <String>{},
     this.descendantFields = const <FieldDef>[],
+    this.functions = const <JetFunction>[],
   });
 
   final String initialText;
@@ -121,6 +147,9 @@ class _ExpressionEditorDialog extends StatefulWidget {
   /// Fx palette choices for descendant operands — rendered marked as deeper
   /// fields. Empty when [descendantOperands] is empty.
   final List<FieldDef> descendantFields;
+
+  /// The host's own functions: offered in the palette, accepted by the status.
+  final List<JetFunction> functions;
 
   @override
   State<_ExpressionEditorDialog> createState() =>
@@ -136,13 +165,15 @@ class _ExpressionEditorDialogState extends State<_ExpressionEditorDialog> {
   void initState() {
     super.initState();
     _controller.addListener(_onChange);
-    _status = statusFor(_controller.text, widget.resolvableNames,
-        descendantOperands: widget.descendantOperands);
+    _status = _computeStatus();
   }
 
-  void _onChange() => setState(() => _status = statusFor(
-      _controller.text, widget.resolvableNames,
-      descendantOperands: widget.descendantOperands));
+  EditorStatus _computeStatus() =>
+      statusFor(_controller.text, widget.resolvableNames,
+          descendantOperands: widget.descendantOperands,
+          functions: widget.functions);
+
+  void _onChange() => setState(() => _status = _computeStatus());
 
   /// Inserts [snippet] at the caret (replacing any selection) and moves the
   /// caret to [caretInSnippet] within it.
@@ -256,7 +287,10 @@ class _ExpressionEditorDialogState extends State<_ExpressionEditorDialog> {
                   const SizedBox(height: 12),
                   Text(l10n.exprEditorFunctionsLabel),
                   const SizedBox(height: 4),
-                  _FunctionPalette(l10n: l10n, onPick: _insertAtCaret),
+                  _FunctionPalette(
+                      l10n: l10n,
+                      functions: widget.functions,
+                      onPick: _insertAtCaret),
                 ],
               ),
             ),
@@ -282,6 +316,10 @@ class _StatusLine extends StatelessWidget {
           l10n.exprStatusUnresolved(name),
           colors.destructive
         ),
+      StatusUnknownFunction(:final String name) => (
+          l10n.exprStatusUnknownFunction(name),
+          colors.destructive
+        ),
     };
     return Text(text,
         key: const ValueKey<String>('$_k.status'),
@@ -290,8 +328,10 @@ class _StatusLine extends StatelessWidget {
 }
 
 class _FunctionPalette extends StatelessWidget {
-  const _FunctionPalette({required this.l10n, required this.onPick});
+  const _FunctionPalette(
+      {required this.l10n, required this.functions, required this.onPick});
   final JetPrintLocalizations l10n;
+  final List<JetFunction> functions;
   final void Function(String snippet, int caret) onPick;
 
   String _groupLabel(ExpressionFunctionGroup g) => switch (g) {
@@ -299,37 +339,46 @@ class _FunctionPalette extends StatelessWidget {
         ExpressionFunctionGroup.math => l10n.exprGroupMath,
         ExpressionFunctionGroup.logic => l10n.exprGroupLogic,
         ExpressionFunctionGroup.aggregate => l10n.exprGroupAggregate,
+        ExpressionFunctionGroup.host => l10n.exprGroupHost,
       };
 
   @override
   Widget build(BuildContext context) {
+    final List<ExpressionFunction> entries = <ExpressionFunction>[
+      ...expressionFunctionCatalog,
+      ...hostFunctionEntries(functions),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         for (final ExpressionFunctionGroup group
-            in ExpressionFunctionGroup.values) ...<Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 2),
-            child:
-                Text(_groupLabel(group), style: const TextStyle(fontSize: 11)),
-          ),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: <Widget>[
-              for (final ExpressionFunction f in expressionFunctionCatalog)
-                if (f.group == group)
-                  ShadButton.ghost(
-                    // MIN/MAX appear in BOTH math and aggregate groups — key by
-                    // name AND group so the two buttons don't collide.
-                    key: ValueKey<String>('$_k.fn.${f.name}.${group.name}'),
-                    size: ShadButtonSize.sm,
-                    onPressed: () => onPick(f.insertSnippet, f.caretOffset),
-                    child: Text(f.name),
-                  ),
-            ],
-          ),
-        ],
+            in ExpressionFunctionGroup.values)
+          // Only the host group can be empty, and then it has no heading.
+          if (entries
+              .any((ExpressionFunction f) => f.group == group)) ...<Widget>[
+            Padding(
+              key: ValueKey<String>('$_k.group.${group.name}'),
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(_groupLabel(group),
+                  style: const TextStyle(fontSize: 11)),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final ExpressionFunction f in entries)
+                  if (f.group == group)
+                    ShadButton.ghost(
+                      // MIN/MAX appear in BOTH math and aggregate groups — key by
+                      // name AND group so the two buttons don't collide.
+                      key: ValueKey<String>('$_k.fn.${f.name}.${group.name}'),
+                      size: ShadButtonSize.sm,
+                      onPressed: () => onPick(f.insertSnippet, f.caretOffset),
+                      child: Text(f.name),
+                    ),
+              ],
+            ),
+          ],
       ],
     );
   }

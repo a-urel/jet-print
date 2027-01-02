@@ -3,7 +3,8 @@
 // Pins the visual output of the three chart types (bar, line, pie) rendered
 // from a single master row carrying a nested `months` collection — through both
 // the [JetReportPreview] widget path (light theme) and the PNG export path
-// (page 1 at 2x). Public API only; regenerate with `--update-goldens`.
+// (page 1 at 2x). Public API only; `docs/testing.md`, *Goldens*, says which host
+// may regenerate them.
 @Tags(['golden'])
 library;
 

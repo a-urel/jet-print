@@ -301,9 +301,10 @@ extension _ElementInspector on _PropertiesPanelState {
           ),
         ),
       ],
-      // Chart inspector: type picker, binding (collection + expressions), chrome
-      // toggles (showAxes / showValueLabels / showLegend), and series color.
-      // Each control dispatches one setChartOptions call → one undoable step.
+      // Chart inspector: type picker, binding (collection +
+      // expressions), chrome toggles (showAxes / showValueLabels / showLegend),
+      // and series color. Each control dispatches one setChartOptions call → one
+      // undoable step.
       if (element is ChartElement) ...<Widget>[
         const SizedBox(height: 12),
         KeyedSubtree(

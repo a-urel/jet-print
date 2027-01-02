@@ -24,7 +24,9 @@ import '../../domain/page_format.dart';
 import '../../domain/report_band.dart';
 import '../../domain/report_definition.dart';
 import '../../domain/report_element.dart';
+import '../../domain/report_parameter.dart';
 import '../../domain/watermark.dart';
+import '../../domain/watermark_expression.dart';
 import '../../expression/expression.dart';
 import '../../expression/expression_exception.dart';
 import '../../expression/format/apply_jet_format.dart';
@@ -510,7 +512,17 @@ class ReportLayouter {
   LazyLayout layoutLazyDefinition(ReportDefinition def, FilledReport filled,
       {JetElementPrintCallback? onElementPrint}) {
     final ReportDiagnostics diagnostics = ReportDiagnostics();
-    final RenderContext ctx = RenderContext(measurer: _measurer);
+    // A page may be built more than once, and an element may be drawn once per
+    // row: what a renderer reports is recorded once per element and message.
+    final Set<(String?, String)> warned = <(String?, String)>{};
+    final RenderContext ctx = RenderContext(
+      measurer: _measurer,
+      warn: (String message, {String? elementId}) {
+        if (warned.add((elementId, message))) {
+          diagnostics.warning(message, elementId: elementId);
+        }
+      },
+    );
     final BandMeasurer bandMeasurer = BandMeasurer(_renderers, ctx);
 
     final PageFormat page = def.page;
@@ -929,7 +941,42 @@ class ReportLayouter {
       measurer: _measurer,
       fitted: fitted,
       onElementPrint: onElementPrint,
-      watermark: def.furniture.watermark,
+      watermark: _resolveWatermark(def, filled.params, diagnostics),
     );
+  }
+
+  /// The watermark of [def] with its expression replaced by the text it gives,
+  /// or null when that text is empty: the host asked for no mark on this render,
+  /// so an image set beside the expression is not drawn either.
+  Watermark? _resolveWatermark(ReportDefinition def,
+      Map<String, JetValue> params, ReportDiagnostics diagnostics) {
+    final Watermark? watermark = def.furniture.watermark;
+    final String? source = watermark?.expression;
+    if (watermark == null || source == null) return watermark;
+    String? problem = watermarkExpressionProblem(source);
+    String text = '!ERR';
+    if (problem == null) {
+      final JetValue value = Expression.parse(source).evaluate(PageEvalContext(
+        pageNumber: 0, // unused: an expression that reads a page is a problem
+        pageCount: 0,
+        params: params,
+        functions: _functions,
+      ));
+      text = jetStringify(value);
+      if (value is JetError) {
+        problem = 'watermark failed to evaluate: ${value.message}';
+      }
+    }
+    if (problem != null) diagnostics.error(problem);
+    // A declared parameter the host leaves out has its own diagnostic.
+    for (final String name in unknownWatermarkParameters(source, <String>{
+      ...params.keys,
+      for (final ReportParameter p in def.parameters) p.name,
+    })) {
+      diagnostics.warning('watermark reads parameter "$name", which is neither '
+          'declared nor passed');
+    }
+    if (text.trim().isEmpty) return null;
+    return watermark.copyWith(text: text, expression: () => null);
   }
 }

@@ -137,6 +137,11 @@ matrix `os:` and the update job's `runs-on:`), expect the leg to go red on the
 dense-text goldens, and regenerate them through the CI job in
 `docs/recipes/update-goldens.md`.
 
+**Two goldens are provisional.** `chart_preview_light.png` and
+`chart_page1_2x.png` were generated on macOS 27, because the CI job could
+not run at the time. Regenerate both through the `update goldens (macos)` job
+before they reach `main`, look at them, and delete this paragraph.
+
 **And a pin fails only if the comparator throws a `TestFailure`.**
 `matchesGoldenFile` compares inside `TestWidgetsFlutterBinding.runAsync`, which
 turns any other exception into a reported `FlutterError` and completes with
@@ -266,8 +271,8 @@ a test involves image decoding, remember it needs `runAsync`.
 
 ## CI
 
-`.github/workflows/ci.yml`, eight legs — three OS entries of one matrix job, then
-five jobs of their own:
+`.github/workflows/ci.yml`, nine legs — three OS entries of one matrix job, then
+six jobs of their own:
 
 | Leg | Runs |
 |---|---|
@@ -278,10 +283,11 @@ five jobs of their own:
 | android (apk) | build only |
 | ios (no codesign) | build only |
 | flutter floor (3.44.0) | on Ubuntu, under the oldest Flutter the pubspecs accept rather than the pinned one: resolve without `--enforce-lockfile`, analyze, build, suite minus goldens |
+| shadcn_ui | on Ubuntu, once for each `shadcn_ui` minor in the library's range: resolve with that minor, analyze, suite minus goldens. `test/architecture/shadcn_ui_range_test.dart` fails when the range and the entries differ |
 | update goldens (macos) | **manual only** (`update_goldens` dispatch): golden suite, then `--update-goldens` on each failing file; uploads the new PNGs and failure images. Every other leg skips that dispatch |
 
-Every leg but the manual one builds the playground app, which is what proves
-the native plugin toolchain still links on that OS.
+Every leg but the manual one and the `shadcn_ui` one builds the playground app,
+which is what proves the native plugin toolchain still links on that OS.
 
 No phone runs a test. What CI checks of the mobile designer runs on the desktop
 legs instead: `test/designer/canvas/phone_touch_authoring_test.dart` drives
@@ -291,3 +297,16 @@ not on Chrome). A real device is the one thing those tests cannot stand in for,
 which is why that page keeps a record of a manual pass. And
 `test/architecture/platform_claim_test.dart` fails if the pubspec's
 `platforms:` block names a platform no leg above builds.
+
+No test opens a real print dialog on the web. `test/web/browser_print_test.dart`
+checks, in headless Chrome, that the PDF is loaded into a hidden frame, that
+printing is asked for, and that the document is freed. Nobody has yet checked by
+hand that the dialog opens with the right pages, and that a second print works,
+in Chrome, Safari or Firefox. To try it in Chrome:
+
+```bash
+cd apps/jet_print_playground && flutter run -d chrome
+```
+
+Open a report's preview and press the print button, twice. For Safari and
+Firefox, run it with `-d web-server` and open the address it prints.

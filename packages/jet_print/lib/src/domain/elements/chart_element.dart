@@ -53,6 +53,11 @@ class ChartPoint with ValueEquality {
 /// copy with [points] filled and the binding fields left intact. The renderer
 /// reads only [points] + the chrome flags.
 ///
+/// Unlike the rest of a page, what is drawn inside [bounds] may improve in a
+/// minor release, with an entry in the CHANGELOG, and never in a patch release.
+/// The box itself, and so the page breaks, the values drawn, and bars starting
+/// at zero do not change within a major version.
+///
 /// When a report serialized by a *newer* version names a [chartType] this
 /// version does not recognize, the codec loads it as [ChartType.bar] (a safe
 /// render default) while preserving the original name in [unknownChartType], so
