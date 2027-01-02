@@ -100,6 +100,14 @@ columns as collections recursively.
 `apps/jet_print_playground/lib/nested_list_sample.dart` →
 `nestedListsDefinition` is the three-level Customer ▸ Order ▸ Line case.
 
+A nested scope can have `groups`, and their bands print around each run of equal
+keys. The child rows are all in memory, which the main rows never are, so
+`readRuns` evaluates every key first and `advanceRuns` opens each group knowing
+where it ends. Main rows and child rows break by one rule,
+`expression/aggregate/group_breaks.dart` → `GroupBreaks`, and warn alike when a
+key comes back. `vat_invoice_sample.dart`, beside that sample, groups an
+invoice's lines by rate.
+
 ## Where an aggregate folds
 
 Five routes, by where the aggregate is *authored* and where its operand *lives*.
@@ -122,12 +130,13 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    **flatly** over every descendant leaf — so AVG is a true average over leaves,
    not a mean of subtotals. Same-scope wins over deeper, and two paths are
    `Ambiguous`: the engine refuses to guess.
-4. **Inside the nested scope itself.** A `DetailScope.footer` goes through
-   `expression/aggregate/nested_footer.dart` → `prepareNestedFooter`, which
-   rewrites each call to `$V{__nagg<n>}` wherever it stands in the expression.
-   `foldNested` in the filler then classifies the operands with
-   `resolveAggregatePath` just as route 3 does, and folds each over the list it
-   has in memory, once per parent row. A `ScopeTotal` in
+4. **Inside the nested scope itself.** A `DetailScope.footer` and the bands of
+   the scope's groups go through `expression/aggregate/nested_footer.dart` →
+   `prepareNestedFooter` and `prepareNestedGroup`, which rewrite each call to
+   `$V{__nagg<n>}` wherever it stands in the expression. `foldNested` in the
+   filler then classifies the operands with `resolveAggregatePath` just as route
+   3 does, and folds each over the list, or over the group's run of it
+   ([`decisions/0015`](decisions/0015-groups-in-a-nested-list.md)). A `ScopeTotal` in
    `DetailScope.totals` has no band at all: `augmentForScope` folds it and
    injects the result **as a field on the parent row**, read upstream as
    `$F{name}`.
@@ -138,12 +147,13 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    first band it printed (`rendering/fill/page_totals.dart`), and layout folds
    them per page (→ page 03).
 
-A **group header** prints before its rows are read, so its total is not there
-yet. `emitGroupHeaders` adds the band with the elements that read a total still
+A **root group's header** prints before its rows are read, so its total is not
+there yet. `emitGroupHeaders` adds the band with the elements that read a total still
 unresolved, and `completeHeader` resolves them when the group ends, with the
 values its footer gets
 ([`decisions/0012`](decisions/0012-totals-in-a-group-header.md)). Until then a
-band in the filler's list can be incomplete, and it must stay at its index.
+band in the filler's list can be incomplete, and it must stay at its index. A
+nested group's header needs none of this: its run is folded before it is added.
 
 The order in `fillDefinition` is fixed: open the cursor (route 3 wants its
 schema), lift, expand, then per master row run `augmentForScope` *before*
@@ -151,9 +161,8 @@ schema), lift, expand, then per master row run `augmentForScope` *before*
 those sinks an aggregate is flagged — but only a *top-level* one:
 `domain/report_validation.dart` → `aggregateBand` tests `topLevelAggregate`
 against the expression root, so I8 catches a bare `SUM($F{x})` in a detail band
-and misses `SUM($F{x}) + 500` wherever it is misplaced — the same shape route 2
-legitimately expands when it *is* in a summary or a root group's header or
-footer, the only slots `expandAggregates` rewrites. I11 reports a misplaced `CARRIED` or
+and misses `SUM($F{x}) + 500` wherever it is misplaced — the same shape the
+routes above legitimately expand in their own bands. I11 reports a misplaced `CARRIED` or
 `BROUGHT` at any depth.
 
 ## Why it is like this, and the alternative rejected

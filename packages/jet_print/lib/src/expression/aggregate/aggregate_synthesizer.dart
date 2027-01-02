@@ -5,8 +5,8 @@
 ///
 /// Scope is inferred from the band: the **summary** band → report scope; a root
 /// **group header or footer** → that group. Only these master-scope bands are
-/// expanded; nested-collection aggregation is Phase B. Aggregates in
-/// any other band are left in place and flagged by validation, not expanded.
+/// expanded here; the bands of a nested list are `nested_footer.dart`'s.
+/// Aggregates in any other band are left in place and flagged by validation.
 ///
 /// Nested-field guard (Phase A): an aggregate over a field that lives in a
 /// nested collection (not the master row) is still expanded here, but the

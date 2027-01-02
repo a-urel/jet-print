@@ -24,7 +24,9 @@ abstract final class JetPageVariables {
   /// The number of the page within its section, from 1.
   ///
   /// A section is the run of pages from one page that a group with
-  /// `startNewPage` opened to the next, or the whole report without one.
+  /// `startNewPage` opened to the next, or the whole report without one. Only a
+  /// group of the report's top-level scope opens a section, not one in a nested
+  /// list.
   static const String sectionPageNumber = 'SECTION_PAGE_NUMBER';
 
   /// The number of pages in the section the page belongs to.

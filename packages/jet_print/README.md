@@ -309,11 +309,14 @@ An aggregate (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`) totals the rows of the band
 it sits in. These bands compute one:
 
 - the **summary band**, over every row of the report;
-- the **header or footer of a group** in the report's top-level scope, over
-  that group's rows;
+- the **header or footer of a group**, over that group's rows;
 - the **footer of a nested scope**, such as an order's lines, over that scope's
   rows;
 - the **page header and footer**, over the rows on that page.
+
+A nested scope takes `groups` as the top-level scope does, so an invoice's lines
+can print by VAT rate with a subtotal each. Its rows must arrive ordered by the
+group's key.
 
 In all of them, an aggregate's argument can be an expression over several
 fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. The aggregate can also
@@ -331,7 +334,9 @@ group's first row, as every field does.
 In a page header or footer, `CARRIED(SUM($F{amount}))` is the total up to the end
 of the page and `BROUGHT(SUM($F{amount}))` the total before it: put the first in
 the footer and the second in the header, and the total is carried from page to
-page. Both start over where a group with `startNewPage` opens a page.
+page. Both start over where a group of the top-level scope with `startNewPage`
+opens a page. A page that a nested scope's group starts continues the count: an
+invoice with a page per VAT rate carries one total.
 
 Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page header
 or footer. `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count within

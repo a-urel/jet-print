@@ -9,8 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
 to the report. Other reports print and save exactly as with `1.1.0`, except for
-some totals in a group header or a nested list's footer, and groups that break
-across pages in one of two ways (see *Changed*).
+some totals in a group header or a nested list's footer, groups inside a nested
+list, and groups that break across pages in one of two ways (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -48,6 +48,21 @@ What the upgrade asks of you is under *Migration*.
   nested list, also inside arithmetic and `FORMAT`. Every other field and
   variable in the header keeps its value from the group's first row. The data is
   still read once.
+- **The groups of a nested list print.** An invoice's lines can be grouped by
+  VAT rate: each rate prints its group header, its lines and its group footer,
+  and `{SUM([amount])}` in either band is the total of that rate. All five
+  aggregates work, groups can nest, and a list inside a list can have its own.
+  *Keep together*, *Reprint header on each page* and *Start on new page* work
+  too; the last starts a page for every group of a list after its first. The
+  designer already offered such groups, and `1.1.0` left them out of the print
+  without a word.
+  - The lines must be ordered by the group's key, as for any group; otherwise
+    the render warns.
+  - A nested group that starts a page does not start a new section: an invoice
+    with a page per VAT rate carries its total through and counts "Page 2 of 3".
+  - `validate` no longer reports groups in a nested list, or several bands per
+    record, as not yet rendered. The latter always printed. A report variable
+    still cannot reset on a nested group, and `validate` now says why.
 - **Page totals and totals carried forward** (#139), in Turkish *nakli yekûn*. An
   aggregate in a page header or footer now totals the rows on that page, and two
   new functions carry it on:
@@ -155,6 +170,10 @@ What the upgrade asks of you is under *Migration*.
   and `MIN` and `MAX` could print the order's own field of that name without a
   warning. Only an aggregate that was the whole expression worked.
 
+- **Breaking (output): a header or footer band of a group inside a nested list
+  now prints.** `1.1.0` left it out, so a report that has one gains those bands,
+  and its pages may break elsewhere. To print as before, delete the band.
+
 - **Breaking (output): a group with `keepTogether` that fills a page exactly is
   no longer split.** With fractional band heights, such as a third of a page,
   adding them up could miss the page height by a rounding error. The group was
@@ -173,8 +192,9 @@ What the upgrade asks of you is under *Migration*.
   fit on one page together.
 
 - **Breaking (file format): a report with a chart, a watermark expression, a
-  total in a group header, such a total in a list's footer or a design-only
-  element is written at schema version 4.** `1.x` refuses such a file with a
+  total in a group header, such a total in a list's footer, a header or footer
+  band of a group in a nested list, or a design-only element is written at schema
+  version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
@@ -233,8 +253,7 @@ What the upgrade asks of you is under *Migration*.
   example. The old layout is not available in `2.x`. A host that cannot accept
   the change stays on `1.1.0`.
 - **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
-  report with a chart, a watermark expression, a total in a group header or a
-  design-only element, `1.x` can no longer open it. A chart report that `2.0.0`
+  report that *Changed* lists under "file format", `1.x` can no longer open it. A chart report that `2.0.0`
   has not saved yet still opens in both, and prints the old picture in one and
   the new one in the other.
 
