@@ -69,12 +69,13 @@ a page, so every row has one too.
 
 8. **The schema version does not change.** The file holds an ordinary text
    expression. An older version opens it, keeps it on save, and prints `!ERR`
-   in that place, which nobody mistakes for a total.
+   in that place, which nobody mistakes for a total. A section page number by itself prints
+   blank there.
 
 ## Consequences
 
-**Nothing that `validate` accepts prints differently.** An aggregate over a
-field in page furniture is an error today. `MIN` and `MAX` are ordinary functions
+**No report that prints a value there today prints another.** An aggregate over a
+field in page furniture prints `!ERR` today, alone or inside arithmetic. `MIN` and `MAX` are ordinary functions
 too, so one whose operand reads no field, such as `ROUND(MAX($P{a}), 0)`, keeps
 its present result. `SUM`, `AVG` and `COUNT` are always aggregates: `COUNT(1)`
 counts rows.
