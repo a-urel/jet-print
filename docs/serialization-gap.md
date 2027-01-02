@@ -16,10 +16,11 @@ per tenant, written months ago by a build since superseded, and read back by
 whichever build that tenant happens to be running during a staged rollout. It
 must answer *which version wrote this*, *is this row from the future or is it
 corrupt*, and *which rows still need upgrading* — three questions the public
-surface did not answer when this page was written, and now does: the first and
-third through the row's own `schemaVersion` key and
-`JetReportFormat.schemaVersion`, the second through the type of the exception.
-This page was an input to the P4 freeze review
+surface did not answer when this page was written. It now answers the second,
+through the type of the exception. The first is in the row's own `schemaVersion`
+key. The third still has no public answer: only a row below version 2 is
+migrated, and `JetReportFormat.schemaVersion` names the newest version, not that
+one. This page was an input to the P4 freeze review
 named in [`roadmap.md`](roadmap.md), beside
 [`api-friction.md`](api-friction.md), which recorded what was still open as a
 known cost whose fix is additive. Distinguishable failures have since arrived
