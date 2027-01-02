@@ -108,8 +108,10 @@ List<_ColumnDiagnostic> _columnDiagnostics(ReportDefinition def, Band band,
       out.add((isError: true, message: l10n.propertiesColumnErrGridTooWide));
     }
   }
-  final double headerH = def.furniture.pageHeader?.height ?? 0;
-  final double footerH = def.furniture.pageFooter?.height ?? 0;
+  final double headerH = (def.furniture.pageHeader?.height ?? 0) +
+      (def.furniture.columnHeader?.height ?? 0);
+  final double footerH = (def.furniture.pageFooter?.height ?? 0) +
+      (def.furniture.columnFooter?.height ?? 0);
   final double bodyCapacity =
       page.height - page.margins.top - page.margins.bottom - headerH - footerH;
   if (band.height > bodyCapacity) {

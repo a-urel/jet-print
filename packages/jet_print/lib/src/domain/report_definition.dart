@@ -29,17 +29,19 @@ import 'watermark.dart';
 /// band carries no `$F{}` field bindings (validated), except inside an
 /// aggregate.
 ///
-/// In [pageHeader] and [pageFooter] an aggregate totals the rows on the page:
+/// In any of its bands an aggregate totals the rows on the page:
 /// `SUM($F{amount})`. `CARRIED(SUM($F{amount}))` is the total up to the end of
 /// the page and `BROUGHT(SUM($F{amount}))` the total before it. Both start over
 /// on each page that a group with `startNewPage` opens, and
 /// `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count the pages from
 /// one such page to the next.
 ///
-/// [columnHeader],
-/// [columnFooter] and [background] are **reserved** (not laid out yet;
-/// multi-column is a future feature). [watermark] is laid out on every page
-/// (not reserved).
+/// The one exception is [columnHeader] and [columnFooter] in a label grid with
+/// several columns, where an aggregate prints `!ERR` and `validate` reports it:
+/// a page's total under one column would pass for that column's.
+///
+/// From back to front a page paints [background], [watermark], the body, then
+/// the headers and footers.
 class PageFurniture with ValueEquality {
   /// Creates page furniture with the given (all optional) slots.
   const PageFurniture({
@@ -51,27 +53,29 @@ class PageFurniture with ValueEquality {
     this.watermark,
   });
 
-  /// Laid out at the top of every page.
+  /// Laid out at the top of every page, on page one below the title.
   final Band? pageHeader;
 
   /// Laid out at the bottom of every page.
   final Band? pageFooter;
 
-  /// **Reserved** — not laid out (future multi-column), so `validate` reports
-  /// a band here as an error. The slot is kept so a later build can lay it
-  /// out without breaking the API.
+  /// Laid out on every page below [pageHeader], directly above the body. In a
+  /// label grid (`Band.columnLayout`) with several columns it prints once over
+  /// each column, at the column's left edge, also over one that stays empty.
   final Band? columnHeader;
 
-  /// **Reserved** — not laid out (future multi-column), so `validate` reports
-  /// a band here as an error, as for [columnHeader].
+  /// Laid out on every page directly above [pageFooter], at the bottom of the
+  /// body rather than below the last row, and once per column as
+  /// [columnHeader] is. On roll paper it follows the content.
   final Band? columnFooter;
 
-  /// **Reserved** — not laid out (future frame/border layer), so `validate`
-  /// reports a band here as an error, as for [columnHeader].
+  /// Drawn on every page behind everything else, [watermark] included: a frame,
+  /// a letterhead or a form. It starts at the top left of the printable area
+  /// and takes no room from the body. On roll paper it keeps its own height.
   final Band? background;
 
-  /// The page watermark (faint text/image behind content), or null. Unlike the
-  /// reserved [background] band, this is laid out on every page.
+  /// The page watermark (faint text/image behind content), or null. It is
+  /// painted over [background], so a filled background does not hide it.
   final Watermark? watermark;
 
   /// Returns a copy with the given slots replaced.

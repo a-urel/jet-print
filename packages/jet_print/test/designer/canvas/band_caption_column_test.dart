@@ -45,9 +45,8 @@ void main() {
   testWidgets('the longest (Turkish) captions still fit beside the page',
       (WidgetTester tester) async {
     await pumpDesignerWith(tester, locale: const Locale('tr'));
-    // The page footer's Turkish caption is as long as any laid-out band's
-    // (17 characters, like "Rapor Alt Bilgisi"; the column bands' captions
-    // never render, as those bands are not laid out yet).
+    // The page footer's Turkish caption is as long as any band's (17
+    // characters, like "Rapor Alt Bilgisi" and "Sütun Alt Bilgisi").
     expect(find.text('Sayfa Alt Bilgisi'), findsOneWidget);
     _expectCaptionsBesideThePage(tester);
   });

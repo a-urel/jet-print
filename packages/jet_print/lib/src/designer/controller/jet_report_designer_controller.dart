@@ -1,6 +1,8 @@
 /// The public edit-state seam for the report designer.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/field_def.dart';

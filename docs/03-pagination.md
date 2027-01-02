@@ -64,6 +64,7 @@ bool broke = false;
 if (keepExtent.containsKey(i)) {
   // ... the keepTogether fit test, which may break the page early
 }
+// ... the outer-header test, which may too
 if (!broke && cursorY + mb.height > bodyBottom && cursorY > bodyTop) {
   breakPage();
 }
@@ -79,15 +80,30 @@ cursorY += mb.height;
 page: at the top of a fresh page there is nowhere better to go, so an over-tall
 band is placed anyway, overflows, and is diagnosed. The three `GroupLevel`
 pagination flags reach into this same loop. `startNewPage` breaks before every
-group instance *after the first*. Every group header is pushed onto an open-group
-stack as it is placed; `reprintHeaderOnEachPage` rides along on that entry and
+group instance *after the first*. The break comes above the headers of the outer
+groups that opened together with it (`outermostHeaderAt`), so none of them stays
+behind, unless the new page has no room for them all (`startsTogether`). Every
+group header is pushed onto an open-group stack as it is placed; `reprintHeaderOnEachPage` rides along on that entry and
 decides only whether `breakPage` re-emits it at the next page's top.
 `keepTogether` needs a group's total extent before reaching its end, so a pre-pass
 walks the stream with a cumulative-height table and a span stack, recording each
 such group's extent against the index of its opening header; the fit test
 compares it against capacity *less* the outer headers that would reprint, and a
-group too tall even for a fresh page is not moved, only split. One shape skips
-the loop entirely: when `domain/report_definition.dart` → `soleDetailBand`
+group too tall even for a fresh page is not moved, only split. Those sums are of
+doubles, so a group that fills a page exactly can miss it by a rounding error:
+the fit test, and the capacity test for the bands of a group that passed it,
+allow `_kKeepTogetherTolerance`. Every other band is compared exactly, because a
+tolerance there would move breaks in reports that keep nothing together.
+
+`strandsOuterHeader` is the other look ahead. At the header of a group that has
+another level inside it, it follows the run of outer headers to the first band
+below them, and breaks before the run if that band would open the next page and
+both fit there. It leaves three cases alone: the innermost group's header, which
+may still end a page; a `startNewPage` break that could not move above it; and a
+run that would not fit on a fresh page with what follows, where a break gains
+nothing.
+
+One shape skips the loop entirely: when `domain/report_definition.dart` → `soleDetailBand`
 carries a `ColumnLayout`, the layouter lays a uniform label grid at a fixed pitch.
 
 ## Roll paper: a page that fits its content
@@ -118,20 +134,28 @@ tickets out through PDF, PNG and the print seam.
 ## Furniture, and what page one does differently
 
 `buildPage` emits the body placements first, then the page header at the top
-margin, then the page footer anchored at `bodyBottom` — not below the last band.
-That order is the z-order: body primitives precede chrome in the frame's list.
-The watermark is the exception at the other end — `rendering/watermark_primitive.dart`
+margin and the column header below it, then the column footer anchored at
+`bodyBottom`, not below the last band, and the page footer below that. That
+order is the z-order: body primitives precede chrome in the frame's list. The
+boundary pass takes all four heights off the body, on every page.
+
+Two things go behind the body. The watermark: `rendering/watermark_primitive.dart`
 → `buildWatermarkPrimitive` is computed once in the boundary pass (its result is
 page-independent; a `Watermark.expression` is resolved there too, from the parameters
-alone) and added *first* on every page, behind everything. Those three
-are the furniture that repeats; the `columnHeader`, `columnFooter` and
-`background` slots are representable in the model but are not laid out. Each one
-present draws an info diagnostic at render, and `validate` rejects it as an error
-(I10), so laying them out later stays additive
-([#96](https://github.com/a-urel/jet-print/issues/96)).
+alone) and added before the body on every page. And the `background` band, behind
+even the watermark, from the top margin down at its own height. It takes no room
+from the body and never lengthens a roll page.
 
-Furniture honors `visible` per page: `buildPage` evaluates each page header and
-footer band, and each of their elements, against the same `PageEvalContext` the
+In a label grid with several columns the column header and footer print once at
+each column's left edge, also over a column without labels; the page header, page
+footer and background always print once. `domain/column_bands.dart` →
+`multiColumnLayout` is the one answer to "does this report have several columns",
+for layout, `validate` and the canvas. One number would then stand under every
+column, so a page total is an error in those two bands (I10)
+([`decisions/0014`](decisions/0014-column-and-background-bands.md)).
+
+Furniture honors `visible` per page: `buildPage` evaluates each furniture band,
+and each of their elements, against the same `PageEvalContext` the
 page numbers use, so `$V{PAGE_NUMBER} == "1"` is a legal "first page only"
 condition here where a body band would reject it. A hidden furniture band draws
 nothing but keeps its height — the boundary pass fixed the body's capacity
@@ -141,16 +165,16 @@ or a non-page variable: the page context resolves those to null, which could
 otherwise read as a clean `false` and hide the object silently.
 
 Page one alone reorders two things: the first `BandType.title` band in its plan
-is drawn at the top margin rather than at its boundary-pass `y`, and the
-page-header chrome shifts down by that band's height — JasperReports' default
+is drawn at the top margin rather than at its boundary-pass `y`, and the page
+and column headers shift down by that band's height — JasperReports' default
 ordering. Pagination is untouched, because the title already consumed its height
 at `bodyTop` during the boundary pass; the two simply exchange positions, and the
 shift is zero on every other page.
 
 ## Page numbers
 
-Substitution happens in `LazyLayout` and reaches **only chrome**: a `TextElement`
-in the page header or footer whose `expression` is non-null, parsed once during
+Substitution happens in `LazyLayout` and reaches **only furniture**: a `TextElement`
+in one of its five bands whose `expression` is non-null, parsed once during
 the boundary pass into `chromeExprs` with parse failures and statically
 unresolvable references recorded alongside. `buildPage` evaluates that compiled
 expression against `rendering/layout/page_eval_context.dart` → `PageEvalContext`,

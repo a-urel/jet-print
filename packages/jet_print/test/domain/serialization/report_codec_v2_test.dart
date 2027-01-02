@@ -144,9 +144,15 @@ void main() {
       expect(back, equals(def));
     });
 
-    test('stamps schemaVersion 2', () {
+    test('stamps schemaVersion 2, and 4 for its column band and background',
+        () {
+      final ReportDefinition def = _representative();
+      expect(JetReportFormat.encodeDefinition(def)['schemaVersion'], 4);
       expect(
-          JetReportFormat.encodeDefinition(_representative())['schemaVersion'],
+          JetReportFormat.encodeDefinition(def.copyWith(
+              furniture: def.furniture.copyWith(
+                  columnHeader: () => null,
+                  background: () => null)))['schemaVersion'],
           2);
     });
 

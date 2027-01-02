@@ -22,6 +22,7 @@ import '../../data/aggregate_path.dart';
 import '../../data/field_def.dart';
 import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
+import '../../domain/column_bands.dart';
 import '../../domain/elements/text_element.dart';
 import '../../domain/group_level.dart';
 import '../../domain/report_definition.dart';
@@ -462,16 +463,16 @@ class PageAggregateLift {
   /// Creates a page-aggregate lift result.
   const PageAggregateLift(this.furniture, this.aggregates);
 
-  /// The furniture whose header and footer read the lifted names.
+  /// The furniture whose bands read the lifted names.
   final PageFurniture furniture;
 
   /// The aggregates to fold, in order of first appearance.
   final List<PageAggregate> aggregates;
 }
 
-/// Lifts every inline aggregate in [def]'s page header and footer, bare or
-/// wrapped in `CARRIED` / `BROUGHT`, in texts and in visibility conditions.
-/// Operands resolve against the main rows' [rootFields] as in the summary band.
+/// Lifts every inline aggregate in [def]'s page furniture, bare or wrapped in
+/// `CARRIED` / `BROUGHT`, in texts and in visibility conditions. Operands
+/// resolve against the main rows' [rootFields] as in the summary band.
 ///
 /// A `MIN` or `MAX` whose operand reads no field stays the scalar function it
 /// is, so `ROUND(MAX($P{a}), 0)` keeps its result. Pure.
@@ -548,13 +549,28 @@ PageAggregateLift liftPageAggregates(
         ],
       );
 
-  final Band? header = rewriteBand(def.furniture.pageHeader);
-  final Band? footer = rewriteBand(def.furniture.pageFooter);
+  // Under one of several columns a page's total would pass for the column's, so
+  // there an aggregate stays unresolved (decision 0014).
+  final bool inColumns = multiColumnLayout(def) != null;
+  final PageFurniture f = def.furniture;
+  final Band? pageHeader = rewriteBand(f.pageHeader);
+  final Band? pageFooter = rewriteBand(f.pageFooter);
+  final Band? columnHeader =
+      inColumns ? f.columnHeader : rewriteBand(f.columnHeader);
+  final Band? columnFooter =
+      inColumns ? f.columnFooter : rewriteBand(f.columnFooter);
+  final Band? background = rewriteBand(f.background);
   if (specs.isEmpty) {
-    return PageAggregateLift(def.furniture, const <PageAggregate>[]);
+    return PageAggregateLift(f, const <PageAggregate>[]);
   }
   return PageAggregateLift(
-    def.furniture.copyWith(pageHeader: () => header, pageFooter: () => footer),
+    f.copyWith(
+      pageHeader: () => pageHeader,
+      pageFooter: () => pageFooter,
+      columnHeader: () => columnHeader,
+      columnFooter: () => columnFooter,
+      background: () => background,
+    ),
     specs,
   );
 }
