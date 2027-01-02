@@ -63,4 +63,27 @@ void main() {
   test('a collection field of the operand name is not a leaf (not found)', () {
     expect(resolveAggregatePath(_root, 'orders'), isA<NotFound>());
   });
+
+  group('several operands are looked for on one row', () {
+    test('in the only list that has them all', () {
+      const List<FieldDef> fields = <FieldDef>[
+        FieldDef('price', type: JetFieldType.double),
+        FieldDef('lines', type: JetFieldType.collection, fields: <FieldDef>[
+          FieldDef('price', type: JetFieldType.double),
+          FieldDef('qty', type: JetFieldType.integer),
+        ]),
+        FieldDef('refunds', type: JetFieldType.collection, fields: <FieldDef>[
+          FieldDef('price', type: JetFieldType.double),
+        ]),
+      ];
+      final AggregatePath r =
+          resolveAggregateOperands(fields, <String>{'price', 'qty'});
+      expect((r as DescendPath).path, <String>['lines']);
+    });
+
+    test('and not found when they are on different rows', () {
+      expect(resolveAggregateOperands(_root, <String>{'customerName', 'qty'}),
+          isA<NotFound>());
+    });
+  });
 }

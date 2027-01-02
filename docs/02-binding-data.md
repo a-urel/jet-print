@@ -125,16 +125,18 @@ Five routes, by where the aggregate is *authored* and where its operand *lives*.
    `ReportVariable`: route 1, no second accumulator, a no-op when nothing lifts.
 3. **The same bands, operand deeper.** `liftDescendantAggregates` (same file)
    runs *before* `expandAggregates`, resolving the operand against the source's
-   schema through `data/aggregate_path.dart` → `resolveAggregatePath`. A unique
+   schema through `data/aggregate_path.dart` → `resolveAggregateOperands`. A unique
    `DescendPath` becomes `$V{__dagg<n>}`, folded by `foldDescendantLeaves`
    **flatly** over every descendant leaf — so AVG is a true average over leaves,
    not a mean of subtotals. Same-scope wins over deeper, and two paths are
-   `Ambiguous`: the engine refuses to guess.
+   `Ambiguous`: the engine refuses to guess. An operand that reads several fields
+   is evaluated on one row, so `resolveAggregateOperands` looks for the one list
+   that has them all.
 4. **Inside the nested scope itself.** A `DetailScope.footer` and the bands of
    the scope's groups go through `expression/aggregate/nested_footer.dart` →
    `prepareNestedFooter` and `prepareNestedGroup`, which rewrite each call to
    `$V{__nagg<n>}` wherever it stands in the expression. `foldNested` in the
-   filler then classifies the operands with `resolveAggregatePath` just as route
+   filler then classifies the operands with `resolveAggregateOperands` just as route
    3 does, and folds each over the list, or over the group's run of it
    ([`decisions/0015`](decisions/0015-groups-in-a-nested-list.md)). A `ScopeTotal` in
    `DetailScope.totals` has no band at all: `augmentForScope` folds it and

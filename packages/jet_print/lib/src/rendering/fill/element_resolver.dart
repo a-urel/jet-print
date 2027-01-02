@@ -342,7 +342,9 @@ class ElementResolver {
         value = '';
       } else if (row != null && row.hasField(field)) {
         final Object? v = row.field(field);
-        value = v?.toString() ?? '';
+        // The digits that a text prints: `96385074.0` is no EAN.
+        value =
+            v is double ? jetStringify(JetValue.from(v)) : v?.toString() ?? '';
       } else {
         value = '';
       }

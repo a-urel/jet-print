@@ -293,6 +293,20 @@ What the upgrade asks of you is under *Migration*.
 
 ### Fixed
 
+- **An aggregate over several fields of a nested list is no longer 0.**
+  `SUM($F{price} * $F{qty})` over an order's lines printed `0` in the summary and
+  in a root group's footer; only the list's own footer had the right total. All
+  bands that compute aggregates now agree. `validate` reports an aggregate whose
+  fields no single row has, such as a rate of the order times a price of a line.
+- **A group whose header is hidden ends the group before it.** That group's
+  header repeated on the pages of the next one, and `keepTogether` counted the
+  next one's rows as its own.
+- **No more page that holds only repeated headers.** It was added when the headers
+  that repeat and the band after them were together taller than a page.
+- **A barcode bound to a whole `double` encodes the digits that a text prints:**
+  `96385074`, not `96385074.0`, which is no valid EAN.
+- **An aggregate works with an apostrophe in a field name**, as in
+  `SUM($F{it's}) + SUM($F{b})`, which printed `!ERR`.
 - **The designer shows the footer of a nested list.** Such a band, often the
   total below an order's lines, printed but was missing from the canvas and the
   outline, so it could not be edited. It is now a *List Footer* there. The list's

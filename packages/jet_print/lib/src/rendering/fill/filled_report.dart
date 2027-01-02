@@ -125,10 +125,12 @@ class FilledReport {
     List<GroupLevel> syntheticGroups = const <GroupLevel>[],
     this.pageTotals,
     List<NestedGroupSpan> nestedGroups = const <NestedGroupSpan>[],
+    List<({int at, int level})> groupEnds = const <({int at, int level})>[],
   })  : bands = List<FilledBand>.unmodifiable(bands),
         params = Map<String, JetValue>.unmodifiable(params),
         syntheticGroups = List<GroupLevel>.unmodifiable(syntheticGroups),
-        nestedGroups = List<NestedGroupSpan>.unmodifiable(nestedGroups);
+        nestedGroups = List<NestedGroupSpan>.unmodifiable(nestedGroups),
+        groupEnds = List<({int at, int level})>.unmodifiable(groupEnds);
 
   /// The page the report lays out onto.
   final PageFormat page;
@@ -156,6 +158,12 @@ class FilledReport {
   /// outer before the inner. Excluded from `==`/`hashCode` like
   /// [syntheticGroups].
   final List<NestedGroupSpan> nestedGroups;
+
+  /// Where root groups end: those from `level` inward, before the band at index
+  /// `at`, in ascending order. The bands do not say it when the group that
+  /// follows prints no header. Excluded from `==`/`hashCode` like
+  /// [syntheticGroups].
+  final List<({int at, int level})> groupEnds;
 
   @override
   bool operator ==(Object other) =>

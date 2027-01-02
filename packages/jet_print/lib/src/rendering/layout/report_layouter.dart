@@ -703,10 +703,12 @@ class ReportLayouter {
       ...definitionGroups,
       ...nestedLevels,
     ]) {
-      if ((g.keepTogether || g.reprintHeaderOnEachPage) && g.header == null) {
-        diagnostics.info(
-            'group "${g.name}" sets keepTogether/reprintHeaderOnEachPage but '
-            'has no group-header band; the flag has no effect');
+      if ((g.keepTogether || g.reprintHeaderOnEachPage || g.startNewPage) &&
+          g.header == null) {
+        diagnostics
+            .info('group "${g.name}" sets keepTogether/reprintHeaderOnEachPage/'
+                'startNewPage but has no group-header band; the flag has no '
+                'effect');
       }
     }
 
@@ -801,9 +803,23 @@ class ReportLayouter {
         return first;
       }
 
+      // By the index of the band after them: the outermost level of the root
+      // groups that ended there.
+      final Map<int, int> groupsEndAt = <int, int>{};
+      for (final (:int at, :int level) in filled.groupEnds) {
+        final int? outer = groupsEndAt[at];
+        groupsEndAt[at] = outer == null || level < outer ? level : outer;
+      }
+
       String? spanPrevHeader;
       for (int k = 0; k < filled.bands.length; k++) {
         final FilledBand band = filled.bands[k];
+        final int? ended = groupsEndAt[k];
+        if (ended != null) {
+          while (spanStack.isNotEmpty && spanStack.last.level >= ended) {
+            finalizeSpan(spanStack.removeLast(), k);
+          }
+        }
         final bool isGroupBand = (band.type == BandType.groupHeader ||
                 band.type == BandType.groupFooter) &&
             band.group != null &&
@@ -897,6 +913,9 @@ class ReportLayouter {
         <_PlacedBand>[]
       ];
       double cursorY = bodyTop;
+      // Where this page's own bands begin, below the headers it repeats. Another
+      // break from here would only repeat them on one more page.
+      double pageTop = bodyTop;
       // Bands before this index belong to a kept group that fits this page, so
       // a rounding error must not send the last of them to the next one.
       int keptUntil = 0;
@@ -917,6 +936,7 @@ class ReportLayouter {
         cursorY = bodyTop;
         keptUntil = 0;
         reEmitHeaders();
+        pageTop = cursorY;
       }
 
       /// The height of the headers a page break would repeat now.
@@ -980,7 +1000,11 @@ class ReportLayouter {
                 : band.type != BandType.groupFooter &&
                     band.type != BandType.summary &&
                     band.type != BandType.noData;
-            if (!follows || startNewPageAt.contains(j)) return false;
+            if (!follows ||
+                startNewPageAt.contains(j) ||
+                groupsEndAt.containsKey(j)) {
+              return false;
+            }
             final double? kept = keepExtent[j]?.extent;
             final bool moves = kept != null &&
                 kept <= bodyCapacity - repeated + _kKeepTogetherTolerance;
@@ -1007,6 +1031,12 @@ class ReportLayouter {
         final NestedGroupSpan? nested = nestedAt[i];
         while (openStack.isNotEmpty && (openStack.last.end ?? i + 1) <= i) {
           openStack.removeLast();
+        }
+        final int? ended = groupsEndAt[i];
+        if (ended != null) {
+          while (openStack.isNotEmpty && openStack.last.level >= ended) {
+            openStack.removeLast();
+          }
         }
         final bool isGroupBand = (band.type == BandType.groupHeader ||
                 band.type == BandType.groupFooter) &&
@@ -1091,7 +1121,7 @@ class ReportLayouter {
                 (i < keptUntil
                     ? bodyBottom + _kKeepTogetherTolerance
                     : bodyBottom) &&
-            cursorY > bodyTop) {
+            cursorY > pageTop) {
           breakPage();
         }
         if (!continuous && bodyCapacity > 0 && mb.height > bodyCapacity) {

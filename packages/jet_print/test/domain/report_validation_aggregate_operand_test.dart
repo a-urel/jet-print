@@ -354,5 +354,16 @@ void main() {
           reason: 'Published-total operand must not produce a not-found error; '
               'got: $ds');
     });
+
+    test('schema: several operands of one aggregate must share a row', () {
+      Iterable<String> errors(String expression) => <String>[
+            for (final Diagnostic d
+                in validate(_report(summaryExpr: expression), schema: _schema))
+              if (d.severity == DiagnosticSeverity.error) d.message,
+          ];
+      expect(errors(r'SUM($F{qty} * $F{lineTotal})'), isEmpty);
+      expect(errors(r'SUM($F{qty} * $F{orderId})').single,
+          contains('fields of different rows'));
+    });
   });
 }

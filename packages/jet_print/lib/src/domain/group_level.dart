@@ -69,6 +69,9 @@ class GroupLevel with ValueEquality {
 
   /// Start every instance after the first on a fresh page.
   ///
+  /// The page starts at the group's [header], so a group that prints none starts
+  /// no page; the same holds for [keepTogether] and [reprintHeaderOnEachPage].
+  ///
   /// For a group of a nested list that is the first of each parent record, so
   /// the first VAT rate stays below its invoice's heading. Only a root group's
   /// page starts a new section, where carried totals and section page numbers

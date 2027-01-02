@@ -626,9 +626,8 @@ class ReportFiller {
       final int instance = ++scopeInstance;
       for (final NestedAgg a in aggs) {
         final Set<String> refs = a.argument.references.fields;
-        final AggregatePath? path = refs.length == 1
-            ? resolveAggregatePath(rows.first.fields, refs.single)
-            : null;
+        final AggregatePath path =
+            resolveAggregateOperands(rows.first.fields, refs);
         if (path is Ambiguous) {
           values[a.name] = JetValue.from(unresolvedFieldToken);
           continue;
@@ -850,6 +849,10 @@ class ReportFiller {
       }
     }
 
+    // Where the open root groups end, by band index (see
+    // [FilledReport.groupEnds]).
+    final List<({int at, int level})> groupEnds = <({int at, int level})>[];
+
     emitOnce(definition.body.title, null);
 
     // Spec A (Task 11): register every crosstab before the row loop — it
@@ -928,6 +931,10 @@ class ReportFiller {
         for (final DescendantAggregate a in groupDescAggs) {
           if (broken.contains(a.resetGroup)) descAcc[a.name]!.reset();
         }
+        groupEnds.add((
+          at: bands.length,
+          level: groupOrder.indexWhere(broken.contains),
+        ));
         emitGroupHeaders(brokenInOrder(broken, reversed: false), row);
       }
       final int pageSkipsBefore = _sumAccSkips(pageInputs);
@@ -1005,6 +1012,12 @@ class ReportFiller {
           for (final _OpenNestedGroup g in nestedGroups) {
             g.shiftForInsertion(at, plan.bands.length);
           }
+          for (int i = 0; i < groupEnds.length; i++) {
+            final (at: int end, :int level) = groupEnds[i];
+            if (end >= at) {
+              groupEnds[i] = (at: end + plan.bands.length, level: level);
+            }
+          }
           insertedSoFar += plan.bands.length;
         }
       }
@@ -1021,6 +1034,7 @@ class ReportFiller {
       // descendant snapshot, then the summary with the report-scoped totals.
       emitGroupFooters(groupOrder.reversed.toList(), prevRow,
           <String, JetValue>{...prevValues, ...descGroupSnapshot});
+      groupEnds.add((at: bands.length, level: 0));
 
       planAndSpliceCrosstabs();
 
@@ -1049,6 +1063,7 @@ class ReportFiller {
                 hasInner: g.hasInner,
                 pageStart: g.pageStart),
         ],
+        groupEnds: groupEnds,
         pageTotals: pageTracks.isEmpty
             ? null
             : PageTotals(

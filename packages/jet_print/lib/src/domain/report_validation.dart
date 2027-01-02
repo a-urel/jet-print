@@ -144,11 +144,32 @@ List<Diagnostic> validate(ReportDefinition def,
         continue;
       }
       // Every field an operand reads is folded, so each one must resolve;
-      // `SUM($F{x} * 2)` resolves `x` just as `SUM($F{x})` does.
-      final Set<String> operands = <String>{
-        for (final AggregateCall agg in aggs)
-          ...Expression.ofRoot(agg.argument).references.fields,
-      };
+      // `SUM($F{x} * 2)` resolves `x` just as `SUM($F{x})` does. An aggregate
+      // over several fields is evaluated on rows that have them all.
+      final Set<String> operands = <String>{};
+      for (final AggregateCall agg in aggs) {
+        final Set<String> fields =
+            Expression.ofRoot(agg.argument).references.fields;
+        if (fields.length > 1) {
+          final AggregatePath path =
+              resolveAggregateOperands(scopeFields, fields);
+          if (path is SameScope || path is DescendPath) continue;
+          final bool eachExists = fields.every((String f) =>
+              !publishedTotalNames.contains(f) &&
+              resolveAggregatePath(scopeFields, f) is! NotFound);
+          if (path is NotFound && eachExists) {
+            out.add(Diagnostic(
+              DiagnosticSeverity.error,
+              'element "${el.id}" has an aggregate over fields of different '
+              'rows (${fields.map((String f) => '"\$$f"').join(', ')}); all '
+              'fields of its argument must belong to the same list',
+              elementId: el.id,
+            ));
+            continue;
+          }
+        }
+        operands.addAll(fields);
+      }
       for (final String operand in operands) {
         final AggregatePath path = resolveAggregatePath(scopeFields, operand);
         switch (path) {

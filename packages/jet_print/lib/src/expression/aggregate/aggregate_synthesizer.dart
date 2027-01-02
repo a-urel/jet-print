@@ -181,6 +181,9 @@ String _rewriteCalls(
     final String c = expr[i];
     if (c == '"' || c == "'") {
       i = _copyStringLiteral(expr, i, out);
+    } else if (_referenceEnd(expr, i) case final int end?) {
+      out.write(expr.substring(i, end));
+      i = end;
     } else if (_isIdentStart(c)) {
       final int identEnd = _identEnd(expr, i);
       final String ident = expr.substring(i, identEnd);
@@ -255,6 +258,8 @@ int _matchParen(String s, int open) {
         i++;
       }
       if (i < s.length) i++;
+    } else if (_referenceEnd(s, i) case final int end?) {
+      i = end;
     } else if (c == '(') {
       depth++;
       i++;
@@ -267,6 +272,17 @@ int _matchParen(String s, int open) {
     }
   }
   return s.length - 1; // unreachable for a parseable expression
+}
+
+/// The index past the reference (`$F{…}`, `$P{…}`, `$V{…}`) that starts at
+/// [start], or null when none does. Its name is free text: an apostrophe or a
+/// parenthesis in it is no quote and no call.
+int? _referenceEnd(String s, int start) {
+  if (s[start] != r'$' || start + 2 >= s.length || s[start + 2] != '{') {
+    return null;
+  }
+  final int close = s.indexOf('}', start);
+  return close < 0 ? null : close + 1;
 }
 
 int _identEnd(String s, int start) {
@@ -373,17 +389,14 @@ DescendantLift liftDescendantAggregates(
   String? Function(JetCalculation, String) registrar(
       VariableResetScope scope, String? group) {
     return (JetCalculation calc, String inner) {
-      // Operand = the single $F{} reference, when there is exactly one.
       final Expression parsed;
       try {
         parsed = Expression.parse(inner);
       } on ExpressionException {
         return null;
       }
-      final Set<String> refs = parsed.references.fields;
-      if (refs.length != 1) return null;
       final AggregatePath resolved =
-          resolveAggregatePath(rootFields, refs.single);
+          resolveAggregateOperands(rootFields, parsed.references.fields);
       if (resolved is DescendPath || resolved is Ambiguous) {
         final String key = '${scope.name}\x00${group ?? ''}\x00'
             '${calc.name}\x00$inner';
@@ -504,9 +517,7 @@ PageAggregateLift liftPageAggregates(
         call.calculation == JetCalculation.max;
     if (refs.isEmpty && scalarToo && span == PageTotalSpan.page) return null;
     final int index = indexByKey.putIfAbsent(source.trim(), () {
-      final AggregatePath? resolved = refs.length == 1
-          ? resolveAggregatePath(rootFields, refs.single)
-          : null;
+      final AggregatePath resolved = resolveAggregateOperands(rootFields, refs);
       specs.add(PageAggregate(
         index: specs.length,
         calculation: call!.calculation,

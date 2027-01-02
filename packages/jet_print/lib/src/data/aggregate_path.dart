@@ -45,27 +45,33 @@ class NotFound extends AggregatePath {
 class Ambiguous extends AggregatePath {
   const Ambiguous(this.paths);
 
-  /// The distinct descend paths that each reach a leaf named `operand`.
+  /// The distinct descend paths that each reach the operand.
   final List<List<String>> paths;
 }
 
 /// Resolves [operand] against [scopeFields]. See [AggregatePath].
-AggregatePath resolveAggregatePath(List<FieldDef> scopeFields, String operand) {
-  for (final FieldDef f in scopeFields) {
-    if (f.name == operand && f.type != JetFieldType.collection) {
-      return const SameScope();
-    }
-  }
+AggregatePath resolveAggregatePath(
+        List<FieldDef> scopeFields, String operand) =>
+    resolveAggregateOperands(scopeFields, <String>{operand});
+
+/// Resolves the [operands] of one aggregate together against [scopeFields].
+///
+/// An expression such as `$F{price} * $F{qty}` is evaluated on one row, so this
+/// looks for the rows that have every field it reads: [NotFound] also means that
+/// each field exists, but not all on the same row. Without operands the rows are
+/// those of the scope itself.
+AggregatePath resolveAggregateOperands(
+    List<FieldDef> scopeFields, Set<String> operands) {
+  bool hasAll(List<FieldDef> fields) =>
+      operands.every((String operand) => fields.any((FieldDef f) =>
+          f.name == operand && f.type != JetFieldType.collection));
+  if (hasAll(scopeFields)) return const SameScope();
   final List<List<String>> found = <List<String>>[];
   void descend(List<FieldDef> fields, List<String> trail) {
     for (final FieldDef f in fields) {
       if (f.type != JetFieldType.collection) continue;
       final List<String> next = <String>[...trail, f.name];
-      for (final FieldDef child in f.fields) {
-        if (child.name == operand && child.type != JetFieldType.collection) {
-          found.add(next);
-        }
-      }
+      if (hasAll(f.fields)) found.add(next);
       descend(f.fields, next);
     }
   }
