@@ -493,29 +493,6 @@ void main() {
       }
     });
 
-    test('still rejects one in a nested scope, whose groups do not print', () {
-      final ReportDefinition def = _report(
-        const <GroupLevel>[],
-        children: <ScopeNode>[
-          NestedScope(DetailScope(
-            id: 'lines',
-            collectionField: 'l1',
-            groups: <GroupLevel>[
-              _group('n', 'x', header: <ReportElement>[
-                _text('nh', r'SUM($F{only})'),
-              ]),
-            ],
-          )),
-        ],
-      );
-      expect(
-          validate(def)
-              .where((Diagnostic d) => d.severity == DiagnosticSeverity.error)
-              .single
-              .elementId,
-          'nh');
-    });
-
     test('reports an unknown and an ambiguous field', () {
       for (final String e in <String>[r'SUM($F{gone})', r'SUM($F{x})']) {
         expect(

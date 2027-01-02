@@ -351,4 +351,50 @@ void main() {
     );
     expect(printed.numbers('page'), <double>[2.25]);
   });
+
+  test('every band of a record prints, in order', () {
+    final Printed printed = printOrders(
+      ordersReport(<ScopeNode>[
+        linesOf(children: <ScopeNode>[
+          for (final String id in <String>['x', 'y'])
+            BandNode(
+                band(id, BandType.detail, <ReportElement>[cell(id, r'$F{n}')])),
+        ]),
+      ]),
+      _orders.take(1).toList(),
+    );
+    expect(printed.lines, <String>['x:a y:a x:b y:b x:c y:c']);
+  });
+
+  group('file format', () {
+    int version(GroupLevel group) =>
+        JetReportFormat.encodeDefinition(ordersReport(<ScopeNode>[
+          linesOf(groups: <GroupLevel>[group]),
+        ]))['schemaVersion']! as int;
+
+    test('a nested group with a band stamps version 4', () {
+      expect(version(_byVat(header: <ReportElement>[cell('h', '"-"')])), 4);
+      expect(version(_byVat(footer: <ReportElement>[cell('f', '"-"')])), 4);
+    });
+
+    test('a nested group without one prints nothing, so it does not', () {
+      expect(version(_byVat()), 2);
+    });
+
+    test('an older file with one opens, and prints the group', () {
+      final ReportDefinition def = ordersReport(<ScopeNode>[
+        linesOf(groups: <GroupLevel>[
+          _byVat(header: <ReportElement>[cell('h', _sum)]),
+        ]),
+      ]);
+      final ReportDefinition opened =
+          JetReportFormat.decodeDefinition(<String, Object?>{
+        ...JetReportFormat.encodeDefinition(def),
+        'schemaVersion': 2,
+      });
+      expect(opened, def);
+      expect(
+          printOrders(opened, _orders).numbers('h'), <double>[3.75, 4.75, 8.5]);
+    });
+  });
 }

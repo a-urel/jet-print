@@ -550,7 +550,7 @@ void main() {
       expect(validate(def), isEmpty);
     });
 
-    test('an inline aggregate in a NESTED-scope group footer is an error', () {
+    test('an inline aggregate in a NESTED-scope group footer is allowed', () {
       final def = ReportDefinition(
         name: 'r',
         page: PageFormat.a4Portrait,
@@ -584,14 +584,8 @@ void main() {
           ]),
         ),
       );
-      final aggErrors = validate(def)
-          .where((d) => d.severity == DiagnosticSeverity.error)
-          .where((d) => d.message.contains('aggregate'))
-          .toList();
-      expect(aggErrors, hasLength(1),
-          reason:
-              'a non-root (nested-scope) group footer is not an aggregate sink');
-      expect(aggErrors.single.elementId, 'nf.el');
+      expect(validate(def), isEmpty,
+          reason: 'it totals the group of its list (decision 0015)');
     });
 
     test('a footer on the ROOT scope is an error', () {

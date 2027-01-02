@@ -59,15 +59,17 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 /// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
 /// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
 /// aggregate in a group header, where 1.x prints the first row's value for
-/// `MIN` and `MAX` (`docs/decisions/0012`), or with an aggregate inside a larger
-/// expression in a nested list's footer, where 1.x prints an error or the
-/// parent record's field (`docs/decisions/0015`).
+/// `MIN` and `MAX` (`docs/decisions/0012`), with a nested list whose groups have
+/// a band, which 1.x leaves out, or with an aggregate inside a larger expression
+/// in a nested list's footer, where 1.x prints an error or the parent record's
+/// field (both `docs/decisions/0015`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
 /// The lowest schema version that holds [def]: 4 when it has a chart, a
-/// watermark expression, an aggregate in a root group header, or one that is
-/// only part of an expression in a nested list's footer; else 3 when its page is
-/// continuous, otherwise [kReportDefinitionBaselineSchemaVersion].
+/// watermark expression, an aggregate in a root group header, a nested list's
+/// group with a header or footer band, or an aggregate that is only part of an
+/// expression in a nested list's footer; else 3 when its page is continuous,
+/// otherwise [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
 /// chart is in one is written at a lower version. An older build that opens it
@@ -78,7 +80,10 @@ int schemaVersionFor(ReportDefinition def) {
   if (hasChart ||
       def.furniture.watermark?.expression != null ||
       def.body.root.groups.any(_headerHasAggregate) ||
-      _nestedScopesOf(def.body.root).any(_footerHasPartialAggregate)) {
+      _nestedScopesOf(def.body.root).any((DetailScope s) =>
+          s.groups
+              .any((GroupLevel g) => g.header != null || g.footer != null) ||
+          _footerHasPartialAggregate(s))) {
     return kReportDefinitionRelease2SchemaVersion;
   }
   if (def.page.continuous) return kReportDefinitionRollPaperSchemaVersion;
