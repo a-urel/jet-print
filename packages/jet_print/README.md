@@ -111,6 +111,22 @@ const ReportDefinition greetingsReport = ReportDefinition(
 );
 ```
 
+A report that is only a detail band, without a title, needs one constructor:
+
+```dart
+final ReportDefinition namesReport = ReportDefinition.singleBand(
+  name: 'Names',
+  height: 20,
+  elements: const <ReportElement>[
+    TextElement(
+      id: 'name',
+      bounds: JetRect(x: 0, y: 0, width: 300, height: 16),
+      expression: r'$F{name}',
+    ),
+  ],
+);
+```
+
 Fill it with data, then export, print or preview the result:
 
 ```dart

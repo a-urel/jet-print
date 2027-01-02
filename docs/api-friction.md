@@ -297,15 +297,15 @@ held.
     assertion catches it now.
     *`src/domain/elements/text_element.dart` → `TextElement`.*
 
-16. **The smallest report is five nested constructors.** `ReportDefinition` →
-    `ReportBody` → `DetailScope` → `BandNode` → `Band`, by hand, before a single
-    element. `test/support/report_builders.dart` has exactly the helper a
-    consumer wants and it is not public.
-    [`01-smallest-report.md`](01-smallest-report.md) names this cost from the
-    inside; it lands harder from outside.
-
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. A public builder is a new export.
+16. **The smallest report was five nested constructors.** *Fixed*, in `2.0.0`,
+    by `ReportDefinition.singleBand`. It was `ReportDefinition` → `ReportBody` →
+    `DetailScope` → `BandNode` → `Band`, by hand, before a single element.
+    `test/support/report_builders.dart` had exactly the helper a consumer wants
+    and it was not public. The factory covers that one shape and no more: a
+    title, a group or a page footer still means writing the tree, where each
+    level says something. It cannot be `const`, because a constant constructor
+    cannot build a list around its arguments.
+    *`src/domain/report_definition.dart` → `ReportDefinition.singleBand`.*
 
 17. **`$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` were magic strings.** *Fixed*, in
     `2.0.0`, by constants: `JetPageVariables.pageNumber` and
@@ -431,7 +431,7 @@ No entry is left without a verdict.
 | 13 — no group label in expressions | Known cost | — |
 | 14 — `GroupLevel` id against name | Fixed | [#100](https://github.com/a-urel/jet-print/issues/100) |
 | 15 — `text` required beside `expression` | Fixed since, in `2.0.0` | entry 15 above |
-| 16 — five constructors for the smallest report | Known cost (a public builder) | — |
+| 16 — five constructors for the smallest report | Fixed since, in `2.0.0`: `ReportDefinition.singleBand` | entry 16 above |
 | 17 — page variables are magic strings | Fixed since, in `2.0.0`: constants; a footer helper a known cost | entry 17 above |
 | 18 — format pattern and locale apart | Fixed by documentation; a money pattern a known cost | this review |
 | 19 — `onExportPdf` was a `VoidCallback` | Fixed | [#101](https://github.com/a-urel/jet-print/issues/101) |

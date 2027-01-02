@@ -27,6 +27,18 @@ void main() {
         reason: 'the greeting expression binds to the name field');
   });
 
+  test('the one-band report prints a line per row', () {
+    final RenderedReport report = const JetReportEngine().renderDefinition(
+        namesReport,
+        JetInMemoryDataSource(const <Map<String, Object?>>[
+          <String, Object?>{'name': 'Ada'},
+          <String, Object?>{'name': 'Bo'},
+        ]));
+    expect(report.pageCount, 1);
+    report.pageAt(0);
+    expect(report.diagnostics.entries, isEmpty);
+  });
+
   test('the example exports a PDF', () async {
     final Uint8List pdf =
         await exportGreetingsPdf(const <String>['Ada', 'Grace']);

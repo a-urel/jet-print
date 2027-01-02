@@ -354,6 +354,43 @@ void main() {
         reason: 'neither a text nor an expression is a mistake');
   });
 
+  test('ReportDefinition.singleBand is the five constructors in one', () {
+    const PageFormat label =
+        PageFormat(width: 200, height: 100, margins: JetEdgeInsets.all(5));
+    const List<ReportElement> elements = <ReportElement>[
+      TextElement(
+        id: 'name',
+        bounds: JetRect(x: 0, y: 0, width: 200, height: 16),
+        expression: r'$F{name}',
+      ),
+    ];
+    final ReportDefinition short = ReportDefinition.singleBand(
+        name: 'Names', height: 20, elements: elements);
+    expect(
+        short,
+        const ReportDefinition(
+          name: 'Names',
+          page: PageFormat.a4Portrait,
+          body: ReportBody(
+            root: DetailScope(id: 'root', children: <ScopeNode>[
+              BandNode(Band(
+                id: 'detail',
+                type: BandType.detail,
+                height: 20,
+                elements: elements,
+              )),
+            ]),
+          ),
+        ));
+    expect(validate(short), isEmpty);
+    expect(short.soleDetailBand!.id, 'detail');
+    expect(
+        ReportDefinition.singleBand(
+                name: 'Names', page: label, height: 20, elements: elements)
+            .page,
+        label);
+  });
+
   test('JetPageVariables names the page variables of an expression', () {
     // Consts, so a const report can use them. The names are what saved reports
     // spell, so they cannot change.

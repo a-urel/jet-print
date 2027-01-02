@@ -95,6 +95,10 @@ What the upgrade asks of you is under *Migration*.
 - **A `TextElement` with an `expression` needs no `text`.** The expression's
   result replaced it in every print, so code had to pass a placeholder that
   nobody saw. An element with neither fails an assertion.
+- **`ReportDefinition.singleBand` builds the simplest report in one call:** a
+  name, a band height and the elements to print once per row. It stands for five
+  nested constructors and gives an ordinary definition. The page is A4 portrait
+  unless you pass another.
 
 ### Changed
 

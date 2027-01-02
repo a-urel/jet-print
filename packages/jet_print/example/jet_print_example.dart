@@ -48,6 +48,19 @@ const ReportDefinition greetingsReport = ReportDefinition(
   ),
 );
 
+/// Without a title, one constructor is enough: a band printed once per row.
+final ReportDefinition namesReport = ReportDefinition.singleBand(
+  name: 'Names',
+  height: 20,
+  elements: const <ReportElement>[
+    TextElement(
+      id: 'name',
+      bounds: JetRect(x: 0, y: 0, width: 300, height: 16),
+      expression: r'$F{name}',
+    ),
+  ],
+);
+
 /// 2. Fill it with data. Pages are laid out lazily, as they are read.
 RenderedReport renderGreetings(List<String> names) =>
     const JetReportEngine().renderDefinition(
