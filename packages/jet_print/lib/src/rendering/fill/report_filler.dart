@@ -722,8 +722,8 @@ class ReportFiller {
         if (group.header != null &&
             addBand(group.header!, runs.rows[index], totals,
                 group: levels[l].id)) {
-          final _OpenNestedGroup open =
-              _OpenNestedGroup(levels[l], start, startsPage: startsPage);
+          final _OpenNestedGroup open = _OpenNestedGroup(levels[l], start,
+              hasInner: l < levels.length - 1, startsPage: startsPage);
           nestedGroups.add(open);
           runs.open[l] = open;
           startsPage = false;
@@ -1047,6 +1047,7 @@ class ReportFiller {
                 level: g.level,
                 start: g.start,
                 end: g.end,
+                hasInner: g.hasInner,
                 startsPage: g.startsPage),
         ],
         pageTotals: pageTracks.isEmpty
@@ -1300,11 +1301,13 @@ class _NestedRuns {
 /// A [NestedGroupSpan] in the making: its end is not known when it opens, and a
 /// crosstab can still be inserted before it.
 class _OpenNestedGroup {
-  _OpenNestedGroup(this.level, this.start, {required this.startsPage});
+  _OpenNestedGroup(this.level, this.start,
+      {required this.hasInner, required this.startsPage});
 
   final GroupLevel level;
   int start;
   late int end;
+  final bool hasInner;
   final bool startsPage;
 
   /// Moves the span when [count] bands are inserted at [at].

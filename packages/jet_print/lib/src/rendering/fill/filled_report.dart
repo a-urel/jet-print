@@ -93,6 +93,7 @@ class NestedGroupSpan {
     required this.level,
     required this.start,
     required this.end,
+    required this.hasInner,
     required this.startsPage,
   });
 
@@ -104,6 +105,9 @@ class NestedGroupSpan {
 
   /// The index after the group's last band.
   final int end;
+
+  /// Whether its list has another group inside this one.
+  final bool hasInner;
 
   /// Whether a page starts before this header. Of the headers that open on one
   /// record only the outermost says so, and never for the first record of a

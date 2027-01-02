@@ -15,6 +15,7 @@ library;
 import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
 import '../../domain/column_layout.dart';
+import '../../domain/detail_scope.dart';
 import '../../domain/elements/image_element.dart';
 import '../../domain/elements/image_source.dart';
 import '../../domain/elements/text_element.dart';
@@ -57,13 +58,15 @@ import 'band_measurer.dart';
 import 'page_eval_context.dart';
 
 /// One open group instance during pagination: its [name], nesting [level]
-/// (outermost = 0), the [headers] measured at its open (for reprint), and its
-/// [reprint] flag (008b).
+/// (outermost = 0), the [headers] measured at its open (for reprint), its
+/// [reprint] flag (008b), and, for a nested list's group, the index just past
+/// its last band. A root group has no [end]: the bands that follow close it.
 typedef _OpenGroup = ({
   String name,
   int level,
   List<MeasuredBand> headers,
   bool reprint,
+  int? end,
 });
 
 /// The tallest page, in points, a [PageFormat.continuous] report should
@@ -681,19 +684,17 @@ class ReportLayouter {
       for (final GroupLevel g in filled.syntheticGroups) g.id,
     };
 
-    // Scoped to definitionGroups, not the unioned groups: its only consumer
-    // is the exemption loop below, which is itself scoped to definitionGroups
-    // (a synthetic group's header lives in the band stream, never on
-    // GroupLevel.header, so it could never appear in this set anyway).
-    final Set<String> groupsWithHeader = <String>{
-      for (final GroupLevel g in definitionGroups)
-        if (g.header != null) g.id,
-    };
-    // Synthetic groups carry their header bands in the stream, not in the
-    // model.
-    for (final GroupLevel g in definitionGroups) {
-      if ((g.keepTogether || g.reprintHeaderOnEachPage) &&
-          !groupsWithHeader.contains(g.id)) {
+    // The groups of nested lists are not among [groups]: their ids are absent
+    // from the tables above, so the band stream never opens or closes one.
+    // Fill says where each begins and ends (decision 0015).
+    final List<GroupLevel> nestedLevels = _nestedGroupsOf(def.body.root);
+    // Synthetic groups are left out: they carry their header bands in the
+    // stream, not in the model.
+    for (final GroupLevel g in <GroupLevel>[
+      ...definitionGroups,
+      ...nestedLevels,
+    ]) {
+      if ((g.keepTogether || g.reprintHeaderOnEachPage) && g.header == null) {
         diagnostics.info(
             'group "${g.name}" sets keepTogether/reprintHeaderOnEachPage but '
             'has no group-header band; the flag has no effect');
@@ -807,6 +808,43 @@ class ReportLayouter {
         finalizeSpan(spanStack.removeLast(), filled.bands.length);
       }
 
+      // By the index of its header: each nested list's group, and its level. It
+      // counts on from the root groups, and a list within a list from the
+      // groups it prints in, so that a deeper group always has a higher one.
+      final Map<int, NestedGroupSpan> nestedAt = <int, NestedGroupSpan>{};
+      final Map<int, int> nestedLevelAt = <int, int>{};
+      final List<int> enclosingEnds = <int>[];
+      for (final NestedGroupSpan span in filled.nestedGroups) {
+        while (enclosingEnds.isNotEmpty && enclosingEnds.last <= span.start) {
+          enclosingEnds.removeLast();
+        }
+        nestedAt[span.start] = span;
+        nestedLevelAt[span.start] = groups.length + enclosingEnds.length;
+        enclosingEnds.add(span.end);
+        if (span.startsPage) startNewPageAt.add(span.start);
+        if (span.level.keepTogether) {
+          keepExtent[span.start] =
+              (extent: cum[span.end] - cum[span.start], end: span.end);
+        }
+      }
+
+      /// The level of the group whose header is at [i], or -1 when that band is
+      /// no group header.
+      int headerLevelAt(int i) {
+        final FilledBand band = filled.bands[i];
+        if (band.type != BandType.groupHeader) return -1;
+        return nestedLevelAt[i] ?? levelOf[band.group] ?? -1;
+      }
+
+      /// Whether the band at [i] is the header of a group with another one
+      /// inside it.
+      bool isOuterHeader(int i) {
+        final NestedGroupSpan? nested = nestedAt[i];
+        if (nested != null) return nested.hasInner;
+        final int level = headerLevelAt(i);
+        return level >= 0 && level < definitionGroups.length - 1;
+      }
+
       final List<_OpenGroup> openStack = <_OpenGroup>[];
       final List<List<_PlacedBand>> linearPlans = <List<_PlacedBand>>[
         <_PlacedBand>[]
@@ -862,7 +900,7 @@ class ReportLayouter {
         int outer = -1;
         for (int j = i; j < filled.bands.length; j++) {
           final FilledBand band = filled.bands[j];
-          final int level = levelOf[band.group] ?? -1;
+          final int level = headerLevelAt(j);
           if (j > i) {
             final bool follows = band.type == BandType.groupHeader
                 ? level < 0 || level > outer
@@ -878,15 +916,12 @@ class ReportLayouter {
                 moves ? bodyBottom + _kKeepTogetherTolerance : bodyBottom;
             if (here + need > limit) return fresh + need <= limit;
           }
-          if (band.type != BandType.groupHeader ||
-              level < 0 ||
-              level >= definitionGroups.length - 1) {
-            return false;
-          }
+          if (!isOuterHeader(j)) return false;
           outer = level;
           here += measured[j].height;
           fresh += measured[j].height;
-          if (groupById[band.group]!.reprintHeaderOnEachPage) {
+          final GroupLevel group = nestedAt[j]?.level ?? groupById[band.group]!;
+          if (group.reprintHeaderOnEachPage) {
             repeated += measured[j].height;
           }
         }
@@ -897,6 +932,10 @@ class ReportLayouter {
       for (int i = 0; i < filled.bands.length; i++) {
         final FilledBand band = filled.bands[i];
         final MeasuredBand mb = measured[i];
+        final NestedGroupSpan? nested = nestedAt[i];
+        while (openStack.isNotEmpty && (openStack.last.end ?? i + 1) <= i) {
+          openStack.removeLast();
+        }
         final bool isGroupBand = (band.type == BandType.groupHeader ||
                 band.type == BandType.groupFooter) &&
             band.group != null &&
@@ -929,11 +968,15 @@ class ReportLayouter {
         }
 
         if (startNewPageAt.contains(i) && cursorY > bodyTop) {
-          while (openStack.isNotEmpty && openStack.last.level >= level) {
-            openStack.removeLast();
+          if (nested == null) {
+            while (openStack.isNotEmpty && openStack.last.level >= level) {
+              openStack.removeLast();
+            }
           }
           breakPage();
-          sectionStarts.add(linearPlans.length - 1);
+          // A nested list lies within one record, so its pages stay in one
+          // section (decision 0015, point 7).
+          if (nested == null) sectionStarts.add(linearPlans.length - 1);
         }
 
         bool broke = false;
@@ -953,9 +996,10 @@ class ReportLayouter {
         if (!continuous &&
             !broke &&
             i >= keptUntil &&
-            band.type == BandType.groupHeader &&
-            isGroupBand &&
-            (prevHeaderGroup == null || levelOf[prevHeaderGroup]! >= level) &&
+            isOuterHeader(i) &&
+            !(i > 0 &&
+                isOuterHeader(i - 1) &&
+                headerLevelAt(i - 1) < headerLevelAt(i)) &&
             cursorY > bodyTop &&
             strandsOuterHeader(i)) {
           breakPage();
@@ -978,7 +1022,15 @@ class ReportLayouter {
         pageOfBand.add(linearPlans.length - 1);
         cursorY += mb.height;
 
-        if (band.type == BandType.groupHeader && isGroupBand) {
+        if (nested != null) {
+          openStack.add((
+            name: nested.level.id,
+            level: nestedLevelAt[i]!,
+            headers: <MeasuredBand>[mb],
+            reprint: nested.level.reprintHeaderOnEachPage,
+            end: nested.end,
+          ));
+        } else if (band.type == BandType.groupHeader && isGroupBand) {
           if (continuesHeaderRun) {
             openStack.last.headers.add(mb);
           } else {
@@ -988,6 +1040,7 @@ class ReportLayouter {
               level: level,
               headers: <MeasuredBand>[mb],
               reprint: groupById[band.group]!.reprintHeaderOnEachPage,
+              end: null,
             ));
           }
         } else if (band.type == BandType.groupFooter && isGroupBand) {
@@ -1057,6 +1110,7 @@ class ReportLayouter {
       top: top,
       bodyBottom: bodyBottom,
       groupNames: <String, String>{
+        for (final GroupLevel g in nestedLevels) g.id: g.name,
         for (final GroupLevel g in groups) g.id: g.name,
       },
       measurer: _measurer,
@@ -1065,6 +1119,15 @@ class ReportLayouter {
       watermark: _resolveWatermark(def, filled.params, diagnostics),
     );
   }
+
+  /// The groups of every nested list below [scope], at any depth.
+  static List<GroupLevel> _nestedGroupsOf(DetailScope scope) => <GroupLevel>[
+        for (final ScopeNode node in scope.children)
+          if (node is NestedScope) ...<GroupLevel>[
+            ...node.scope.groups,
+            ..._nestedGroupsOf(node.scope),
+          ],
+      ];
 
   /// What each page's furniture can read beyond the page number: its place in
   /// its section, and every page aggregate over this page, up to its end and
