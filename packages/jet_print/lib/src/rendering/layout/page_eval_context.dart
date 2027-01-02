@@ -46,8 +46,8 @@ class PageEvalContext implements EvalContext {
   @override
   JetValue resolveVariable(String name) {
     // The report-wide page names (kPageScopedVariables, §2).
-    // Resolved as strings: the engine is all-double, so a JetNumber would render
-    // "1.0", and `+` will not concatenate a string literal with a number (008c §4).
+    // Resolved as strings, which saved reports compare with a text:
+    // `$V{PAGE_NUMBER} == "1"`.
     if (name == JetPageVariables.pageNumber) return JetString('$_pageNumber');
     if (name == JetPageVariables.pageCount) return JetString('$_pageCount');
     return _pageVariables[name] ?? const JetNull();

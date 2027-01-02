@@ -67,7 +67,7 @@ JetValue _length(List<JetValue> args, EvalContext c) {
 }
 
 JetValue _concat(List<JetValue> args, EvalContext c) =>
-    JetString(args.map(jetJoinText).join());
+    JetString(args.map(jetStringify).join());
 
 JetValue _substring(List<JetValue> args, EvalContext c) {
   if (args.length < 2 || args.length > 3) {

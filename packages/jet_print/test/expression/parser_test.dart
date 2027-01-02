@@ -9,7 +9,7 @@ String _parse(String src) => Parser(tokenize(src)).parseExpression().toString();
 void main() {
   group('Parser', () {
     test('parses a primary literal/reference', () {
-      expect(_parse('5'), '5.0');
+      expect(_parse('5'), '5');
       expect(_parse(r'$F{qty}'), '(field qty)');
       expect(_parse(r'$P{tax}'), '(param tax)');
       expect(_parse("'hi'"), "'hi'");
@@ -18,24 +18,24 @@ void main() {
     });
 
     test('multiplicative binds tighter than additive', () {
-      expect(_parse('1 + 2 * 3'), '(+ 1.0 (* 2.0 3.0))');
+      expect(_parse('1 + 2 * 3'), '(+ 1 (* 2 3))');
     });
 
     test('parentheses override precedence', () {
-      expect(_parse('(1 + 2) * 3'), '(* (+ 1.0 2.0) 3.0)');
+      expect(_parse('(1 + 2) * 3'), '(* (+ 1 2) 3)');
     });
 
     test('left-associates same-precedence operators', () {
-      expect(_parse('1 - 2 - 3'), '(- (- 1.0 2.0) 3.0)');
+      expect(_parse('1 - 2 - 3'), '(- (- 1 2) 3)');
     });
 
     test('parses unary minus and not', () {
-      expect(_parse('-5'), '(- 5.0)');
+      expect(_parse('-5'), '(- 5)');
       expect(_parse('!true'), '(! true)');
     });
 
     test('comparison and equality precedence', () {
-      expect(_parse('1 < 2 == true'), '(== (< 1.0 2.0) true)');
+      expect(_parse('1 < 2 == true'), '(== (< 1 2) true)');
     });
 
     test('logical and binds tighter than or', () {
@@ -44,24 +44,23 @@ void main() {
     });
 
     test('ternary is lowest precedence and right-associative', () {
-      expect(_parse('true ? 1 : false ? 2 : 3'),
-          '(if true 1.0 (if false 2.0 3.0))');
+      expect(_parse('true ? 1 : false ? 2 : 3'), '(if true 1 (if false 2 3))');
     });
 
     test('parses function calls with zero, one and many args', () {
       expect(_parse('NOW()'), '(call NOW)');
-      expect(_parse('ABS(-5)'), '(call ABS (- 5.0))');
-      expect(_parse('MAX(1, 2, 3)'), '(call MAX 1.0 2.0 3.0)');
+      expect(_parse('ABS(-5)'), '(call ABS (- 5))');
+      expect(_parse('MAX(1, 2, 3)'), '(call MAX 1 2 3)');
     });
 
     test('parses a realistic expression', () {
       expect(_parse(r'ROUND($F{qty} * $F{price}, 2)'),
-          '(call ROUND (* (field qty) (field price)) 2.0)');
+          '(call ROUND (* (field qty) (field price)) 2)');
     });
 
     test('nested ternary in the then-branch position', () {
-      expect(_parse('a() ? b() ? 1 : 2 : 3'),
-          '(if (call a) (if (call b) 1.0 2.0) 3.0)');
+      expect(
+          _parse('a() ? b() ? 1 : 2 : 3'), '(if (call a) (if (call b) 1 2) 3)');
     });
 
     test('throws on a trailing operator', () {

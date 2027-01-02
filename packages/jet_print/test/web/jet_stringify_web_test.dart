@@ -1,9 +1,6 @@
-// Web-platform fidelity: jetStringify must reproduce VM (Dart-native)
-// double.toString() output on web (JS), where integer-valued doubles lose the
-// trailing `.0` because JS's Number.toString() omits it.
-//
-// This test is browser-only; the same assertion already holds on the VM by
-// default. It is listed here so the Chrome leg of CI can catch regressions.
+// Web-platform fidelity: a number prints the same in the browser as on the VM,
+// though JavaScript cannot tell 5.0 from 5. value_test.dart holds the same
+// assertions for the VM.
 @TestOn('browser')
 library;
 
@@ -12,20 +9,21 @@ import 'package:jet_print/src/expression/value.dart';
 
 void main() {
   group('jetStringify — web fidelity', () {
-    test('integer-valued double renders with trailing .0 (5.0 not 5)', () {
-      expect(jetStringify(const JetNumber(5.0)), '5.0');
+    test('a whole number has no decimal part (5)', () {
+      expect(jetStringify(const JetNumber(5.0)), '5');
     });
 
-    test('integer-valued double renders with trailing .0 (100.0 not 100)', () {
-      expect(jetStringify(const JetNumber(100.0)), '100.0');
+    test('a whole number has no decimal part (100)', () {
+      expect(jetStringify(const JetNumber(100.0)), '100');
     });
 
-    test('integer-valued zero renders as 0.0', () {
-      expect(jetStringify(const JetNumber(0.0)), '0.0');
+    test('zero and negative zero render as 0', () {
+      expect(jetStringify(const JetNumber(0.0)), '0');
+      expect(jetStringify(const JetNumber(-0.0)), '0');
     });
 
-    test('negative integer-valued double renders with trailing .0 (-3.0)', () {
-      expect(jetStringify(const JetNumber(-3.0)), '-3.0');
+    test('a negative whole number has no decimal part (-3)', () {
+      expect(jetStringify(const JetNumber(-3.0)), '-3');
     });
 
     test('non-integer double passes through unchanged (3.14)', () {

@@ -151,15 +151,14 @@ void main() {
             .text;
 
     // Customer 1: orders A (10+20=30) + B (5) = 35 total lineTotals
-    expect(footerText(footers[0]), '35.0',
+    expect(footerText(footers[0]), '35',
         reason: 'customer 1: SUM(10 + 20 + 5) = 35');
     // Customer 2: order C (100+200=300)
-    expect(footerText(footers[1]), '300.0',
+    expect(footerText(footers[1]), '300',
         reason: 'customer 2: SUM(100 + 200) = 300');
   });
 
-  test('empty descendant collection renders 0.0 (no lines under the order)',
-      () {
+  test('empty descendant collection renders 0 (no lines under the order)', () {
     final FillResult res = ReportFiller().fillDefinition(
       _makeDefinition(),
       JetInMemoryDataSource(<Map<String, Object?>>[
@@ -184,7 +183,7 @@ void main() {
     final String text = (footers.first.elements
             .firstWhere((e) => e.id == 'orderTotal') as TextElement)
         .text;
-    // An empty fold of SUM is 0.0 (VariableAccumulator initial value).
-    expect(text, '0.0', reason: 'no lines → sum is 0');
+    // An empty fold of SUM is 0 (VariableAccumulator initial value).
+    expect(text, '0', reason: 'no lines → sum is 0');
   });
 }

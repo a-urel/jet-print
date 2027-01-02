@@ -137,9 +137,9 @@ void main() {
       ]),
     );
     // detail bands are at indices 0 and 1; summary last.
-    expect((res.report.bands[0].elements.single as TextElement).text, '10.0');
-    expect((res.report.bands[1].elements.single as TextElement).text, '15.0');
-    expect((res.report.bands.last.elements.single as TextElement).text, '15.0');
+    expect((res.report.bands[0].elements.single as TextElement).text, '10');
+    expect((res.report.bands[1].elements.single as TextElement).text, '15');
+    expect((res.report.bands.last.elements.single as TextElement).text, '15');
     // Each band freezes its OWN snapshot: band 0 captured 10 (after row 1),
     // band 1 captured 15 (after row 2). If variables were a live reference both
     // would read 15 — so pinning both rows guards the per-band-copy invariant.
@@ -494,9 +494,9 @@ void main() {
     String txt(int i) =>
         (res.report.bands[i].elements.single as TextElement).text;
     expect(txt(0), 'West'); // header shows the group key (first row)
-    expect(txt(3), '15.0'); // CRUX: West footer = pre-reset subtotal, not 7
+    expect(txt(3), '15'); // CRUX: West footer = pre-reset subtotal, not 7
     expect(txt(4), 'East');
-    expect(txt(6), '7.0'); // East footer (end of data)
+    expect(txt(6), '7'); // East footer (end of data)
   });
 
   test('header resolves the first row, footer the last row', () {
@@ -610,12 +610,12 @@ void main() {
     ]);
     String txt(int i) =>
         (res.report.bands[i].elements.single as TextElement).text;
-    expect(txt(4), '15.0'); // city A subtotal (pre-reset)
-    expect(txt(7), '7.0'); // city B subtotal (inner footer, cascade)
-    expect(txt(8), '22.0'); // region West subtotal (outer footer, cascade)
+    expect(txt(4), '15'); // city A subtotal (pre-reset)
+    expect(txt(7), '7'); // city B subtotal (inner footer, cascade)
+    expect(txt(8), '22'); // region West subtotal (outer footer, cascade)
     expect(txt(9), 'East'); // header order: region (outer) first
     expect(txt(10), 'C'); // then city (inner)
-    expect(txt(13), '3.0'); // region East subtotal (end)
+    expect(txt(13), '3'); // region East subtotal (end)
   });
 
   test('multiple headers/footers for one group emit in authored order', () {

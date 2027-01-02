@@ -125,7 +125,7 @@ void main() {
     final Diagnostic d = _match(res, 'skipped from an aggregate');
     expect(d.severity, DiagnosticSeverity.warning);
     expect(d.message, startsWith('Row 2: '));
-    expect(_summaryText(res, 'total'), '15.0',
+    expect(_summaryText(res, 'total'), '15',
         reason: 'clean rows still sum; the bad row is isolated');
   });
 
@@ -150,7 +150,7 @@ void main() {
     );
     final Diagnostic d = _match(res, 'skipped from a roll-up aggregate');
     expect(d.message, startsWith('Row 1: '));
-    expect(_summaryText(res, 'grand'), '30.0',
+    expect(_summaryText(res, 'grand'), '30',
         reason: 'clean leaves still sum (10 + 20)');
   });
 }

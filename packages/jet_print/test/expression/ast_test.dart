@@ -15,23 +15,23 @@ void main() {
   });
 
   test('literal, param, unary, conditional and call render canonically', () {
-    expect(LiteralExpr(const JetNumber(5)).toString(), '5.0');
+    expect(LiteralExpr(const JetNumber(5)).toString(), '5');
     expect(ParamRefExpr('tax').toString(), '(param tax)');
     expect(
         UnaryExpr(UnaryOp.negate, LiteralExpr(const JetNumber(1))).toString(),
-        '(- 1.0)');
+        '(- 1)');
     expect(
         ConditionalExpr(
                 LiteralExpr(const JetBool(true)),
                 LiteralExpr(const JetNumber(1)),
                 LiteralExpr(const JetNumber(2)))
             .toString(),
-        '(if true 1.0 2.0)');
+        '(if true 1 2)');
     expect(
         CallExpr('ROUND', <Expr>[
           FieldRefExpr('x'),
           LiteralExpr(const JetNumber(2))
         ]).toString(),
-        '(call ROUND (field x) 2.0)');
+        '(call ROUND (field x) 2)');
   });
 }

@@ -267,7 +267,7 @@ void main() {
     );
     final Diagnostic d = _match(r, 'non-row entry');
     expect(d.message, contains('Row '));
-    expect(_texts(r)['v'], '1.0',
+    expect(_texts(r)['v'], '1',
         reason: 'the valid entry still renders; only the bad one is skipped');
   });
 

@@ -9,10 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change to
 the report. Other reports print and save exactly as with `1.1.0`, except for
-whole numbers and `+` inside a text, some totals in a group header or a nested
-list's footer, groups inside a nested list, justified text, groups that break
-across pages in one of three ways, and a column header, column footer or
-background band, which `1.1.0` ignored (see *Changed*).
+whole numbers without a format, `+` between a text and a number, some totals in
+a group header or a nested list's footer, groups inside a nested list, justified
+text, groups that break across pages in one of three ways, and a column header,
+column footer or background band, which `1.1.0` ignored (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -206,11 +206,12 @@ What the upgrade asks of you is under *Migration*.
   edited as JSON can have this alignment, since the designer could not set it.
   To keep the old look, set `JetTextAlign.left`.
 
-- **Breaking (output): a whole number inside a text prints without `.0`.**
-  `CONCAT("Qty: ", [qty])`, which is also what the template `Qty: {[qty]}`
-  becomes, printed `Qty: 5.0` in `1.1.0` and now prints `Qty: 5`. Other numbers
-  in a text, and a number printed by itself, are as before. Use `FORMAT` to
-  choose the decimals.
+- **Breaking (output): a whole number without a format prints without `.0`.**
+  `[qty]` printed `5.0` in `1.1.0` and now prints `5`, and so does
+  `CONCAT("Qty: ", [qty])` or the template `Qty: {[qty]}`. The same goes for
+  totals, pivot cells and labels, and chart categories: a year is `2026`, not
+  `2026.0`. Other numbers, and every number with a format, print as before. For
+  a fixed number of decimals, set a format such as `0.0` or use `FORMAT`.
 
 - **Breaking (output): `+` joins a text and a number.** `"Qty: " + [qty]`
   printed `!ERR` in `1.1.0` and now prints `Qty: 5`. It works from the left, so

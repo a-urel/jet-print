@@ -482,7 +482,7 @@ void main() {
       final FilledBand summary = res.report.bands.last;
       expect(summary.type, BandType.summary);
       // COUNT accumulates as a double (consistent with other aggregate types).
-      expect(_textOf(summary, 'lineCount'), '4.0',
+      expect(_textOf(summary, 'lineCount'), '4',
           reason: 'flat COUNT over all 4 leaf lines = 4');
 
       expect(res.diagnostics.hasErrors, isFalse,
@@ -505,12 +505,12 @@ void main() {
       // Two customers → two group footers.
       expect(footers, hasLength(2), reason: 'one footer per customer');
 
-      // AVG(10, 20, 30) = 60/3 = 20.0
-      expect(_textOf(footers[0], 'customerAvg'), equals('20.0'),
-          reason: 'C1 average = 20.0');
-      // AVG(100) = 100.0
-      expect(_textOf(footers[1], 'customerAvg'), equals('100.0'),
-          reason: 'C2 average = 100.0');
+      // AVG(10, 20, 30) = 60/3 = 20
+      expect(_textOf(footers[0], 'customerAvg'), equals('20'),
+          reason: 'C1 average = 20');
+      // AVG(100) = 100
+      expect(_textOf(footers[1], 'customerAvg'), equals('100'),
+          reason: 'C2 average = 100');
 
       expect(res.diagnostics.hasErrors, isFalse,
           reason: 'no errors expected: ${res.diagnostics.entries}');

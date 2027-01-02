@@ -277,7 +277,7 @@ void main() {
           .renderDefinition(invoiceTemplate(), invoiceSource());
       expect(runsFor(report, 'invoiceNo'), <String>['INV-1042']);
       expect(runsFor(report, 'desc'), <String>['Widget', 'Gadget', 'Gizmo']);
-      expect(runsFor(report, 'lineTotal'), <String>['6.0', '12.5', '1.0'],
+      expect(runsFor(report, 'lineTotal'), <String>['6', '12.5', '1'],
           reason: 'the line-total expression computes per child row');
     });
 
@@ -427,7 +427,7 @@ void main() {
         },
       ]);
       final report = const JetReportEngine().renderDefinition(def, source);
-      expect(runsFor(report, 'ot'), <String>['30.0', '5.0'],
+      expect(runsFor(report, 'ot'), <String>['30', '5'],
           reason: 'the footer sums each parent\'s lines and resets per parent');
     });
 
@@ -519,7 +519,7 @@ void main() {
         },
       ]);
       final report = const JetReportEngine().renderDefinition(def, source);
-      expect(runsFor(report, 'ot'), <String>['8.0'], reason: '2*3 + 4*0.5 = 8');
+      expect(runsFor(report, 'ot'), <String>['8'], reason: '2*3 + 4*0.5 = 8');
     });
 
     test('a nested footer can show a parent field alongside its aggregate', () {
@@ -576,7 +576,7 @@ void main() {
       final report = const JetReportEngine().renderDefinition(def, source);
       expect(runsFor(report, 'who'), <String>['A'],
           reason: 'the footer resolves the parent (order) row field');
-      expect(runsFor(report, 'ot'), <String>['30.0']);
+      expect(runsFor(report, 'ot'), <String>['30']);
     });
 
     test(
@@ -676,9 +676,9 @@ void main() {
           const JetReportEngine().renderDefinition(template, source);
       expect(runsFor(report, 'cat'), <String>['A', 'B'],
           reason: 'one group header per key boundary');
-      expect(runsFor(report, 'subtotal'), <String>['30.0', '5.0'],
+      expect(runsFor(report, 'subtotal'), <String>['30', '5'],
           reason: 'the sum resets at the group boundary');
-      expect(runsFor(report, 'grand'), <String>['35.0'],
+      expect(runsFor(report, 'grand'), <String>['35'],
           reason: 'the grand total spans the whole report');
     });
 
@@ -728,7 +728,7 @@ void main() {
       ]);
       final RenderedReport report =
           const JetReportEngine().renderDefinition(inline, source);
-      expect(runsFor(report, 'grand'), <String>['35.0'],
+      expect(runsFor(report, 'grand'), <String>['35'],
           reason: 'the inline SUM folds over all master rows at report scope');
     });
 
@@ -848,7 +848,7 @@ void main() {
       ]);
       final RenderedReport report =
           const JetReportEngine().renderDefinition(inline, source);
-      expect(runsFor(report, 'subtotal'), <String>['30.0', '5.0'],
+      expect(runsFor(report, 'subtotal'), <String>['30', '5'],
           reason:
               'the inline SUM resets at the group boundary like a group variable');
     });
@@ -965,12 +965,12 @@ void main() {
         },
       ]);
       final report = const JetReportEngine().renderDefinition(def, source);
-      expect(runsFor(report, 'ot'), <String>['30.0', '5.0', '12.0'],
+      expect(runsFor(report, 'ot'), <String>['30', '5', '12'],
           reason: 'per-order footer reads the published ordTotal field');
-      expect(runsFor(report, 'ct'), <String>['35.0', '12.0'],
+      expect(runsFor(report, 'ct'), <String>['35', '12'],
           reason: 'per-customer footer reads the recursive custTotal field, '
               'reset per parent');
-      expect(runsFor(report, 'gt'), <String>['47.0'],
+      expect(runsFor(report, 'gt'), <String>['47'],
           reason: 'grand total sums custTotal via the unchanged Phase A path');
     });
 
@@ -1096,13 +1096,13 @@ void main() {
           knownFields: <String>{'orders', 'lines', 'lineTotal'},
         ),
       );
-      expect(runsFor(report, 'ot'), <String>['30.0', '5.0', '12.0'],
+      expect(runsFor(report, 'ot'), <String>['30', '5', '12'],
           reason: 'the injected ordTotal resolves despite not being in '
               'knownFields');
-      expect(runsFor(report, 'ct'), <String>['35.0', '12.0'],
+      expect(runsFor(report, 'ct'), <String>['35', '12'],
           reason: 'the injected custTotal resolves despite not being in '
               'knownFields');
-      expect(runsFor(report, 'gt'), <String>['47.0']);
+      expect(runsFor(report, 'gt'), <String>['47']);
       // No unresolved-binding warning for the computed names.
       expect(
         report.diagnostics.entries.where((Diagnostic d) =>
@@ -1249,7 +1249,7 @@ void main() {
         },
       ]);
       final report = const JetReportEngine().renderDefinition(def, source);
-      expect(runsFor(report, 'ext'), <String>['8.0'],
+      expect(runsFor(report, 'ext'), <String>['8'],
           reason: '2*3 + 4*0.5 = 8 folded over the augmented child rows');
     });
 
@@ -1377,9 +1377,9 @@ void main() {
       );
       // The report still renders: the total folds to 0.0 (all contributions
       // were JetNull), not #ERROR, and the line detail still renders normally.
-      expect(runsFor(report, 'ot'), <String>['0.0'],
+      expect(runsFor(report, 'ot'), <String>['0'],
           reason: 'SUM over all-JetNull contributions folds to 0.0, no crash');
-      expect(runsFor(report, 'lt'), <String>['10.0', '20.0'],
+      expect(runsFor(report, 'lt'), <String>['10', '20'],
           reason: 'the rest of the report renders unaffected');
     });
 
@@ -1454,7 +1454,7 @@ void main() {
         isNotEmpty,
         reason: 'a published total shadowing a real parent-row field must warn',
       );
-      expect(runsFor(report, 'amt'), <String>['30.0'],
+      expect(runsFor(report, 'amt'), <String>['30'],
           reason: 'the computed total (10+20=30) wins over the original 999');
     });
   });
