@@ -17,6 +17,8 @@ import 'band.dart';
 import 'copy_support.dart';
 import 'detail_scope.dart';
 import 'page_format.dart';
+import 'report_band.dart' show BandType;
+import 'report_element.dart';
 import 'report_parameter.dart';
 import 'report_variable.dart';
 import 'value_equality.dart';
@@ -179,6 +181,50 @@ class ReportDefinition with ValueEquality {
     this.furniture = const PageFurniture(),
     required this.body,
   });
+
+  /// The shortest way to a report: one band of [elements], [height] points high,
+  /// printed once per row.
+  ///
+  /// ```dart
+  /// ReportDefinition.singleBand(
+  ///   name: 'Names',
+  ///   height: 20,
+  ///   elements: const <ReportElement>[
+  ///     TextElement(
+  ///       id: 'name',
+  ///       bounds: JetRect(x: 0, y: 0, width: 300, height: 16),
+  ///       expression: r'$F{name}',
+  ///     ),
+  ///   ],
+  /// )
+  /// ```
+  ///
+  /// The result is an ordinary definition: the band has the id `detail` and its
+  /// scope the id `root`. A report with a title, groups or page numbers is
+  /// written with the constructors, which can also be `const`.
+  factory ReportDefinition.singleBand({
+    required String name,
+    PageFormat page = PageFormat.a4Portrait,
+    required double height,
+    required List<ReportElement> elements,
+  }) =>
+      ReportDefinition(
+        name: name,
+        page: page,
+        body: ReportBody(
+          root: DetailScope(
+            id: 'root',
+            children: <ScopeNode>[
+              BandNode(Band(
+                id: 'detail',
+                type: BandType.detail,
+                height: height,
+                elements: elements,
+              )),
+            ],
+          ),
+        ),
+      );
 
   /// Human-readable report name.
   final String name;

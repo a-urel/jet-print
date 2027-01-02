@@ -32,7 +32,8 @@ layout changed in 2.0.0
 header 1.x prints the first row's value for `MIN` and `MAX`
 ([`decisions/0012`](decisions/0012-totals-in-a-group-header.md)). An element's
 `"printable": false` is another key 1.x ignores: it would print the scanned form onto
-the form ([`decisions/0013`](decisions/0013-pre-printed-forms.md)). The stamp covers what
+the form ([`decisions/0013`](decisions/0013-pre-printed-forms.md)). Justified text is not
+marked: 1.x prints the same words on the same lines, left-aligned. The stamp covers what
 this build can read: a chart inside an unknown scope node does not raise it, and need
 not, since an older build draws nothing for that node and keeps it verbatim too.
 `decodeDefinition` reads the version before anything else, and the three branches are

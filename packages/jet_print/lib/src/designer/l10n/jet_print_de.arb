@@ -230,6 +230,7 @@
   "alignLeftTooltip": "Linksbündig",
   "alignCenterTooltip": "Zentriert",
   "alignRightTooltip": "Rechtsbündig",
+  "alignJustifyTooltip": "Blocksatz",
   "propertiesColor": "Farbe",
   "colorPickerTooltip": "Farbe wählen",
   "colorHexLabel": "Hex",

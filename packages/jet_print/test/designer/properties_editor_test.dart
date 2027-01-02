@@ -1359,6 +1359,19 @@ void main() {
       expect(_textStyleOf(c, 't').align, JetTextAlign.left);
     });
 
+    testWidgets('clicking justify is one undo step',
+        (WidgetTester tester) async {
+      final JetReportDesignerController c =
+          await _pumpStyledText(tester, JetTextStyle.fallback);
+
+      await tester.tap(_field('align.justify'));
+      await tester.pumpAndSettle();
+      expect(_textStyleOf(c, 't').align, JetTextAlign.justify);
+
+      c.undo();
+      expect(_textStyleOf(c, 't').align, JetTextAlign.left);
+    });
+
     testWidgets('clicking the active segment records no history',
         (WidgetTester tester) async {
       final JetReportDesignerController c =
@@ -1373,7 +1386,7 @@ void main() {
     });
 
     testWidgets(
-        'a stored justify shows no active segment and survives unrelated '
+        'a stored justify activates its own segment and survives unrelated '
         'edits', (WidgetTester tester) async {
       final SemanticsHandle sem = tester.ensureSemantics();
       final JetReportDesignerController c = await _pumpStyledText(
@@ -1381,14 +1394,14 @@ void main() {
 
       for (final String seg in <String>['left', 'center', 'right']) {
         expect(
-            _semanticsOf(tester, 'align.$seg'), isSemantics(isSelected: false),
-            reason: 'justify activates no segment');
+            _semanticsOf(tester, 'align.$seg'), isSemantics(isSelected: false));
       }
+      expect(_semanticsOf(tester, 'align.justify'),
+          isSemantics(isSelected: true, label: 'Justify'));
 
       await tester.tap(_field('bold')); // unrelated edit
       await tester.pumpAndSettle();
-      expect(_textStyleOf(c, 't').align, JetTextAlign.justify,
-          reason: 'justify is preserved verbatim until an alignment is picked');
+      expect(_textStyleOf(c, 't').align, JetTextAlign.justify);
 
       await tester.tap(_field('align.center'));
       await tester.pumpAndSettle();

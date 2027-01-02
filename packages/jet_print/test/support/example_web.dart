@@ -11,6 +11,7 @@ Never _vmOnly() =>
 
 // example/jet_print_example.dart
 ReportDefinition get greetingsReport => _vmOnly();
+ReportDefinition get namesReport => _vmOnly();
 RenderedReport renderGreetings(List<String> names) => _vmOnly();
 Future<Uint8List> exportGreetingsPdf(List<String> names) => _vmOnly();
 

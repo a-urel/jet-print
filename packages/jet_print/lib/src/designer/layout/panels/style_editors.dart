@@ -13,8 +13,7 @@
 //                         unavailable but preserved;
 //  * [_StyleToggleGroup] — the B/I/U toggle group (Bold active ⟺ weight ==
 //                         bold; intermediate weights preserved);
-//  * [_AlignSegments]   — left/center/right segments (a stored justify shows
-//                         no active segment and is preserved verbatim).
+//  * [_AlignSegments]   — left/center/right/justify segments.
 //
 // All four follow the `_OrientationToggle` precedent: hand-rolled on shadcn
 // theme tokens + lucide icons, semantic button roles, stable ValueKey seams.
@@ -534,17 +533,14 @@ class _StyleToggleGroup extends StatelessWidget {
 
 // --- _AlignSegments ------------------------------------------------------------
 
-/// The horizontal-alignment segments (left/center/right). A stored
-/// [JetTextAlign.justify] shows **no** active segment and is preserved
-/// verbatim by unrelated edits until the user picks an alignment (clarified
-/// 2026-06-13 — justified rendering is a follow-up). Selecting the active
-/// segment is a no-op, mirroring [_OrientationToggle].
+/// The horizontal-alignment segments (left/center/right/justify). Selecting
+/// the active segment is a no-op, mirroring [_OrientationToggle].
 class _AlignSegments extends StatelessWidget {
   const _AlignSegments(
       {required this.keyBase, required this.align, required this.onCommit});
 
-  /// Prefix for the three segment keys: `'$keyBase.align.left'`, `.center`,
-  /// `.right` — see [_StyleToggleGroup.keyBase] for why this must not be a
+  /// Prefix for the four segment keys: `'$keyBase.align.left'`, `.center`,
+  /// `.right`, `.justify` — see [_StyleToggleGroup.keyBase] for why this must not be a
   /// hardcoded literal.
   final String keyBase;
 
@@ -581,6 +577,10 @@ class _AlignSegments extends StatelessWidget {
         const SizedBox(width: 2),
         segment('right', LucideIcons.textAlignEnd, l10n.alignRightTooltip,
             JetTextAlign.right,
+            expanded: true),
+        const SizedBox(width: 2),
+        segment('justify', LucideIcons.textAlignJustify,
+            l10n.alignJustifyTooltip, JetTextAlign.justify,
             expanded: true),
       ],
     );

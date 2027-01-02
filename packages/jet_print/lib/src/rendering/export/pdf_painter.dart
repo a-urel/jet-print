@@ -30,6 +30,7 @@ import '../frame/primitive.dart';
 import '../paint/image_fit.dart';
 import '../paint/report_painter.dart';
 import '../text/font_registry.dart';
+import '../text/text_measurer.dart';
 import '../text/underline_metrics.dart';
 import 'pdf_cmap_runes.dart';
 import 'print_adjustment.dart';
@@ -184,6 +185,7 @@ class PdfPainter implements ReportPainter {
         final double dx = switch (p.style.align) {
           JetTextAlign.center => p.bounds.x + extra / 2,
           JetTextAlign.right => p.bounds.x + extra,
+          // Layout has already spaced the words of a justified line.
           JetTextAlign.left || JetTextAlign.justify => p.bounds.x,
         };
         // line.baseline is measured from the BLOCK top (= top + ascent), so
@@ -198,13 +200,18 @@ class PdfPainter implements ReportPainter {
         // so this is a shared *measurement*, not a shared placement rule. The
         // underline below does share one: both backends stroke from
         // line.baseline via `underlineFor`.
-        g.drawString(
-          font,
-          p.style.fontSize,
-          line.text,
-          dx,
-          _mapY(p.bounds.y + line.baseline),
-        );
+        for (final PlacedText piece in line.pieces) {
+          g.drawString(
+            font,
+            p.style.fontSize,
+            piece.text,
+            dx + piece.x,
+            _mapY(p.bounds.y + line.baseline),
+            // The scale outlives the text object, so every piece of such a
+            // line sets it; the last one is a word and leaves it at 1.
+            scale: line.placedPieces == null ? null : piece.stretch,
+          );
+        }
         if (p.style.underline) {
           // The same explicit segment CanvasPainter strokes, from the same
           // shared geometry helper.
@@ -213,7 +220,7 @@ class PdfPainter implements ReportPainter {
           final double y = _mapY(p.bounds.y + line.baseline + u.offset);
           g.setStrokeColor(_pdfColor(p.style.color));
           g.setLineWidth(u.thickness);
-          g.drawLine(dx, y, dx + line.width, y);
+          g.drawLine(dx, y, dx + line.paintedWidth, y);
           g.strokePath();
         }
       }

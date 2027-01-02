@@ -41,6 +41,10 @@ ReportDefinition oneBandReport({
     );
 ```
 
+A host writes the same shape as `ReportDefinition.singleBand(name:, height:,
+elements:)`, a factory with the ids fixed to `root` and `detail`. The tests keep
+their own builder because they vary the band's id and type.
+
 Four wrappers around one empty band, and every level is load-bearing:
 
 - **`ReportDefinition`** names the report and fixes its `PageFormat`, which is
@@ -136,7 +140,8 @@ The costs are real. There is no index: you cannot ask a definition for "its
 bands", you walk it, which is why `designer/controller/band_walker.dart` →
 `mapBands` exists rather than every edit command re-implementing the descent.
 And the tree is verbose to build by hand — four wrappers around one empty band
-is why the tests share a builder instead of each writing the nesting out.
+is why the tests share a builder instead of each writing the nesting out, and why
+`ReportDefinition.singleBand` exists for the one-band case.
 
 ## Run it
 

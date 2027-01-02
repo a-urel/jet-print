@@ -230,6 +230,7 @@
   "alignLeftTooltip": "Sola hizala",
   "alignCenterTooltip": "Ortala",
   "alignRightTooltip": "Sağa hizala",
+  "alignJustifyTooltip": "İki yana yasla",
   "propertiesColor": "Renk",
   "colorPickerTooltip": "Renk seç",
   "colorHexLabel": "Onaltılık",
