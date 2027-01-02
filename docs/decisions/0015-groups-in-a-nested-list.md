@@ -1,6 +1,6 @@
 # 0015 — The groups of a nested list print like the report's own
 
-**Status:** Proposed
+**Status:** Accepted — 2027-01-02
 
 ## Context
 
@@ -74,10 +74,12 @@ recognizes an aggregate only when it is the whole expression.
 
    All three need a printed header band, as at the root.
 
-7. **Page totals need no new rule.** A record belongs to the page of the first
-   band it prints, and group bands add nothing. A nested `startNewPage` starts a
-   section, which is [0011](0011-page-totals-and-carried-forward.md) point 5 as
-   written, so `CARRIED` starts over there.
+7. **A nested page break does not start a section.** The sections of
+   [0011](0011-page-totals-and-carried-forward.md) point 5 begin only where a
+   root group starts a page. A nested list lies inside one record, so an invoice
+   with a page per VAT rate carries its total through, and its pages count "2 of
+   5". Otherwise page totals need no new rule: a record belongs to the page of
+   the first band it prints, and group bands add nothing.
 
 8. **Unsorted data** prints a group once per run, each with its own total, with
    today's warning once per level. A key that returns in the next order is not a
@@ -136,12 +138,12 @@ is one number per record of the list being printed, and one range per group.
 **What the designer shows is what prints.** No new property, function or public
 name is added.
 
-**Two rules for `startNewPage` exist.** At the root, an inner group breaks before
-its own header and leaves the outer header alone at the foot of the page before;
-a render confirmed it. Root output is not changed here.
+**One rule for `startNewPage` at both levels**, once the root is fixed too: an
+inner root group breaks before its own header today and leaves the outer header
+alone at the foot of the page before. That fix is separate work for 2.0.0.
 
-**Carried totals start over at a nested page break**, even inside one invoice. An
-invoice that wants both has to wait for the option 0011 left open.
+**A report that is one record with everything in a nested list is one section.**
+A page per nested group there does not restart its carried total.
 
 **`ReportLayouter` tracks two kinds of group**: root groups by their bands, nested
 ones by range.
@@ -160,8 +162,10 @@ band once 2.0.0 has saved it.
 - **Inferring a group's end in the layouter from the next band.** It works for
   root groups, which end only at another group band or the summary. After a
   nested group comes any band: the list's footer, another list, the next order.
-- **Root's `startNewPage` rule.** The first group of every order would leave the
+- **A page break before the first group of every list too.** It would leave the
   order's heading on the page before.
+- **Starting a section at a nested page break**, as a root group does. It would
+  cut one invoice's carried total and page count into pieces.
 - **Sorting or merging runs.** The report would print rows in an order the data
   does not have, and differ from root groups.
 - **Removing nested groups, or leaving them as they are.** Hosts can turn the list
@@ -199,4 +203,4 @@ lines of library code and tests. About 450 and 950 in all.
 - Variables, running totals or a `ScopeTotal` per nested group.
 - Keeping the bands of one record together, or a header with its first record.
 - Showing or adding a list's own footer in the designer, which it cannot do today.
-- The root rule for `startNewPage` on an inner group.
+- Starting a section at a nested group on purpose.
