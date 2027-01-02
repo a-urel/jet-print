@@ -1,6 +1,6 @@
 # 0014 — Column header, column footer and background print
 
-**Status:** Proposed — 2027-01-02
+**Status:** Accepted — 2027-01-02
 
 ## Context
 

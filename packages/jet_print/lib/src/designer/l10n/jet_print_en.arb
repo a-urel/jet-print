@@ -871,6 +871,10 @@
   "@alignRightTooltip": {
     "description": "Accessible name for the right horizontal-alignment segment."
   },
+  "alignJustifyTooltip": "Justify",
+  "@alignJustifyTooltip": {
+    "description": "Accessible name for the justified horizontal-alignment segment."
+  },
   "propertiesColor": "Color",
   "@propertiesColor": {
     "description": "Row label for a color editor (text color, barcode color) in the Properties panel."

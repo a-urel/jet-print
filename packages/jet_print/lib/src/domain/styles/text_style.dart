@@ -5,7 +5,21 @@ import '../value_equality.dart';
 import 'color.dart';
 
 /// Horizontal text alignment within an element's bounds.
-enum JetTextAlign { left, center, right, justify }
+enum JetTextAlign {
+  /// Every line starts at the left edge.
+  left,
+
+  /// Every line is centred.
+  center,
+
+  /// Every line ends at the right edge.
+  right,
+
+  /// The spaces of each wrapped line widen until it reaches both edges. The
+  /// last line of a paragraph stays left-aligned, as does text in a
+  /// right-to-left script. Lines break where they do with [left].
+  justify,
+}
 
 /// Coarse font weight; mapped to concrete OS weights by the renderer.
 enum JetFontWeight { normal, medium, semiBold, bold }

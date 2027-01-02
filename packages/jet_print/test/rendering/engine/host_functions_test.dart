@@ -262,4 +262,68 @@ void main() {
     expect(json, contains('INWORDS'));
     expect(JetReportFormat.decodeDefinitionJson(json), def);
   });
+
+  test('a group header prints a label looked up from the group key', () {
+    // api-friction entry 13: the class name is not a field of any row, and no
+    // expression reads GroupLevel.name, which names the level, not the group.
+    const Map<String, String> classes = <String, String>{
+      '1': 'Dönen Varlıklar',
+      '3': 'Kısa Vadeli Yabancı Kaynaklar',
+    };
+    final RenderedReport report = const JetReportEngine().renderDefinition(
+      ReportDefinition(
+        name: 'labels',
+        page: const PageFormat(
+            width: 400, height: 300, margins: JetEdgeInsets.all(10)),
+        body: ReportBody(
+          root: DetailScope(
+            id: 'root',
+            groups: <GroupLevel>[
+              GroupLevel(
+                id: 'class',
+                name: 'Class',
+                key: r'$F{class}',
+                header: Band(
+                    id: 'gh',
+                    type: BandType.groupHeader,
+                    height: 20,
+                    elements: <ReportElement>[
+                      _text(
+                          'label', r'$F{class} + " — " + CLASSNAME($F{class})'),
+                    ]),
+              ),
+            ],
+            children: <ScopeNode>[
+              BandNode(Band(
+                  id: 'd',
+                  type: BandType.detail,
+                  height: 20,
+                  elements: <ReportElement>[_text('row', r'$F{account}')])),
+            ],
+          ),
+        ),
+      ),
+      JetInMemoryDataSource(const <Map<String, Object?>>[
+        <String, Object?>{'class': '1', 'account': '100'},
+        <String, Object?>{'class': '1', 'account': '102'},
+        <String, Object?>{'class': '3', 'account': '320'},
+      ]),
+      options: RenderOptions(functions: <JetFunction>[
+        JetFunction(
+            name: 'CLASSNAME',
+            minArgs: 1,
+            maxArgs: 1,
+            evaluate: (List<JetValue> args) => switch (args.single) {
+                  JetString(:final String value) =>
+                    JetString(classes[value] ?? ''),
+                  _ => const JetError('CLASSNAME expects a class code'),
+                }),
+      ]),
+    );
+    expect(_printed(report, 'label'), <String>[
+      '1 — Dönen Varlıklar',
+      '3 — Kısa Vadeli Yabancı Kaynaklar',
+    ]);
+    expect(_messages(report), isEmpty);
+  });
 }

@@ -101,7 +101,6 @@ const ReportDefinition greetingsReport = ReportDefinition(
             TextElement(
               id: 'greeting',
               bounds: JetRect(x: 0, y: 0, width: 300, height: 20),
-              text: '', // replaced per row by the expression
               expression: r'"Hello, " + $F{name} + "!"',
             ),
           ],
@@ -109,6 +108,22 @@ const ReportDefinition greetingsReport = ReportDefinition(
       ],
     ),
   ),
+);
+```
+
+A report that is only a detail band, without a title, needs one constructor:
+
+```dart
+final ReportDefinition namesReport = ReportDefinition.singleBand(
+  name: 'Names',
+  height: 20,
+  elements: const <ReportElement>[
+    TextElement(
+      id: 'name',
+      bounds: JetRect(x: 0, y: 0, width: 300, height: 16),
+      expression: r'$F{name}',
+    ),
+  ],
 );
 ```
 
@@ -282,7 +297,6 @@ GroupLevel(
       TextElement(
         id: 'regionName',
         bounds: JetRect(x: 0, y: 0, width: 200, height: 20),
-        text: '',
         expression: r'$F{region}',
         style: JetTextStyle(weight: JetFontWeight.bold),
       ),
@@ -296,14 +310,17 @@ GroupLevel(
       TextElement(
         id: 'subtotal',
         bounds: JetRect(x: 300, y: 0, width: 100, height: 20),
-        text: '',
         expression: r'SUM($F{amount})',
-        format: '#,##0.00',
+        format: JetFormatPatterns.decimal,
       ),
     ],
   ),
 ),
 ```
+
+`JetFormatPatterns.decimal` prints `1,234.50`, with the separators of
+`RenderOptions.locale`. `JetFormatPatterns.currency` adds the currency, which
+`RenderOptions.currencySymbol` names.
 
 An aggregate (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`) totals the rows of the band
 it sits in. These bands compute one:
@@ -371,7 +388,8 @@ Five seams are open to your app:
   PDF and print all draw with the same font files.
 - **Expression functions.** `RenderOptions.functions` takes your own
   `JetFunction`s, for what only your app can compute, such as a total in words:
-  `{INWORDS(SUM([total]))}`. Pass the same list to `JetReportDesigner.functions`
+  `{INWORDS(SUM([total]))}`, or a lookup, such as the name that belongs to a
+  group's key. Pass the same list to `JetReportDesigner.functions`
   or `JetReportWorkspace.functions`, so that the expression editor offers them.
   The report saves only the call, never the function.
 - **Elements as they print.** `RenderOptions.onElementPrint` is called for each

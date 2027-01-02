@@ -9,9 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
 to the report. Other reports print and save exactly as with `1.1.0`, except one
-with a `MIN` or `MAX` in a group header, one whose groups break across pages
-in one of three ways, and one that holds a column header, column footer or
-background band, which `1.1.0` ignored (see *Changed*).
+with a `MIN` or `MAX` in a group header, one with justified text, one whose
+groups break across pages in one of three ways, and one that holds a column
+header, column footer or background band, which `1.1.0` ignored (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -127,6 +127,17 @@ What the upgrade asks of you is under *Migration*.
 - **`JetPageVariables` names the page variables** for an app that builds a page
   footer in code: `pageNumber`, `pageCount`, `sectionPageNumber` and
   `sectionPageCount`. Expressions read as before.
+- **Justified text, from the designer.** The alignment control has a fourth
+  button, *Justify*.
+- **A `TextElement` with an `expression` needs no `text`.** The expression's
+  result replaced it in every print, so code had to pass a placeholder that
+  nobody saw. An element with neither fails an assertion.
+- **`ReportDefinition.singleBand` builds the simplest report in one call:** a
+  name, a band height and the elements to print once per row. It stands for five
+  nested constructors and gives an ordinary definition. The page is A4 portrait
+  unless you pass another.
+- **`JetFormatPatterns` names the patterns for money:** `currency` and
+  `decimal`, the same as the designer's presets of those names.
 
 ### Changed
 
@@ -200,6 +211,15 @@ What the upgrade asks of you is under *Migration*.
   also take their height from the rows on each page. Only a report built in code
   or by hand can hold one: the designer never offered them, and `validate`
   reported them as an error. To print as before, remove the band.
+
+- **Breaking (output): justified text prints justified.** A text element whose
+  style has `JetTextAlign.justify` printed left-aligned in `1.1.0`. Now the
+  spaces of each wrapped line widen until it reaches both edges, the same in the
+  preview, the PNG and the PDF. The last line of each paragraph stays as it was,
+  and so does text in a right-to-left script. Lines still break at the same
+  words, so no height and no page break changes. Only a report built in code or
+  edited as JSON can have this alignment, since the designer could not set it.
+  To keep the old look, set `JetTextAlign.left`.
 
 - **Breaking (file format): a report with a chart, a watermark expression, a
   total in a group header, a design-only element, or a column header, column
