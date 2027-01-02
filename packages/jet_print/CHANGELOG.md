@@ -9,8 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
 to the report. Other reports print and save exactly as with `1.1.0`, except one
-with a `MIN` or `MAX` in a group header, and one whose groups break across pages
-in one of two ways (see *Changed*).
+with a `MIN` or `MAX` in a group header, one whose groups break across pages
+in one of two ways, and one that holds a column header, column footer or
+background band, which `1.1.0` ignored (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -64,6 +65,26 @@ What the upgrade asks of you is under *Migration*.
     longer does. It now reports `CARRIED` or `BROUGHT` in any other band, and
     around anything but an aggregate.
   - `1.x` opens and saves such a report unchanged, and prints `!ERR` there.
+- **Column header, column footer and background bands print.** The model has had
+  these three bands since `1.0.0`, but they drew nothing and `validate` rejected
+  them. The designer now offers them in the Outline's *add* and *change type*
+  menus.
+  - The **column header** prints on every page below the page header, the
+    **column footer** above the page footer. In a label grid with several
+    columns each prints once over every column.
+  - The **background** prints on every page behind everything, the watermark
+    included, and takes no room: for a frame, a coloured area or a letterhead.
+    With the visibility condition `$V{PAGE_NUMBER} == "1"` it prints on the
+    first page only.
+  - They read what a page header reads: parameters, page numbers and page
+    totals. A column header or footer that prints over several columns is the
+    exception: a total there prints `!ERR`, and `validate` reports it.
+  - On the canvas the background lies behind the other bands. Select it by its
+    caption, which stands above all others, or in the Outline; what you drop on
+    the page while it is selected goes into it.
+
+  [Decision 0014](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0014-column-and-background-bands.md)
+  has the details.
 - **Page numbers within a section.** `$V{SECTION_PAGE_NUMBER}` and
   `$V{SECTION_PAGE_COUNT}` count from the page a group with *start new page*
   opened, for "Page 2 of 3" on each invoice. Without such a group they equal
@@ -151,8 +172,15 @@ What the upgrade asks of you is under *Migration*.
   next page, an inner group with *start new page*, and two groups that do not
   fit on one page together.
 
-- **Breaking (file format): a report with a chart, a watermark expression or a
-  total in a group header is written at schema version 4.** `1.x` refuses such a file with a
+- **Breaking (output): a report that holds a column header, column footer or
+  background band prints it.** `1.1.0` left the band out, so the column bands
+  also take their height from the rows on each page. Only a report built in code
+  or by hand can hold one: the designer never offered them, and `validate`
+  reported them as an error. To print as before, remove the band.
+
+- **Breaking (file format): a report with a chart, a watermark expression, a
+  total in a group header, or a column header, column footer or background band
+  is written at schema version 4.** `1.x` refuses such a file with a
   `ReportFormatException`, rather than opening it and printing something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
@@ -209,8 +237,8 @@ What the upgrade asks of you is under *Migration*.
   example. The old layout is not available in `2.x`. A host that cannot accept
   the change stays on `1.1.0`.
 - **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
-  report with a chart or with a total in a group header, `1.x` can no longer
-  open it. A chart report that `2.0.0`
+  report with a chart, a watermark expression, a total in a group header or one
+  of the three new bands, `1.x` can no longer open it. A chart report that `2.0.0`
   has not saved yet still opens in both, and prints the old picture in one and
   the new one in the other.
 

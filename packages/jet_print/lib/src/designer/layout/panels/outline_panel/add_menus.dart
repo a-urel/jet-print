@@ -3,19 +3,16 @@
 // A part of `outline_panel.dart` (extension), library-private.
 part of '../outline_panel.dart';
 
-/// The singleton slots a band can be retyped into.
-///
-/// The reserved furniture types (columnHeader, columnFooter, background) are
-/// deliberately omitted: they are modelled and round-trip through
-/// serialization, but the layouter does not lay them out yet, so offering
-/// them as authorable targets would mislead. The domain/data layers keep full
-/// support; only this UI affordance hides them.
+/// The singleton slots a band can be added to or retyped into: every one.
 const List<BandType> _retypeTargets = <BandType>[
   BandType.pageHeader,
   BandType.pageFooter,
+  BandType.columnHeader,
+  BandType.columnFooter,
   BandType.title,
   BandType.summary,
   BandType.noData,
+  BandType.background,
 ];
 
 extension _OutlineAddMenus on _OutlinePanelState {
@@ -178,11 +175,9 @@ extension _OutlineAddMenus on _OutlinePanelState {
   }
 
   /// The report-root "+" affordance: a menu that creates one of the empty
-  /// **rendered** singleton-slot bands — report header/footer, page
-  /// header/footer, or no-data. Mirrors [_retypeTargets] so the add- and
-  /// retype-menus offer the identical slot set and cannot drift; the reserved
-  /// furniture types (column header/footer, background) are excluded because the
-  /// layouter does not lay them out yet. Inert when every such slot is occupied.
+  /// singleton-slot bands — report, page or column header/footer, no-data or
+  /// background. Mirrors [_retypeTargets] so the add- and retype-menus offer the
+  /// identical slot set and cannot drift. Inert when every slot is occupied.
   Widget _reportAddMenu(
     JetReportDesignerController controller,
     ShadThemeData theme,

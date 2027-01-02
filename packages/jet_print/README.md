@@ -27,8 +27,8 @@ themselves.
 - **What you design is what prints.** The canvas, the preview, page thumbnails,
   PDF and PNG are all drawn from the same recorded page, so they cannot
   disagree.
-- **Bands and groups.** Title, page header and footer, detail, group
-  header/footer and summary bands; nested master–detail lists; multi-column
+- **Bands and groups.** Title, page header and footer, column header and
+  footer, detail, group header/footer, summary and background bands; nested master–detail lists; multi-column
   label sheets.
 - **Expressions and totals.** `$F{field}`, `$P{parameter}` and
   `$V{PAGE_NUMBER}` references, functions, and `SUM`/`AVG`/`COUNT`/`MIN`/`MAX`
@@ -313,7 +313,9 @@ it sits in. These bands compute one:
   that group's rows;
 - the **footer of a nested scope**, such as an order's lines, over that scope's
   rows;
-- the **page header and footer**, over the rows on that page.
+- the **page header and footer**, over the rows on that page. So do the column
+  header and footer, except in a label grid with several columns, and the
+  background.
 
 In all of them, an aggregate's argument can be an expression over several
 fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. Except in a nested
@@ -333,6 +335,10 @@ In a page header or footer, `CARRIED(SUM($F{amount}))` is the total up to the en
 of the page and `BROUGHT(SUM($F{amount}))` the total before it: put the first in
 the footer and the second in the header, and the total is carried from page to
 page. Both start over where a group with `startNewPage` opens a page.
+
+The **column header and footer** print on every page, inside the page header and
+footer; in a label grid with several columns they print once over each column. The
+**background** prints on every page behind everything, and takes no room.
 
 Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page header
 or footer. `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count within

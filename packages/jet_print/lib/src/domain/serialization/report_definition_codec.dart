@@ -37,9 +37,9 @@ import 'report_format_exception.dart';
 /// The newest reified-report schema version this build reads and writes.
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
-/// version 4 marks a report that 1.x would print another way: one with a chart,
-/// a watermark expression or a total in a group header. A document is stamped with the lowest version
-/// that holds it ([schemaVersionFor]), so a report that uses none of these is
+/// version 4 marks a report that 1.x would print another way
+/// ([kReportDefinitionRelease2SchemaVersion]). A document is stamped with the
+/// lowest version that holds it ([schemaVersionFor]), so a report that uses none of these is
 /// still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
 /// read only version 2, while one that does is refused by an older build,
@@ -56,14 +56,15 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 
 /// The version of a report that 1.x would open but print another way, since
 /// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
-/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), or with
-/// an aggregate in a group header, where 1.x prints the first row's value for
-/// `MIN` and `MAX` (`docs/decisions/0012`).
+/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
+/// aggregate in a group header, where 1.x prints the first row's value for `MIN`
+/// and `MAX` (`docs/decisions/0012`), or with a column header, column footer or
+/// background band, which 1.x leaves out (`docs/decisions/0014`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
-/// The lowest schema version that holds [def]: 4 when it has a chart, a
-/// watermark expression or an aggregate in a root group header, else 3 when its page is continuous, otherwise
-/// [kReportDefinitionBaselineSchemaVersion].
+/// The lowest schema version that holds [def]: 4 when it has anything
+/// [kReportDefinitionRelease2SchemaVersion] marks, else 3 when its page is
+/// continuous, otherwise [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
 /// chart is in one is written at a lower version. An older build that opens it
@@ -73,6 +74,9 @@ int schemaVersionFor(ReportDefinition def) {
       band.elements.any((ReportElement element) => element is ChartElement));
   if (hasChart ||
       def.furniture.watermark?.expression != null ||
+      def.furniture.columnHeader != null ||
+      def.furniture.columnFooter != null ||
+      def.furniture.background != null ||
       def.body.root.groups.any(_headerHasAggregate)) {
     return kReportDefinitionRelease2SchemaVersion;
   }

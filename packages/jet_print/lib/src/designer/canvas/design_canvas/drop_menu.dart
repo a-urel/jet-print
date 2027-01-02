@@ -2,6 +2,19 @@
 part of '../design_canvas.dart';
 
 extension _CanvasDropMenu on _DesignCanvasState {
+  /// The background band's id while it or one of its elements is selected, else
+  /// null. It lies behind the other bands, so a drop means it only then.
+  String? _selectedBackground(
+      JetReportDesignerController controller, DesignTimeLayout layout) {
+    final String? id = controller.definition.furniture.background?.id;
+    final Selection selection = controller.selection;
+    return id != null &&
+            (selection.bandId == id ||
+                selection.ids.any((String e) => layout.bandOfElement(e) == id))
+        ? id
+        : null;
+  }
+
   void _handleDrop(
     DesignerToolType type,
     Offset globalOffset,
@@ -14,7 +27,8 @@ extension _CanvasDropMenu on _DesignCanvasState {
     final Offset local = object.globalToLocal(globalOffset);
     final JetOffset page =
         JetOffset(local.dx / transform.scale, local.dy / transform.scale);
-    final String? bandId = layout.bandIdNear(page);
+    final String? bandId = layout.bandIdNear(page,
+        preferred: _selectedBackground(controller, layout));
     if (bandId == null) return;
     controller.createElement(
       type,
@@ -38,7 +52,8 @@ extension _CanvasDropMenu on _DesignCanvasState {
     final Offset local = object.globalToLocal(globalOffset);
     final JetOffset page =
         JetOffset(local.dx / transform.scale, local.dy / transform.scale);
-    final String? bandId = layout.bandIdNear(page);
+    final String? bandId = layout.bandIdNear(page,
+        preferred: _selectedBackground(controller, layout));
     if (bandId == null) return;
     if (data.isCollection) {
       // A collection nests under the scope that owns the drop band (furniture /

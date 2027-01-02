@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jet_print/src/data/data_schema.dart';
+import 'package:jet_print/src/data/field_def.dart';
 import 'package:jet_print/src/domain/band.dart';
+import 'package:jet_print/src/domain/column_layout.dart';
 import 'package:jet_print/src/domain/detail_scope.dart';
 import 'package:jet_print/src/domain/diagnostic.dart';
 import 'package:jet_print/src/domain/elements/text_element.dart';
@@ -76,63 +79,66 @@ bool _has(List<Diagnostic> ds, DiagnosticSeverity sev, String needle) =>
 
 void main() {
   group('validate', () {
-    // #96: the three reserved furniture slots are not laid out, so a band in
-    // one is an error. 0004's output promise covers only definitions validate
-    // accepts, which keeps implementing them later additive.
-    group('reserved furniture slots', () {
-      for (final (String slot, PageFurniture furniture)
-          in <(String, PageFurniture)>[
-        (
-          'columnHeader',
-          const PageFurniture(
-              columnHeader: Band(
-                  id: 'f/reserved', type: BandType.columnHeader, height: 10))
-        ),
-        (
-          'columnFooter',
-          const PageFurniture(
-              columnFooter: Band(
-                  id: 'f/reserved', type: BandType.columnFooter, height: 10))
-        ),
-        (
-          'background',
-          const PageFurniture(
-              background:
-                  Band(id: 'f/reserved', type: BandType.background, height: 10))
-        ),
-      ]) {
-        test('a band in the $slot slot is one error naming it', () {
-          final List<Diagnostic> ds = validate(_valid(furniture: furniture));
-          expect(ds, hasLength(1), reason: '$ds');
-          expect(ds.single.severity, DiagnosticSeverity.error);
-          expect(ds.single.elementId, 'f/reserved');
-          expect(ds.single.message, contains('$slot slot'));
-          expect(ds.single.message, contains('reserved'));
-        });
-      }
-
-      test('a reserved band adds no slot-type or record-field noise', () {
-        // Wrong type and a record field: still the one reserved error.
-        final List<Diagnostic> ds = validate(_valid(
-            furniture: const PageFurniture(
-          background: Band(
-            id: 'f/bg',
-            type: BandType.detail,
+    // Decision 0014: the column bands and the background are page furniture,
+    // checked as the page header is. 1.x rejected a band in any of the three.
+    group('column and background bands', () {
+      Band band(BandType type, {String? expression, double right = 10}) => Band(
+            id: 'f/${type.name}',
+            type: type,
             height: 10,
             elements: <ReportElement>[
               TextElement(
-                id: 'f/bg/t',
-                bounds: JetRect(x: 0, y: 0, width: 10, height: 10),
+                id: 'f/${type.name}/t',
+                bounds: JetRect(x: 0, y: 0, width: right, height: 10),
                 text: 't',
-                expression: r'$F{customer}',
+                expression: expression,
               ),
             ],
-          ),
-        )));
-        expect(ds, hasLength(1), reason: '$ds');
+          );
+      PageFurniture all({String? expression, double right = 10}) =>
+          PageFurniture(
+            columnHeader: band(BandType.columnHeader,
+                expression: expression, right: right),
+            columnFooter: band(BandType.columnFooter,
+                expression: expression, right: right),
+            background:
+                band(BandType.background, expression: expression, right: right),
+          );
+      ReportBody grid(int columns, {double height = 20}) => ReportBody(
+            root: DetailScope(id: 'root', children: <ScopeNode>[
+              BandNode(Band(
+                id: 'label',
+                type: BandType.detail,
+                height: height,
+                columnLayout: ColumnLayout(
+                    columnCount: columns,
+                    columnWidth: 50,
+                    columnSpacing: 0,
+                    rowSpacing: 0),
+              )),
+            ]),
+          );
+
+      test('are valid', () {
+        expect(validate(_valid(furniture: all())), isEmpty);
+        expect(validate(_valid(furniture: all(), body: grid(3))), isEmpty);
       });
 
-      test('a reserved band still takes part in duplicate-id checks', () {
+      test('a band of another type in a slot is an error', () {
+        final List<Diagnostic> ds = validate(_valid(
+            furniture: PageFurniture(background: band(BandType.detail))));
+        expect(ds.single.severity, DiagnosticSeverity.error);
+        expect(ds.single.message, contains('background slot'));
+      });
+
+      test('a field is a warning, as in a page header', () {
+        final List<Diagnostic> ds =
+            validate(_valid(furniture: all(expression: r'$F{customer}')));
+        expect(ds, hasLength(3), reason: '$ds');
+        expect(_has(ds, DiagnosticSeverity.warning, 'record-blind'), isTrue);
+      });
+
+      test('their ids take part in the duplicate check', () {
         final List<Diagnostic> ds = validate(_valid(
             furniture: const PageFurniture(
           pageHeader: Band(id: 'f/dup', type: BandType.pageHeader, height: 10),
@@ -141,6 +147,78 @@ void main() {
         )));
         expect(_has(ds, DiagnosticSeverity.error, 'duplicate'), isTrue,
             reason: '$ds');
+      });
+
+      for (final String total in <String>[
+        r'SUM($F{amount})',
+        r'ROUND(SUM($F{amount}), 2)',
+        r'CARRIED(SUM($F{amount}))',
+      ]) {
+        test('$total is a page total with one column', () {
+          expect(validate(_valid(furniture: all(expression: total))), isEmpty);
+          expect(
+              validate(
+                  _valid(furniture: all(expression: total), body: grid(1))),
+              isEmpty);
+        });
+
+        test('$total is an error in a column band with several', () {
+          final List<Diagnostic> ds = validate(
+              _valid(furniture: all(expression: total), body: grid(3)));
+          expect(ds.map((Diagnostic d) => d.elementId),
+              <String>['f/columnHeader/t', 'f/columnFooter/t'],
+              reason: '$ds');
+          for (final Diagnostic d in ds) {
+            expect(d.severity, DiagnosticSeverity.error);
+            expect(d.message, contains('several columns'));
+          }
+        });
+      }
+
+      test('an operand the schema lacks is an error in each', () {
+        final List<Diagnostic> ds = validate(
+            _valid(furniture: all(expression: r'SUM($F{nope})')),
+            schema: const JetDataSchema(name: 'S', fields: <FieldDef>[]));
+        expect(ds.where((Diagnostic d) => d.message.contains('not found')),
+            hasLength(3),
+            reason: '$ds');
+      });
+
+      test('CARRIED without an aggregate is still an error', () {
+        final List<Diagnostic> ds =
+            validate(_valid(furniture: all(expression: r'CARRIED(1)')));
+        expect(ds, hasLength(3), reason: '$ds');
+        expect(
+            _has(ds, DiagnosticSeverity.error, 'without an aggregate'), isTrue);
+      });
+
+      test('their heights leave less room for a label', () {
+        final PageFormat page = _valid().page;
+        final double room =
+            page.height - page.margins.top - page.margins.bottom;
+        expect(
+            validate(_valid(
+                furniture: const PageFurniture(),
+                body: grid(3, height: room - 5))),
+            isEmpty);
+        expect(
+            _has(
+                validate(
+                    _valid(furniture: all(), body: grid(3, height: room - 5))),
+                DiagnosticSeverity.error,
+                'taller than the page body'),
+            isTrue);
+      });
+
+      test('an element wider than its column is a warning', () {
+        final List<Diagnostic> ds =
+            validate(_valid(furniture: all(right: 60), body: grid(3)));
+        expect(ds.map((Diagnostic d) => d.elementId),
+            <String>['f/columnHeader/t', 'f/columnFooter/t'],
+            reason: '$ds');
+        expect(ds.first.severity, DiagnosticSeverity.warning);
+        expect(validate(_valid(furniture: all(right: 60), body: grid(1))),
+            isEmpty);
       });
     });
 

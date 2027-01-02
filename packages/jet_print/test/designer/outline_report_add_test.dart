@@ -1,7 +1,6 @@
 // Widget test: the Outline's report-root "+" menu creates an empty singleton
 // band (report header/footer, page header/footer, no-data) and selects it;
-// occupied slots are not offered, and the reserved column/background types are
-// never offered.
+// occupied slots are not offered.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/jet_print.dart';
@@ -49,7 +48,7 @@ void main() {
         reason: 'the freshly added band is selected');
   });
 
-  testWidgets('an occupied slot is not offered, reserved types never appear',
+  testWidgets('an occupied slot is not offered, every free one is',
       (WidgetTester tester) async {
     final JetReportDesignerController c = JetReportDesignerController(
       definition: _withTitle(),
@@ -63,19 +62,50 @@ void main() {
         find.byKey(const ValueKey<String>(
             'jet_print.designer.outline.report.add.title')),
         findsNothing);
-    // A free slot is still offered.
+    for (final String free in <String>[
+      'pageHeader', 'pageFooter', 'columnHeader', 'columnFooter', //
+      'summary', 'noData', 'background',
+    ]) {
+      expect(
+          find.byKey(
+              ValueKey<String>('jet_print.designer.outline.report.add.$free')),
+          findsOneWidget,
+          reason: free);
+    }
+  });
+
+  testWidgets('"+" adds a column header, and it has an Outline row',
+      (WidgetTester tester) async {
+    final JetReportDesignerController c = await pumpDesignerWith(tester);
+    await _openOutline(tester);
+    await _tapKey(tester, 'jet_print.designer.outline.report.add');
+    await _tapKey(tester, 'jet_print.designer.outline.report.add.columnHeader');
+
+    final Band header = c.definition.furniture.columnHeader!;
+    expect(c.selection.bandId, header.id);
     expect(
-        find.byKey(const ValueKey<String>(
-            'jet_print.designer.outline.report.add.summary')),
+        find.byKey(
+            ValueKey<String>('jet_print.designer.outline.band.${header.id}')),
         findsOneWidget);
-    // Reserved (unrendered) types are never listed.
+  });
+
+  testWidgets('"+" adds a background as tall as the printable area, undoable',
+      (WidgetTester tester) async {
+    final JetReportDesignerController c = await pumpDesignerWith(tester);
+    await _openOutline(tester);
+    await _tapKey(tester, 'jet_print.designer.outline.report.add');
+    await _tapKey(tester, 'jet_print.designer.outline.report.add.background');
+
+    final PageFormat page = c.definition.page;
+    final Band background = c.definition.furniture.background!;
+    expect(background.height,
+        closeTo(page.height - page.margins.top - page.margins.bottom, 1e-9));
+    expect(c.selection.bandId, background.id);
     expect(
-        find.byKey(const ValueKey<String>(
-            'jet_print.designer.outline.report.add.columnHeader')),
-        findsNothing);
-    expect(
-        find.byKey(const ValueKey<String>(
-            'jet_print.designer.outline.report.add.background')),
-        findsNothing);
+        find.byKey(ValueKey<String>(
+            'jet_print.designer.outline.band.${background.id}')),
+        findsOneWidget);
+    c.undo();
+    expect(c.definition.furniture.background, isNull);
   });
 }

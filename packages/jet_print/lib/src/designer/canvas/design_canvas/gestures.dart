@@ -34,11 +34,8 @@ extension _CanvasGestures on _DesignCanvasState {
       // Shift+empty leaves the selection as-is. A tap on a band's caption
       // (in the column beside the page) counts as a tap on that band, so
       // clicking a caption selects its band; the rest of the column is canvas.
-      final double? captionBandY =
-          _captionBandYAt(localPosition, transform, layout);
-      final JetOffset target =
-          captionBandY == null ? page : JetOffset(0, captionBandY);
-      _emptyTapPage = _extending ? null : target;
+      _emptyTapPage = _extending ? null : page;
+      _emptyTapBand = _captionBandAt(localPosition, transform, layout);
       _emptyTapWasDouble = near && !_extending;
       _trackTap(localPosition, near: near);
       return;
@@ -135,6 +132,7 @@ extension _CanvasGestures on _DesignCanvasState {
       return;
     }
     final JetOffset? page = _emptyTapPage;
+    final String? captionBand = _emptyTapBand;
     final bool wasDouble = _emptyTapWasDouble;
     _emptyTapPage = null;
     _emptyTapWasDouble = false;
@@ -142,7 +140,14 @@ extension _CanvasGestures on _DesignCanvasState {
     // A genuine tap on no element selects the band/report (or clears). On a
     // double-tap, bring the Properties inspector forward for it — but not when
     // the tap cleared the selection (there is nothing to inspect).
-    if (_selectEmptyTarget(page, controller, layout) && wasDouble) {
+    final bool selected;
+    if (captionBand == null) {
+      selected = _selectEmptyTarget(page, controller, layout);
+    } else {
+      controller.selectBand(captionBand);
+      selected = true;
+    }
+    if (selected && wasDouble) {
       controller.requestPropertiesFocus();
     }
   }
@@ -187,11 +192,11 @@ extension _CanvasGestures on _DesignCanvasState {
     return true;
   }
 
-  /// A page-space point inside the band whose caption tab is under [local] (a
-  /// canvas-content position), or null when [local] is not on a caption. A
-  /// caption fills the column left of the page, [_DesignCanvasState
-  /// ._captionHeight] tall from its band's top (see `_bandBadges`).
-  double? _captionBandYAt(
+  /// The id of the band whose caption tab is under [local] (a canvas-content
+  /// position), or null when [local] is not on a caption. A caption fills the
+  /// column left of the page, [_DesignCanvasState._captionHeight] tall from
+  /// `_captionTop` (see `_bandBadges`).
+  String? _captionBandAt(
     Offset local,
     CanvasViewTransform transform,
     DesignTimeLayout layout,
@@ -204,11 +209,10 @@ extension _CanvasGestures on _DesignCanvasState {
     // Last first: tabs of bands shorter than a tab overlap, and the later
     // band's tab is painted on top, so it is the one under the pointer.
     for (final PlacedBand band in layout.bands.reversed) {
-      final double top = transform.pan.dy + band.rect.y * transform.scale;
+      final double top = transform.pan.dy + _captionTop(band, transform.scale);
       if (local.dy >= top &&
           local.dy <= top + _DesignCanvasState._captionHeight) {
-        // The band's middle: its top edge is also the previous band's bottom.
-        return band.rect.y + band.rect.height / 2;
+        return band.id;
       }
     }
     return null;

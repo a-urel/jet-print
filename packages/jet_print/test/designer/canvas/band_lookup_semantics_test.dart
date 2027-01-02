@@ -10,12 +10,15 @@
 //                    lands somewhere valid.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/src/designer/canvas/design_time_layout.dart';
+import 'package:jet_print/src/designer/canvas/hit_testing.dart';
 import 'package:jet_print/src/domain/band.dart';
 import 'package:jet_print/src/domain/detail_scope.dart';
+import 'package:jet_print/src/domain/elements/text_element.dart';
 import 'package:jet_print/src/domain/geometry.dart';
 import 'package:jet_print/src/domain/page_format.dart';
 import 'package:jet_print/src/domain/report_band.dart' show BandType;
 import 'package:jet_print/src/domain/report_definition.dart';
+import 'package:jet_print/src/domain/report_element.dart';
 
 // A4 portrait: 841.89pt tall, 28.35pt margins. One 40pt page header and one
 // 50pt detail band flow from the top margin; the 30pt page footer is anchored to
@@ -57,6 +60,59 @@ void main() {
 
     test('a point inside a band resolves to that band', () {
       expect(_layout.bandIdAt(const JetOffset(100, 100)), 'det');
+    });
+  });
+
+  group('a background shares its area with the bands above it', () {
+    final DesignTimeLayout layout = DesignTimeLayout.of(const ReportDefinition(
+      name: 'R',
+      page: PageFormat.a4Portrait,
+      furniture: PageFurniture(
+          pageHeader: _header,
+          pageFooter: _footer,
+          background: Band(
+              id: 'bg',
+              type: BandType.background,
+              height: 500,
+              elements: <ReportElement>[
+                TextElement(
+                    id: 'art',
+                    bounds: JetRect(x: 10, y: 5, width: 50, height: 20),
+                    text: 'art'),
+              ])),
+      body: ReportBody(
+        root: DetailScope(id: 'root', children: <ScopeNode>[BandNode(_detail)]),
+      ),
+    ));
+
+    test('it starts at the top margin and moves no other band', () {
+      for (final String id in <String>['hdr', 'det', 'ftr']) {
+        expect(layout.bandRect(id), _layout.bandRect(id), reason: id);
+      }
+      final JetRect bg = layout.bandRect('bg')!;
+      expect((bg.x, bg.y, bg.height), (28.35, 28.35, 500));
+      expect(layout.size, _layout.size);
+      expect(layout.bands.first.id, 'bg', reason: 'painted first');
+    });
+
+    test('a point on another band is on that band, elsewhere on it', () {
+      expect(layout.bandIdAt(const JetOffset(100, 100)), 'det');
+      expect(layout.bandIdAt(_inTheGap), 'bg');
+      expect(layout.bandIdAt(const JetOffset(100, 600)), isNull);
+    });
+
+    test('a drop snaps to another band unless the background is asked for', () {
+      expect(layout.bandIdNear(_inTheGap), 'det');
+      expect(layout.bandIdNear(_inTheGap, preferred: 'bg'), 'bg');
+      expect(
+          layout.bandIdNear(const JetOffset(100, 100), preferred: 'bg'), 'bg');
+      expect(
+          layout.bandIdNear(const JetOffset(100, 790), preferred: 'bg'), 'ftr',
+          reason: 'outside the background');
+    });
+
+    test('its elements can be hit where nothing covers them', () {
+      expect(hitTestElement(layout, const JetOffset(50, 40)), 'art');
     });
   });
 

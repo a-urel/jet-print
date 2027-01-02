@@ -14,6 +14,7 @@ library;
 
 import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
+import '../../domain/column_bands.dart';
 import '../../domain/column_layout.dart';
 import '../../domain/elements/image_element.dart';
 import '../../domain/elements/image_source.dart';
@@ -91,6 +92,10 @@ typedef _Span = ({String name, int level, int openIndex});
 /// page-absolute (`[x]`, `[y]`). Frame construction replays these on demand.
 typedef _PlacedBand = ({MeasuredBand band, double x, double y});
 
+/// One band of page furniture and the left edge of each place it prints at: one
+/// for most, one per column for a column header or footer (decision 0014).
+typedef _Furniture = ({Band band, List<double> lefts});
+
 /// The result of a layout: the paginated [pages] and collected [diagnostics].
 class LayoutResult {
   /// Creates a layout result.
@@ -119,14 +124,14 @@ class LazyLayout {
     required ElementRendererRegistry renderers,
     required RenderContext ctx,
     required JetFunctionRegistry functions,
-    required List<Band> headers,
-    required List<Band> footers,
+    required List<_Furniture> headers,
+    required List<_Furniture> footers,
+    required _Furniture? background,
     required Map<String, Expression> chromeExprs,
     required Set<String> chromeParseFailed,
     required Set<String> chromeFlagged,
     required Map<String, JetValue> params,
     required List<Map<String, JetValue>> pageVariables,
-    required double left,
     required double top,
     required double bodyBottom,
     required Map<String, String> groupNames,
@@ -141,12 +146,12 @@ class LazyLayout {
         _functions = functions,
         _headers = headers,
         _footers = footers,
+        _background = background,
         _chromeExprs = chromeExprs,
         _chromeParseFailed = chromeParseFailed,
         _chromeFlagged = chromeFlagged,
         _params = params,
         _pageVariables = pageVariables,
-        _left = left,
         _top = top,
         _bodyBottom = bodyBottom,
         _groupNames = groupNames,
@@ -160,8 +165,13 @@ class LazyLayout {
   final ElementRendererRegistry _renderers;
   final RenderContext _ctx;
   final JetFunctionRegistry _functions;
-  final List<Band> _headers;
-  final List<Band> _footers;
+
+  /// The bands above the body, top down: page header, then column header.
+  final List<_Furniture> _headers;
+
+  /// The bands below the body, top down: column footer, then page footer.
+  final List<_Furniture> _footers;
+  final _Furniture? _background;
   final Map<String, Expression> _chromeExprs;
   final Set<String> _chromeParseFailed;
   final Set<String> _chromeFlagged;
@@ -171,7 +181,6 @@ class LazyLayout {
   /// Settled by the boundary pass, so that any page can be built alone. Every
   /// page has the same names.
   final List<Map<String, JetValue>> _pageVariables;
-  final double _left;
   final double _top;
   final double _bodyBottom;
   final TextMeasurer _measurer;
@@ -376,9 +385,34 @@ class LazyLayout {
     ].join(' and ');
   }
 
-  /// Builds page [index]'s frame: the boundary pass's body placements in
-  /// order, then the page header/footer chrome with this page's substitution —
-  /// the identical primitive order the eager pass produced before 011.
+  /// Places [furniture] with its top at [y] on page [pageNumber], unless it is
+  /// hidden there.
+  ///
+  /// A hidden band still reserves its height, which is the caller's to add: the
+  /// body's capacity was fixed by the boundary pass, before any page was known.
+  void _placeFurniture(
+      _Furniture furniture, double y, int pageNumber, FrameBuilder fb) {
+    final Band band = furniture.band;
+    if (!_furnitureVisible(band.visible, band.id, pageNumber)) return;
+    final List<({ReportElement element, JetRect bounds})> boxes =
+        <({ReportElement element, JetRect bounds})>[
+      for (final ReportElement el in band.elements)
+        if (_furnitureVisible(el.visible, el.id, pageNumber))
+          (element: _substitute(el, pageNumber), bounds: el.bounds),
+    ];
+    for (final double x in furniture.lefts) {
+      _place(boxes, x, y, fb,
+          pageNumber: pageNumber,
+          bandType: band.type,
+          bandName: null,
+          fields: const <String, JetValue>{},
+          variables: const <String, JetValue>{});
+    }
+  }
+
+  /// Builds page [index]'s frame: the background band and the watermark, the
+  /// boundary pass's body placements in order, then the page and column
+  /// header/footer chrome with this page's substitution (decision 0014).
   ///
   /// On page 0 only: if a title band is present, it is rendered at [_top]
   /// (above the page header), and the page-header chrome is shifted down by
@@ -391,13 +425,19 @@ class LazyLayout {
     final _FittedPage? fitted = _fitted?[index];
     final PageFormat page = fitted?.page ?? _page;
     final FrameBuilder fb = FrameBuilder(page);
+    final int pageNumber = index + 1;
+
+    // The bottom of the z-order is the background, then the watermark: a filled
+    // background must not hide the mark.
+    final _Furniture? background = _background;
+    if (background != null) _placeFurniture(background, _top, pageNumber, fb);
 
     final Watermark? wmDef = _watermark;
     final FramePrimitive? wm = wmDef == null
         ? null
         : _watermarkByHeight.putIfAbsent(
             page.height, () => buildWatermarkPrimitive(wmDef, page, _measurer));
-    if (wm != null) fb.add(wm); // bottom of z-order: painted behind content
+    if (wm != null) fb.add(wm);
 
     // On page 0, detect the title band so the page-header chrome can be
     // shifted below it.  titleShift is 0 on every other page (or when there
@@ -427,52 +467,15 @@ class LazyLayout {
           fields: placed.band.source.fields,
           variables: placed.band.source.variables);
     }
-    final int pageNumber = index + 1;
     double y = _top + titleShift;
-    // A hidden furniture band still reserves its height: the body's capacity
-    // was fixed by the boundary pass, before any page was known.
-    for (final Band h in _headers) {
-      if (!_furnitureVisible(h.visible, h.id, pageNumber)) {
-        y += h.height;
-        continue;
-      }
-      _place(
-          <({ReportElement element, JetRect bounds})>[
-            for (final ReportElement el in h.elements)
-              if (_furnitureVisible(el.visible, el.id, pageNumber))
-                (element: _substitute(el, pageNumber), bounds: el.bounds),
-          ],
-          _left,
-          y,
-          fb,
-          pageNumber: pageNumber,
-          bandType: h.type,
-          bandName: null,
-          fields: const <String, JetValue>{},
-          variables: const <String, JetValue>{});
-      y += h.height;
+    for (final _Furniture h in _headers) {
+      _placeFurniture(h, y, pageNumber, fb);
+      y += h.band.height;
     }
     y = fitted?.bodyBottom ?? _bodyBottom;
-    for (final Band f in _footers) {
-      if (!_furnitureVisible(f.visible, f.id, pageNumber)) {
-        y += f.height;
-        continue;
-      }
-      _place(
-          <({ReportElement element, JetRect bounds})>[
-            for (final ReportElement el in f.elements)
-              if (_furnitureVisible(el.visible, el.id, pageNumber))
-                (element: _substitute(el, pageNumber), bounds: el.bounds),
-          ],
-          _left,
-          y,
-          fb,
-          pageNumber: pageNumber,
-          bandType: f.type,
-          bandName: null,
-          fields: const <String, JetValue>{},
-          variables: const <String, JetValue>{});
-      y += f.height;
+    for (final _Furniture f in _footers) {
+      _placeFurniture(f, y, pageNumber, fb);
+      y += f.band.height;
     }
     return fb.build();
   }
@@ -561,22 +564,36 @@ class ReportLayouter {
 
     final PageTotals? pageTotals = filled.pageTotals;
     final PageFurniture furniture = pageTotals?.furniture ?? def.furniture;
-    final List<Band> headers = <Band>[
-      if (furniture.pageHeader != null) furniture.pageHeader!,
+    final ColumnLayout? grid = multiColumnLayout(def);
+    final List<double> once = <double>[left];
+    final List<double> perColumn = <double>[
+      for (int c = 0; c < (grid?.columnCount ?? 1); c++)
+        left + c * ((grid?.columnWidth ?? 0) + (grid?.columnSpacing ?? 0)),
     ];
-    final List<Band> footers = <Band>[
-      if (furniture.pageFooter != null) furniture.pageFooter!,
+    final List<_Furniture> headers = <_Furniture>[
+      if (furniture.pageHeader case final Band band) (band: band, lefts: once),
+      if (furniture.columnHeader case final Band band)
+        (band: band, lefts: perColumn),
     ];
+    final List<_Furniture> footers = <_Furniture>[
+      if (furniture.columnFooter case final Band band)
+        (band: band, lefts: perColumn),
+      if (furniture.pageFooter case final Band band) (band: band, lefts: once),
+    ];
+    final _Furniture? background = switch (furniture.background) {
+      final Band band => (band: band, lefts: once),
+      null => null,
+    };
     final Set<String> pageVariableNames = <String>{
       ...kPageScopedVariables,
       for (int i = 0; i < (pageTotals?.tracks.length ?? 0); i++)
         for (final PageTotalSpan span in PageTotalSpan.values)
           PageAggregate.nameFor(i, span),
     };
-    double sumHeight(List<Band> bands) {
+    double sumHeight(List<_Furniture> bands) {
       double h = 0;
-      for (final Band b in bands) {
-        h += b.height;
+      for (final _Furniture f in bands) {
+        h += f.band.height;
       }
       return h;
     }
@@ -594,24 +611,16 @@ class ReportLayouter {
           'overlaps and body bands overflow');
     }
 
-    // Reserved furniture slots are not laid out yet (008b) — flag once each.
-    for (final (BandType, Band?) slot in <(BandType, Band?)>[
-      (BandType.columnHeader, def.furniture.columnHeader),
-      (BandType.columnFooter, def.furniture.columnFooter),
-      (BandType.background, def.furniture.background),
-    ]) {
-      if (slot.$2 != null) {
-        diagnostics
-            .info('${slot.$1.name} bands are not laid out in 008a; ignored');
-      }
-    }
-
     // Compile-and-classify chrome text expressions ONCE (008c §5).
     final Map<String, Expression> chromeExprs = <String, Expression>{};
     final Set<String> chromeParseFailed = <String>{};
     final Set<String> chromeFlagged = <String>{};
-    for (final Band band in <Band>[...headers, ...footers]) {
-      for (final ReportElement el in band.elements) {
+    for (final _Furniture f in <_Furniture>[
+      ...headers,
+      ...footers,
+      if (background != null) background,
+    ]) {
+      for (final ReportElement el in f.band.elements) {
         if (el is TextElement && el.expression != null) {
           final Expression expr;
           try {
@@ -1041,6 +1050,7 @@ class ReportLayouter {
       functions: _functions,
       headers: headers,
       footers: footers,
+      background: background,
       chromeExprs: chromeExprs,
       chromeParseFailed: chromeParseFailed,
       chromeFlagged: chromeFlagged,
@@ -1051,7 +1061,6 @@ class ReportLayouter {
         pageOfBand: pageOfBand,
         tracks: pageTotals?.tracks ?? const <PageTotalTrack>[],
       ),
-      left: left,
       top: top,
       bodyBottom: bodyBottom,
       groupNames: <String, String>{
