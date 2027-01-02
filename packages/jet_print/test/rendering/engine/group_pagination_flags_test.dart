@@ -7,9 +7,13 @@
 // switches: nested groups, a group longer than a page, and both flags at once.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jet_print/jet_print.dart';
+import 'package:jet_print/src/expression/value.dart';
 import 'package:jet_print/src/rendering/engine/rendered_report.dart'
     show frameOf;
+import 'package:jet_print/src/rendering/fill/filled_report.dart';
+import 'package:jet_print/src/rendering/frame/page_frame.dart';
 import 'package:jet_print/src/rendering/frame/primitive.dart';
+import 'package:jet_print/src/rendering/layout/report_layouter.dart';
 import 'package:jet_print/src/rendering/text/text_measurer.dart' show TextLine;
 
 // Every band is 20pt, so a page body holds exactly five.
@@ -79,6 +83,72 @@ List<List<String>> _pages(
         for (final FramePrimitive p in frameOf(report.pageAt(i)).primitives)
           if (p is TextRunPrimitive)
             '${p.elementId} ${p.lines.map((TextLine l) => l.text).join()}',
+      ],
+  ];
+}
+
+/// A group level whose bands the stream of [_layOut] carries.
+GroupLevel _plain(String id, {bool keep = false, bool reprint = false}) =>
+    GroupLevel(
+      id: id,
+      name: id,
+      key: '\$F{$id}',
+      keepTogether: keep,
+      reprintHeaderOnEachPage: reprint,
+      header: Band(id: '${id}H', type: BandType.groupHeader, height: 1),
+    );
+
+/// What each page of [stream] holds, band by band: `cityH` is a header of group
+/// `city`, `cityF` its footer, and any other name a row. Each pair is a band
+/// and its height, on a page whose body is [bodyHeight] tall.
+List<List<String>> _layOut({
+  required List<GroupLevel> groups,
+  required double bodyHeight,
+  required List<(String, double)> stream,
+  bool continuous = false,
+}) {
+  final PageFormat page = PageFormat(
+      width: 400,
+      height: bodyHeight,
+      margins: const JetEdgeInsets.all(0),
+      continuous: continuous);
+  final Set<String> ids = <String>{for (final GroupLevel g in groups) g.id};
+  FilledBand filled(String name, double height) {
+    final String group = name.substring(0, name.length - 1);
+    final bool grouped = ids.contains(group);
+    return FilledBand(
+      type: !grouped
+          ? BandType.detail
+          : name.endsWith('H')
+              ? BandType.groupHeader
+              : BandType.groupFooter,
+      height: height,
+      group: grouped ? group : null,
+      variables: const <String, JetValue>{},
+      elements: <ReportElement>[
+        ShapeElement(
+          id: name,
+          bounds: const JetRect(x: 0, y: 0, width: 1, height: 0.1),
+          kind: ShapeKind.rectangle,
+        ),
+      ],
+    );
+  }
+
+  final LayoutResult result = ReportLayouter().layoutDefinition(
+    ReportDefinition(
+      name: 'heights',
+      page: page,
+      body: ReportBody(root: DetailScope(id: 'root', groups: groups)),
+    ),
+    FilledReport(page: page, bands: <FilledBand>[
+      for (final (String name, double height) in stream) filled(name, height),
+    ]),
+  );
+  return <List<String>>[
+    for (final PageFrame frame in result.pages)
+      <String>[
+        for (final FramePrimitive p in frame.primitives) p.elementId!,
       ],
   ];
 }
@@ -186,5 +256,292 @@ void main() {
           // Bari is closed, so only the region's header repeats.
           <String>['regionH South', 'regionF South'],
         ]);
+  });
+
+  group('fractional band heights', () {
+    // Each of these sums to a page body of 100pt on paper, and to a hair more
+    // or less in floating point.
+    test('a kept group that fills a page exactly stays on it', () {
+      // 0.1 + 0.2 is a hair more than 0.3, so these heights add up to more
+      // than the body they were chosen to fill.
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('city', keep: true)],
+            bodyHeight: 30.3,
+            stream: <(String, double)>[
+              ('cityH', 10),
+              ('a', 5),
+              ('cityH', 10.1),
+              ('b', 10.1),
+              ('c', 10.1),
+            ],
+          ),
+          <List<String>>[
+            <String>['cityH', 'a'],
+            <String>['cityH', 'b', 'c'],
+          ]);
+    });
+
+    test('every height a kept group can be cut into fills its page', () {
+      for (int rows = 2; rows <= 40; rows++) {
+        for (final double body in <double>[72.3, 100, 285.1, 841.89]) {
+          final double height = body / (rows + 1);
+          expect(
+              _layOut(
+                groups: <GroupLevel>[_plain('city', keep: true)],
+                bodyHeight: body,
+                stream: <(String, double)>[
+                  ('cityH', height),
+                  ('a', height),
+                  for (int g = 0; g < 2; g++) ...<(String, double)>[
+                    ('cityH', height),
+                    for (int r = 0; r < rows; r++) ('row', height),
+                  ],
+                ],
+              ).map((List<String> page) => page.length),
+              <int>[2, rows + 1, rows + 1],
+              reason: '${rows + 1} bands of $height on $body');
+        }
+      }
+    });
+
+    test('a page never holds only the repeated headers', () {
+      // Under the repeated outer header the inner group fills the rest of the
+      // page exactly, so there is no better page to move it to.
+      for (int rows = 2; rows <= 40; rows++) {
+        for (final double body in <double>[72.3, 100, 285.1, 841.89]) {
+          final double height = body / (rows + 2);
+          expect(
+              _layOut(
+                groups: <GroupLevel>[
+                  _plain('region', reprint: true),
+                  _plain('city', keep: true),
+                ],
+                bodyHeight: body,
+                stream: <(String, double)>[
+                  ('regionH', height),
+                  for (int g = 0; g < 2; g++) ...<(String, double)>[
+                    ('cityH', height),
+                    for (int r = 0; r < rows; r++) ('row', height),
+                  ],
+                ],
+              ).map((List<String> page) => page.length),
+              <int>[rows + 2, rows + 2],
+              reason: '${rows + 2} bands of $height on $body');
+        }
+      }
+    });
+
+    test('a group without keepTogether still breaks where it did', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('city')],
+            bodyHeight: 30.3,
+            stream: <(String, double)>[
+              ('cityH', 10.1),
+              ('b', 10.1),
+              ('c', 10.1),
+              ('d', 10.1),
+            ],
+          ),
+          <List<String>>[
+            <String>['cityH', 'b', if (10.1 + 10.1 + 10.1 <= 30.3) 'c'],
+            <String>[if (10.1 + 10.1 + 10.1 > 30.3) 'c', 'd'],
+          ]);
+    });
+
+    test('a kept group too tall by a visible amount still splits', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('city', keep: true)],
+            bodyHeight: 30,
+            stream: <(String, double)>[
+              ('cityH', 10),
+              ('b', 10),
+              ('c', 10.01),
+            ],
+          ),
+          <List<String>>[
+            <String>['cityH', 'b'],
+            <String>['c'],
+          ]);
+    });
+  });
+
+  group('an outer header is not left alone at the bottom of a page', () {
+    test('when the inner header opens the next page', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('region'), _plain('city')],
+            bodyHeight: 100,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH',
+                'cityH',
+                'row',
+                'row',
+                'regionH',
+                'cityH',
+                'row',
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'row', 'row'],
+            <String>['regionH', 'cityH', 'row'],
+          ]);
+    });
+
+    test('when the first row of a headerless inner group opens the next page',
+        () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[
+              _plain('region'),
+              const GroupLevel(id: 'city', name: 'city', key: r'$F{city}'),
+            ],
+            bodyHeight: 60,
+            stream: <(String, double)>[
+              ('regionH', 20),
+              ('row', 20),
+              ('regionH', 20),
+              ('row', 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'row'],
+            <String>['regionH', 'row'],
+          ]);
+    });
+
+    test('when keepTogether moves the inner group', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('region'), _plain('city', keep: true)],
+            bodyHeight: 100,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH', 'cityH', 'row', //
+                'regionH', 'cityH', 'row', 'row',
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'row'],
+            <String>['regionH', 'cityH', 'row', 'row'],
+          ]);
+    });
+
+    test('with two outer levels, both move', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[
+              _plain('region', reprint: true),
+              _plain('land'),
+              _plain('city'),
+            ],
+            bodyHeight: 100,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH', 'landH', 'cityH', //
+                'regionH', 'landH', 'cityH', 'row',
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'landH', 'cityH'],
+            <String>['regionH', 'landH', 'cityH', 'row'],
+          ]);
+    });
+
+    test('the header of the only or innermost group stays where it was', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('city')],
+            bodyHeight: 60,
+            stream: <(String, double)>[
+              for (final String b in <String>['cityH', 'row', 'cityH', 'row'])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['cityH', 'row', 'cityH'],
+            <String>['row'],
+          ]);
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('region'), _plain('city')],
+            bodyHeight: 80,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH', 'cityH', 'row', 'cityH', 'row', //
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'row', 'cityH'],
+            <String>['row'],
+          ]);
+    });
+
+    test('nothing moves when the next page has no room for both either', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('region'), _plain('city', keep: true)],
+            bodyHeight: 60,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH', 'cityH', 'row', //
+                'regionH', 'cityH', 'row', 'row',
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'row'],
+            <String>['regionH'],
+            <String>['cityH', 'row', 'row'],
+          ]);
+    });
+
+    test('a header followed by its own footer does not move', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('region'), _plain('city')],
+            bodyHeight: 60,
+            stream: <(String, double)>[
+              ('regionH', 20),
+              ('cityH', 20),
+              ('regionH', 20),
+              ('regionF', 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'regionH'],
+            <String>['regionF'],
+          ]);
+    });
+
+    test('a roll has no page bottom, so nothing moves', () {
+      expect(
+          _layOut(
+            groups: <GroupLevel>[_plain('region'), _plain('city')],
+            bodyHeight: 60,
+            continuous: true,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH', 'cityH', 'regionH', 'cityH', 'row', //
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'regionH', 'cityH', 'row'],
+          ]);
+    });
   });
 }

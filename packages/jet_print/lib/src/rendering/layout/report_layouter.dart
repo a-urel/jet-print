@@ -72,6 +72,12 @@ typedef _OpenGroup = ({
 /// roll page renders, but with a warning.
 const double _kMaxContinuousPageExtent = 14400;
 
+/// How far, in points, the bands of a `keepTogether` group may add up past the
+/// space they fill and still count as fitting it. Fractional heights that fill
+/// a page exactly on paper can miss it by a rounding error; no reader can see a
+/// millionth of a point.
+const double _kKeepTogetherTolerance = 1e-6;
+
 /// A [PageFormat.continuous] page as the boundary pass fitted it: the [page]
 /// grown to its content and the [bodyBottom] its footer hangs from.
 typedef _FittedPage = ({PageFormat page, double bodyBottom});
@@ -744,13 +750,17 @@ class ReportLayouter {
       for (final MeasuredBand mb in measured) {
         cum.add(cum.last + mb.height);
       }
-      final Map<int, double> keepExtent = <int, double>{};
+      // By the index of its opening header: how tall a kept group is, and the
+      // index just past its last band.
+      final Map<int, ({double extent, int end})> keepExtent =
+          <int, ({double extent, int end})>{};
       final Set<int> startNewPageAt = <int>{};
       final Set<String> seenStartNewPageGroup = <String>{};
       final List<_Span> spanStack = <_Span>[];
       void finalizeSpan(_Span s, int exitIndex) {
         if (groupById[s.name]!.keepTogether) {
-          keepExtent[s.openIndex] = cum[exitIndex] - cum[s.openIndex];
+          keepExtent[s.openIndex] =
+              (extent: cum[exitIndex] - cum[s.openIndex], end: exitIndex);
         }
       }
 
@@ -800,6 +810,9 @@ class ReportLayouter {
         <_PlacedBand>[]
       ];
       double cursorY = bodyTop;
+      // Bands before this index belong to a kept group that fits this page, so
+      // a rounding error must not send the last of them to the next one.
+      int keptUntil = 0;
 
       void reEmitHeaders() {
         for (final _OpenGroup g in openStack) {
@@ -815,7 +828,67 @@ class ReportLayouter {
         bodyEnds.add(cursorY);
         linearPlans.add(<_PlacedBand>[]);
         cursorY = bodyTop;
+        keptUntil = 0;
         reEmitHeaders();
+      }
+
+      /// The height of the headers a page break would repeat now.
+      double repeatedHeight() {
+        double height = 0;
+        for (final _OpenGroup g in openStack) {
+          if (!g.reprint) continue;
+          for (final MeasuredBand hmb in g.headers) {
+            height += hmb.height;
+          }
+        }
+        return height;
+      }
+
+      /// Whether the header at [i], of a group with another one inside it,
+      /// would end this page with nothing of the inner group below it, and a
+      /// page break before it would bring the two together.
+      ///
+      /// Only the headers of outer groups are looked at. The innermost group's
+      /// header may still be the last band of a page, as may the header of a
+      /// report's only group; so may one that `startNewPage` parts from what
+      /// follows, since that break is asked for.
+      bool strandsOuterHeader(int i) {
+        // The groups that are open here enclose the one that opens at [i].
+        double repeated = repeatedHeight();
+        double here = cursorY;
+        double fresh = bodyTop + repeated;
+        int outer = -1;
+        for (int j = i; j < filled.bands.length; j++) {
+          final FilledBand band = filled.bands[j];
+          final int level = levelOf[band.group] ?? -1;
+          if (j > i) {
+            final bool follows = band.type == BandType.groupHeader
+                ? level < 0 || level > outer
+                : band.type != BandType.groupFooter &&
+                    band.type != BandType.summary &&
+                    band.type != BandType.noData;
+            if (!follows || startNewPageAt.contains(j)) return false;
+            final double? kept = keepExtent[j]?.extent;
+            final bool moves = kept != null &&
+                kept <= bodyCapacity - repeated + _kKeepTogetherTolerance;
+            final double need = moves ? kept : measured[j].height;
+            final double limit =
+                moves ? bodyBottom + _kKeepTogetherTolerance : bodyBottom;
+            if (here + need > limit) return fresh + need <= limit;
+          }
+          if (band.type != BandType.groupHeader ||
+              level < 0 ||
+              level >= definitionGroups.length - 1) {
+            return false;
+          }
+          outer = level;
+          here += measured[j].height;
+          fresh += measured[j].height;
+          if (groupById[band.group]!.reprintHeaderOnEachPage) {
+            repeated += measured[j].height;
+          }
+        }
+        return false;
       }
 
       String? prevHeaderGroup;
@@ -863,25 +936,35 @@ class ReportLayouter {
 
         bool broke = false;
         if (!continuous && keepExtent.containsKey(i)) {
-          final double extent = keepExtent[i]!;
-          double repeatedOuter = 0;
-          for (final _OpenGroup g in openStack) {
-            if (!g.reprint) continue;
-            for (final MeasuredBand hmb in g.headers) {
-              repeatedOuter += hmb.height;
+          final (:double extent, :int end) = keepExtent[i]!;
+          final double fresh = bodyCapacity - repeatedHeight();
+          if (extent <= fresh + _kKeepTogetherTolerance) {
+            if (cursorY + extent > bodyBottom + _kKeepTogetherTolerance &&
+                cursorY > bodyTop) {
+              breakPage();
+              broke = true;
             }
+            if (end > keptUntil) keptUntil = end;
           }
-          final double fresh = bodyCapacity - repeatedOuter;
-          if (extent <= fresh &&
-              cursorY + extent > bodyBottom &&
-              cursorY > bodyTop) {
-            breakPage();
-            broke = true;
-          }
+        }
+        // A run of outer headers is looked at once, from its first one.
+        if (!continuous &&
+            !broke &&
+            i >= keptUntil &&
+            band.type == BandType.groupHeader &&
+            isGroupBand &&
+            (prevHeaderGroup == null || levelOf[prevHeaderGroup]! >= level) &&
+            cursorY > bodyTop &&
+            strandsOuterHeader(i)) {
+          breakPage();
+          broke = true;
         }
         if (!continuous &&
             !broke &&
-            cursorY + mb.height > bodyBottom &&
+            cursorY + mb.height >
+                (i < keptUntil
+                    ? bodyBottom + _kKeepTogetherTolerance
+                    : bodyBottom) &&
             cursorY > bodyTop) {
           breakPage();
         }
