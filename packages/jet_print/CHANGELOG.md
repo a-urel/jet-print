@@ -99,6 +99,8 @@ What the upgrade asks of you is under *Migration*.
   name, a band height and the elements to print once per row. It stands for five
   nested constructors and gives an ordinary definition. The page is A4 portrait
   unless you pass another.
+- **`JetFormatPatterns` names the patterns for money:** `currency` and
+  `decimal`, the same as the designer's presets of those names.
 
 ### Changed
 

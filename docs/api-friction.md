@@ -328,9 +328,12 @@ held.
     `RenderOptions.locale`. `#,##0.00` reads as comma-thousands and renders as
     dot-thousands under `tr`: correct, and surprising. The dartdoc now says the
     symbols are placeholders the locale fills, with that example, and that
-    the `FORMAT` function reads the same locale. An exported money pattern, so the string is
-    not repeated in every consumer, is *after 1.0, additive*.
-    *`src/domain/elements/text_element.dart` → `TextElement.format`.*
+    the `FORMAT` function reads the same locale. Since `2.0.0` the string itself
+    need not be repeated in every consumer: `JetFormatPatterns.decimal` is `#,##0.00`, which the pilot used, and
+    `JetFormatPatterns.currency` is `¤#,##0.00`. The designer's *Decimal* and
+    *Currency* presets read the same constants.
+    *`src/domain/elements/text_element.dart` → `TextElement.format`;
+    `src/domain/format_patterns.dart` → `JetFormatPatterns`.*
 
 19. **`onExportPdf` was a `VoidCallback` while `toPdf` is async.** *Fixed* in
     [#101](https://github.com/a-urel/jet-print/issues/101). The assignment
@@ -433,7 +436,7 @@ No entry is left without a verdict.
 | 15 — `text` required beside `expression` | Fixed since, in `2.0.0` | entry 15 above |
 | 16 — five constructors for the smallest report | Fixed since, in `2.0.0`: `ReportDefinition.singleBand` | entry 16 above |
 | 17 — page variables are magic strings | Fixed since, in `2.0.0`: constants; a footer helper a known cost | entry 17 above |
-| 18 — format pattern and locale apart | Fixed by documentation; a money pattern a known cost | this review |
+| 18 — format pattern and locale apart | Fixed by documentation; money patterns since, in `2.0.0` | this review, entry 18 above |
 | 19 — `onExportPdf` was a `VoidCallback` | Fixed | [#101](https://github.com/a-urel/jet-print/issues/101) |
 | 20 — `RenderedReport.fonts` exposed an unexported type | Fixed | [#102](https://github.com/a-urel/jet-print/issues/102) |
 | 21 — nothing public on where an aggregate goes | Fixed by documentation | this review |

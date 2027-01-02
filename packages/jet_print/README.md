@@ -311,12 +311,16 @@ GroupLevel(
         id: 'subtotal',
         bounds: JetRect(x: 300, y: 0, width: 100, height: 20),
         expression: r'SUM($F{amount})',
-        format: '#,##0.00',
+        format: JetFormatPatterns.decimal,
       ),
     ],
   ),
 ),
 ```
+
+`JetFormatPatterns.decimal` prints `1,234.50`, with the separators of
+`RenderOptions.locale`. `JetFormatPatterns.currency` adds the currency, which
+`RenderOptions.currencySymbol` names.
 
 An aggregate (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`) totals the rows of the band
 it sits in. These bands compute one:

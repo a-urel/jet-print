@@ -117,6 +117,7 @@ export 'src/domain/elements/image_source.dart'
         UrlImageSource;
 export 'src/domain/elements/shape_element.dart' show ShapeElement, ShapeKind;
 export 'src/domain/elements/text_element.dart' show TextElement;
+export 'src/domain/format_patterns.dart' show JetFormatPatterns;
 export 'src/domain/geometry.dart'
     show JetEdgeInsets, JetOffset, JetRect, JetSize;
 export 'src/domain/group_level.dart' show GroupLevel;

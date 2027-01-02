@@ -4,6 +4,7 @@
 library;
 
 import '../data/field_def.dart';
+import '../domain/format_patterns.dart';
 import 'l10n/jet_print_localizations.dart';
 
 /// What kind of value a preset's pattern is meant for, so the Format picker can
@@ -47,10 +48,10 @@ class FormatPreset {
 List<FormatPreset> formatPresets(JetPrintLocalizations l10n) => <FormatPreset>[
       FormatPreset(l10n.formatPresetNone, '', FormatPresetKind.none),
       FormatPreset(l10n.formatPresetInteger, '#,##0', FormatPresetKind.numeric),
-      FormatPreset(
-          l10n.formatPresetDecimal, '#,##0.00', FormatPresetKind.numeric),
-      FormatPreset(
-          l10n.formatPresetCurrency, '¤#,##0.00', FormatPresetKind.numeric),
+      FormatPreset(l10n.formatPresetDecimal, JetFormatPatterns.decimal,
+          FormatPresetKind.numeric),
+      FormatPreset(l10n.formatPresetCurrency, JetFormatPatterns.currency,
+          FormatPresetKind.numeric),
       FormatPreset(
           l10n.formatPresetPercent, '#,##0%', FormatPresetKind.numeric),
       FormatPreset(l10n.formatPresetDate, 'yyyy-MM-dd', FormatPresetKind.date),

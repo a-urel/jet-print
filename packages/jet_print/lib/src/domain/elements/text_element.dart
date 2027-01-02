@@ -45,7 +45,8 @@ class TextElement extends ReportElement with ValueEquality {
   /// characters those are comes from `RenderOptions.locale`. So `#,##0.00`
   /// prints `1,234.50` under `en` and `1.234,50` under `tr` or `de`. Month
   /// and day names in a date pattern follow the same locale, and the `FORMAT`
-  /// expression function reads it too.
+  /// expression function reads it too. `JetFormatPatterns` has the patterns for
+  /// money.
   final String? format;
 
   @override

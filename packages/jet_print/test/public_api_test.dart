@@ -391,6 +391,18 @@ void main() {
         label);
   });
 
+  test('JetFormatPatterns names the patterns for money', () {
+    // Consts, and the literals themselves: saved reports spell them.
+    const TextElement total = TextElement(
+      id: 'total',
+      bounds: JetRect(x: 0, y: 0, width: 100, height: 16),
+      expression: r'SUM($F{amount})',
+      format: JetFormatPatterns.currency,
+    );
+    expect(total.format, '¤#,##0.00');
+    expect(JetFormatPatterns.decimal, '#,##0.00');
+  });
+
   test('JetPageVariables names the page variables of an expression', () {
     // Consts, so a const report can use them. The names are what saved reports
     // spell, so they cannot change.
