@@ -89,6 +89,7 @@ class ShapeElement extends ReportElement with ValueEquality {
     this.unknownForm,
     super.name,
     super.visible,
+    super.printable,
   });
 
   /// The form this shape draws.
@@ -122,6 +123,7 @@ class ShapeElement extends ReportElement with ValueEquality {
     bool clearUnknownForm = false,
     String? Function()? name,
     BoolProperty? visible,
+    bool? printable,
   }) =>
       ShapeElement(
         id: id,
@@ -132,6 +134,7 @@ class ShapeElement extends ReportElement with ValueEquality {
         unknownForm: clearUnknownForm ? null : unknownForm,
         name: pick(name, this.name),
         visible: visible ?? this.visible,
+        printable: printable ?? this.printable,
       );
 
   @override
@@ -145,6 +148,9 @@ class ShapeElement extends ReportElement with ValueEquality {
 
   @override
   ShapeElement withVisible(BoolProperty visible) => copyWith(visible: visible);
+
+  @override
+  ShapeElement withPrintable(bool printable) => copyWith(printable: printable);
 
   @override
   List<Object?> get props =>

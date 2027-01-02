@@ -366,6 +366,7 @@
   "propertiesVisible": "Sichtbar",
   "propertiesVisibleWhen": "Sichtbar wenn",
   "propertiesVisibleClear": "Sichtbarkeitsausdruck löschen",
+  "propertiesPrintable": "Element drucken",
 
   "propertiesWatermark": "Wasserzeichen",
   "watermarkEnable": "Aktivieren",

@@ -14,7 +14,8 @@ abstract class ReportElement {
       {required this.id,
       required this.bounds,
       this.name,
-      this.visible = const BoolProperty()});
+      this.visible = const BoolProperty(),
+      this.printable = true});
 
   /// Stable, unique identifier within a template (used for selection/binding).
   final String id;
@@ -32,6 +33,14 @@ abstract class ReportElement {
   /// never painted. Defaults to always-visible.
   final BoolProperty visible;
 
+  /// Whether this element is part of the exported page. Defaults to true.
+  ///
+  /// With false it is design-only: the designer and the preview draw it, and
+  /// the PDF, the PNG and the print job leave it out. Use it for the scan of a
+  /// pre-printed form, which the paper already carries. It takes part in layout
+  /// like any other element, so pages break in the same places either way.
+  final bool printable;
+
   /// Stable string key identifying this element's type for serialization.
   /// Must be unique per registered type (see `ElementCodecRegistry`).
   String get typeKey;
@@ -40,7 +49,8 @@ abstract class ReportElement {
   /// Value-equal subclasses spread this first in their `ValueEquality.props`
   /// (`props => [...baseProps, own, fields]`), so a field added here flows
   /// into every subclass's equality without touching each one.
-  List<Object?> get baseProps => <Object?>[id, bounds, name, visible];
+  List<Object?> get baseProps =>
+      <Object?>[id, bounds, name, visible, printable];
 
   /// Returns a copy of this element of the **same concrete type** repositioned
   /// (and/or resized) to [bounds], with every other field preserved.
@@ -62,4 +72,12 @@ abstract class ReportElement {
   /// visibility primitive (mirrors [withName]). An [UnknownElement] is a no-op
   /// passthrough (its preserved JSON is inert).
   ReportElement withVisible(BoolProperty visible);
+
+  /// Returns a copy of this element of the **same concrete type** with
+  /// [printable] replaced, every other field preserved (mirrors [withVisible]).
+  ///
+  /// Every element type of this library does so, except [UnknownElement], which
+  /// is a no-op passthrough. This base returns the element unchanged, so that a
+  /// subclass written before [printable] existed still compiles.
+  ReportElement withPrintable(bool printable) => this;
 }

@@ -1,6 +1,6 @@
 /// Versioned JSON (de)serialization for [ReportDefinition] — the reified report
-/// model (schema v2, v3 for a report on roll paper, and v4 for one with a
-/// chart).
+/// model (schema v2, v3 for a report on roll paper, and v4 for one that 1.x
+/// would print another way).
 ///
 /// Mirrors the legacy [encodeTemplate]/[decodeTemplate] codec but walks the
 /// section tree (furniture + body + scopes) and routes every band's elements
@@ -57,8 +57,9 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 /// The version of a report that 1.x would open but print another way, since
 /// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
 /// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
-/// aggregate in a group header, where 1.x prints the first row's value for `MIN`
-/// and `MAX` (`docs/decisions/0012`), or with a column header, column footer or
+/// aggregate in a group header, where 1.x prints the first row's value for
+/// `MIN` and `MAX` (`docs/decisions/0012`), with a design-only element, which
+/// 1.x prints (`docs/decisions/0013`), or with a column header, column footer or
 /// background band, which 1.x leaves out (`docs/decisions/0014`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
@@ -70,9 +71,10 @@ const int kReportDefinitionRelease2SchemaVersion = 4;
 /// chart is in one is written at a lower version. An older build that opens it
 /// does not draw that node either, and keeps it verbatim as this one does.
 int schemaVersionFor(ReportDefinition def) {
-  final bool hasChart = bandsOf(def).any((Band band) =>
-      band.elements.any((ReportElement element) => element is ChartElement));
-  if (hasChart ||
+  final bool hasNewElement = bandsOf(def).any((Band band) => band.elements.any(
+      (ReportElement element) =>
+          element is ChartElement || !element.printable));
+  if (hasNewElement ||
       def.furniture.watermark?.expression != null ||
       def.furniture.columnHeader != null ||
       def.furniture.columnFooter != null ||
@@ -242,7 +244,7 @@ ReportDefinition decodeDefinition(
     );
   }
   // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 adds
-  // none), so only a document older than the baseline needs migrating.
+  // optional keys), so only a document older than the baseline needs migrating.
   final Map<String, Object?> upgraded =
       rawVersion < kReportDefinitionBaselineSchemaVersion
           ? runMigrations(

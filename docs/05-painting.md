@@ -119,6 +119,12 @@ decode through `package:image`, not the engine's codec, onto the rects
 `computeImageFit` returned. And byte-determinism belongs to this file: a fixed
 document ID, no `/Info` dictionary, no clock, randomness or locale read.
 
+It is also the only backend that takes a `PrintAdjustment`, the offset and scale of
+one printer: `beginPage` sets one matrix around the whole page and `endPage`
+restores it, so no draw call knows about it. Without one, nothing is written and the
+bytes are unchanged. The canvas has no counterpart on purpose: the preview shows the
+page, not one printer's error.
+
 ## Underlines are stroked, never decorated
 
 Both backends draw an underline as an explicit segment at the offset and thickness

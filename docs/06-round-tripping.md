@@ -20,8 +20,8 @@ The version is `domain/serialization/report_definition_codec.dart` →
 It is stamped as the first key of every document, but each document carries the *lowest*
 version that holds it, from `schemaVersionFor`. Version 3 is version 2 plus roll paper
 (`PageFormat.continuous`), and version 4 marks a report with a chart, a watermark
-expression, an aggregate in a root group header, or a column header, column footer or
-background band. So a report with one of these is stamped `4`, any other report on roll paper `3`,
+expression, an aggregate in a root group header, a design-only element, or a column header,
+column footer or background band. So a report with one of these is stamped `4`, any other report on roll paper `3`,
 and every other report `kReportDefinitionBaselineSchemaVersion`, `2`, byte-for-byte as a build
 before roll paper wrote it, and such a build still opens it. A roll report, which that
 build could only open as a sheet and flatten on save, is refused there instead. Version 4
@@ -31,8 +31,10 @@ layout changed in 2.0.0
 `expression` is a key 1.x ignores, so it would print the page without its mark
 ([`decisions/0010`](decisions/0010-a-watermark-can-be-an-expression.md)). In a group
 header 1.x prints the first row's value for `MIN` and `MAX`
-([`decisions/0012`](decisions/0012-totals-in-a-group-header.md)). The three bands it reads
-and leaves out of the page
+([`decisions/0012`](decisions/0012-totals-in-a-group-header.md)). An element's
+`"printable": false` is another key 1.x ignores: it would print the scanned form onto
+the form ([`decisions/0013`](decisions/0013-pre-printed-forms.md)). And a column header,
+column footer or background it reads and leaves out of the page
 ([`decisions/0014`](decisions/0014-column-and-background-bands.md)). The stamp covers what
 this build can read: a chart inside an unknown scope node does not raise it, and need
 not, since an older build draws nothing for that node and keeps it verbatim too.

@@ -102,6 +102,11 @@ extension CtrlElementEdit on JetReportDesignerController {
   void setElementVisible(String id, BoolProperty visible) =>
       _commit(SetElementVisibleCommand(id: id, visible: visible));
 
+  /// Sets whether element [id] is printed (undoable). With false it is
+  /// design-only: see [ReportElement.printable]. No-op when equal.
+  void setElementPrintable(String id, bool printable) =>
+      _commit(SetElementPrintableCommand(id: id, printable: printable));
+
   /// Sets the [TextElement] [id] from the unified value field's [raw] text (013).
   ///
   /// Parses the three forms — a `[field]` simple binding, a `{ … }` template, or

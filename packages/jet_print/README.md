@@ -346,6 +346,20 @@ the pages of one such group instead. `JetPageVariables` has these names as
 constants.
 `validate(definition, schema: schema)` checks every binding before you render.
 
+## Print on pre-printed forms
+
+Three settings help when the paper already carries a form:
+
+- **Copies.** `RenderOptions(copies: [{'copyLabel': 'Original'}, {'copyLabel':
+  'Copy 1'}])` renders the report once per entry, with those parameter values,
+  into one document. The report prints the label with `{$P{copyLabel}}`.
+- **A scan as a guide.** An element with `printable: false` shows in the designer
+  and the preview, and is left out of the PDF, the PNG and the print job.
+- **The printer's own error.** `printReport(report, adjustment:
+  PrintAdjustment.mm(x: 2, y: -1.5))` moves what is printed 2 mm to the right and
+  1.5 mm up; `scale` shrinks or enlarges it. Keep one adjustment for each
+  printer in your app: the report does not store it. `toPdf` takes it too.
+
 ## What you can extend
 
 Five seams are open to your app:

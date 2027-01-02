@@ -23,6 +23,7 @@ class TextElement extends ReportElement with ValueEquality {
     this.format,
     super.name,
     super.visible,
+    super.printable,
   });
 
   /// The literal text to render (the resolved value after Fill, or the authored
@@ -60,7 +61,8 @@ class TextElement extends ReportElement with ValueEquality {
           String? Function()? expression,
           String? Function()? format,
           String? Function()? name,
-          BoolProperty? visible}) =>
+          BoolProperty? visible,
+          bool? printable}) =>
       TextElement(
         id: id,
         bounds: bounds ?? this.bounds,
@@ -70,6 +72,7 @@ class TextElement extends ReportElement with ValueEquality {
         format: pick(format, this.format),
         name: pick(name, this.name),
         visible: visible ?? this.visible,
+        printable: printable ?? this.printable,
       );
 
   @override
@@ -80,6 +83,9 @@ class TextElement extends ReportElement with ValueEquality {
 
   @override
   TextElement withVisible(BoolProperty visible) => copyWith(visible: visible);
+
+  @override
+  TextElement withPrintable(bool printable) => copyWith(printable: printable);
 
   @override
   List<Object?> get props =>

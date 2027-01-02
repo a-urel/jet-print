@@ -7,7 +7,7 @@
   "actionPreviewTooltip": "Raporu önizle",
   "actionSave": "Kaydet",
   "actionSaveTooltip": "Raporu kaydet",
-  "actionExport": "Dışa Aktar",
+  "actionExport": "Dışa aktar",
   "actionExportTooltip": "Raporu dışa aktar",
   "actionOpen": "Aç",
   "actionOpenTooltip": "Rapor aç",
@@ -41,7 +41,7 @@
   "toolboxTextEntry": "Metin",
   "toolboxShapeEntry": "Şekil",
   "toolboxTableEntry": "Tablo",
-  "toolboxImageEntry": "Resim",
+  "toolboxImageEntry": "Görsel",
   "toolboxChartEntry": "Grafik",
   "toolboxBarcodeEntry": "Barkod",
 
@@ -94,7 +94,7 @@
   "exprGroupString": "Metin",
   "exprGroupMath": "Matematik",
   "exprGroupLogic": "Mantık",
-  "exprGroupAggregate": "Toplam",
+  "exprGroupAggregate": "Özetleme",
   "exprGroupPage": "Sayfa",
   "exprGroupHost": "Uygulama",
   "exprStatusValid": "Geçerli",
@@ -117,7 +117,7 @@
   "propertiesBinding": "Bağlantı",
   "propertiesGroup": "Grup",
   "propertiesGroupName": "Grup adı",
-  "propertiesGroupNewPage": "Yeni sayfa başlat",
+  "propertiesGroupNewPage": "Yeni sayfada başlat",
   "propertiesGroupKey": "Grup anahtarı",
   "propertiesGroupKeepTogether": "Birlikte tut",
   "propertiesGroupReprintHeader": "Başlığı her sayfada yinele",
@@ -142,10 +142,10 @@
   "propertiesHeight": "Yükseklik",
   "propertiesPage": "Sayfa",
   "propertiesMargins": "Kenar boşlukları",
-  "propertiesPaper": "Kağıt",
+  "propertiesPaper": "Kâğıt",
   "propertiesCustom": "Özel",
   "propertiesWidth": "Genişlik",
-  "paperPickerTooltip": "Kağıt boyutu seçin",
+  "paperPickerTooltip": "Kâğıt boyutu seç",
   "orientationPortrait": "Dikey",
   "orientationLandscape": "Yatay",
   "paperRoll": "Rulo {width} mm",
@@ -154,7 +154,7 @@
   "marginPresetNarrow": "Dar",
   "marginPresetWide": "Geniş",
   "marginPresetNone": "Yok",
-  "marginPickerTooltip": "Kenar boşluklarını seçin",
+  "marginPickerTooltip": "Kenar boşluklarını seç",
   "propertiesMarginLeft": "Sol",
   "propertiesMarginTop": "Üst",
   "propertiesMarginRight": "Sağ",
@@ -218,7 +218,7 @@
   "shapeFormChevron": "Şerit ok",
   "shapeFormRoundRect": "Yuvarlatılmış dikdörtgen",
 
-  "propertiesFont": "Yazı Tipi",
+  "propertiesFont": "Yazı tipi",
   "fontFamilyLabel": "Yazı tipi",
   "fontFamilyPickerTooltip": "Yazı tipi seç",
   "fontFamilyDefault": "Varsayılan",
@@ -253,7 +253,7 @@
 
   "propertiesAppearance": "Görünüm",
   "propertiesFill": "Dolgu",
-  "propertiesOutline": "Anahat",
+  "propertiesOutline": "Kontur",
   "propertiesOutlineWidth": "Genişlik",
   "propertiesList": "Liste",
   "propertiesListRootSource": "Ana veri kümesi (kök)",
@@ -263,7 +263,7 @@
   "dataSourceAddGroup": "Grup olarak ekle",
 
   "outlineListLabel": "Liste: {field}",
-  "outlineListUnbound": "Liste (bağsız)",
+  "outlineListUnbound": "Liste (bağlı değil)",
 
   "crosstabLabel": "Çapraz tablo",
 
@@ -271,9 +271,9 @@
 
   "crosstabScopeRows": "(bu kapsamın satırları)",
 
-  "crosstabMoveUpHint": "Yukarı taşı — ilk banttan önce çapraz tablo satır döngüsünden önce bir kez yazılır",
+  "crosstabMoveUpHint": "Yukarı taşı — ilk bandın üstündeki çapraz tablo, satırlardan önce bir kez yazdırılır",
 
-  "crosstabMoveDownHint": "Aşağı taşı — bantların altında çapraz tablo satır döngüsünden sonra bir kez yazılır",
+  "crosstabMoveDownHint": "Aşağı taşı — bantların altındaki çapraz tablo, satırlardan sonra bir kez yazdırılır",
 
   "crosstabRowGroups": "Satır grupları",
 
@@ -299,7 +299,7 @@
 
   "crosstabTotalLabel": "Toplam etiketi",
 
-  "crosstabAggregate": "Toplama",
+  "crosstabAggregate": "Özetleme",
 
   "crosstabRowLabelWidth": "Satır etiketi genişliği",
 
@@ -317,22 +317,22 @@
   "crosstabStyleTotals": "Toplam hücreleri",
   "crosstabStyleReset": "Varsayılana döndür",
   "crosstabStyleInherited": "Devralınan",
-  "crosstabMeasureStyle": "Hücre geçersiz kılma",
-  "exprEditorDeeperFieldHint": "Alt alan – yalnızca SUM(…) gibi bir toplama içinde geçerlidir",
+  "crosstabMeasureStyle": "Hücreye özel stil",
+  "exprEditorDeeperFieldHint": "Alt alan — yalnızca SUM(…) gibi bir özetleme işlevinin içinde geçerlidir",
 
   "propertiesColumnLayout": "Sütun düzeni",
   "propertiesColumnLayoutAdd": "Sütun düzeni ekle",
-  "propertiesColumnLayoutAddDisabled": "Başlık, özet, grup veya alt bilgi içermeyen tek bir ayrıntı bandı gerektirir.",
+  "propertiesColumnLayoutAddDisabled": "Başlık, grup veya alt bilgi içermeyen tek bir detay bandı gerektirir.",
   "propertiesColumnLayoutRemove": "Sütun düzenini kaldır",
   "propertiesColumnCount": "Sütunlar",
   "propertiesColumnWidth": "Sütun genişliği",
   "propertiesColumnSpacing": "Sütun aralığı",
   "propertiesRowSpacing": "Satır aralığı",
-  "propertiesColumnLayoutInactive": "Sütun düzeni etkin değil: rapor tek bir ayrıntı bandı değil.",
+  "propertiesColumnLayoutInactive": "Sütun düzeni etkin değil: rapor tek bir detay bandından oluşmuyor.",
   "propertiesColumnErrTooFew": "En az bir sütun ekleyin.",
-  "propertiesColumnErrDimensions": "Sütun genişliği sıfırdan büyük olmalı ve boşluklar negatif olamaz.",
+  "propertiesColumnErrDimensions": "Sütun genişliği sıfırdan büyük olmalı ve aralıklar negatif olamaz.",
   "propertiesColumnErrGridTooWide": "Sütunlar sayfa genişliğine sığmıyor — sütun sayısını veya genişliğini azaltın.",
-  "propertiesColumnErrLabelTooTall": "Etiket sayfadan uzun — bir satır sığması için bant yüksekliğini azaltın.",
+  "propertiesColumnErrLabelTooTall": "Etiket sayfadan uzun — bir satırın sığması için bant yüksekliğini azaltın.",
   "propertiesColumnElementsClipped": "{count, plural, =1{1 öğe sütunun dışına taşıyor ve kırpılacak.} other{{count} öğe sütunun dışına taşıyor ve kırpılacak.}}",
 
   "propertiesBarcode": "Barkod",
@@ -360,12 +360,13 @@
   "propertiesChartTitle": "Başlık",
   "propertiesChartShowAxes": "Eksenleri göster",
   "propertiesChartShowValueLabels": "Değer etiketleri",
-  "propertiesChartShowLegend": "Açıklama",
+  "propertiesChartShowLegend": "Gösterge",
   "propertiesChartColor": "Renk",
 
   "propertiesVisible": "Görünür",
-  "propertiesVisibleWhen": "Görünür koşul",
+  "propertiesVisibleWhen": "Görünürlük koşulu",
   "propertiesVisibleClear": "Görünürlük ifadesini temizle",
+  "propertiesPrintable": "Öğeyi yazdır",
 
   "propertiesWatermark": "Filigran",
   "watermarkEnable": "Etkinleştir",

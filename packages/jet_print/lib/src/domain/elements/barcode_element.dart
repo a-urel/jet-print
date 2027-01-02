@@ -105,6 +105,7 @@ class BarcodeElement extends ReportElement with ValueEquality {
     this.eccLevel = QrErrorCorrectionLevel.m,
     super.name,
     super.visible,
+    super.printable,
   });
 
   /// The barcode encoding (or [BarcodeSymbology.auto]).
@@ -147,6 +148,7 @@ class BarcodeElement extends ReportElement with ValueEquality {
     QrErrorCorrectionLevel? eccLevel,
     String? Function()? name,
     BoolProperty? visible,
+    bool? printable,
   }) =>
       BarcodeElement(
         id: id,
@@ -160,6 +162,7 @@ class BarcodeElement extends ReportElement with ValueEquality {
         eccLevel: eccLevel ?? this.eccLevel,
         name: pick(name, this.name),
         visible: visible ?? this.visible,
+        printable: printable ?? this.printable,
       );
 
   @override
@@ -171,6 +174,10 @@ class BarcodeElement extends ReportElement with ValueEquality {
   @override
   BarcodeElement withVisible(BoolProperty visible) =>
       copyWith(visible: visible);
+
+  @override
+  BarcodeElement withPrintable(bool printable) =>
+      copyWith(printable: printable);
 
   @override
   List<Object?> get props => <Object?>[

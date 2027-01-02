@@ -47,6 +47,12 @@ handed. Its height does not: that comes from the measured box, because the
 boundary pass already committed to it. A different type, or a throw, is a warning
 and a fall back to the original.
 
+`RenderOptions.copies` does not reach this pass. The engine fills and lays out the
+report once per copy, over rows it read once
+(`data/recorded_data_source.dart` → `RecordedDataSource`), and joins the
+`LazyLayout`s behind one page index. So every copy numbers its own pages, and
+pages of every copy stay lazy.
+
 ## What decides a break
 
 The body occupies `bodyTop` (top margin plus page-header height) to `bodyBottom`
