@@ -3,6 +3,7 @@
 
   "tabEmpty": "Leer",
   "tabInvoice": "Rechnung",
+  "tabVatInvoice": "Rechnung nach MwSt.",
   "tabLabel": "Etikett",
   "tabBarcode": "Barcode",
   "tabList": "Liste",

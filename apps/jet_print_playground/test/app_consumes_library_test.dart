@@ -67,6 +67,7 @@ void main() {
       for (final String label in const <String>[
         'Empty',
         'Invoice',
+        'VAT invoice',
         'Label',
         'Barcode',
         'Symbologies',
@@ -183,6 +184,7 @@ void main() {
       // Every demo entry is now present and reachable in the open drawer.
       for (final String label in const <String>[
         'Invoice',
+        'VAT invoice',
         'Label',
         'Barcode',
         'Symbologies',
