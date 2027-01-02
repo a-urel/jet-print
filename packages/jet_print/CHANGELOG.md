@@ -73,6 +73,13 @@ What the upgrade asks of you is under *Migration*.
   `showModeSwitch: false` to `JetReportDesigner` or `JetReportPreview` to use
   either on its own, without a segment that leads nowhere. Every other toolbar
   action stays. The default is `true`, which shows the switch as before.
+- **Keep a group together and repeat its header, from the designer.** The group
+  settings in the Properties panel have two more switches beside *Start on new
+  page*: *Keep together* moves a group that fits on one page to the next page
+  instead of splitting it, and *Reprint header on each page* repeats the group's
+  header wherever the group runs on. Both need the group to have a header band.
+  They set `GroupLevel.keepTogether` and `GroupLevel.reprintHeaderOnEachPage`,
+  which reports could already carry, so no existing report prints differently.
 
 ### Changed
 

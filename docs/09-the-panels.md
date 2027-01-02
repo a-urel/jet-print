@@ -100,7 +100,7 @@ the empty state** — `_EmptyState`, showing the localized multi-selection messa
 and the "select something" hint otherwise. The `when` clauses route into it: a selection naming a
 node the definition no longer holds skips its arm rather than building half an inspector. One arm is
 a signpost rather than an editor: `_groupInspector` renders a header and a sentence, because a
-group's name, key and start-new-page flag are edited on its carrier band — `_bandInspector`
+group's name, key and pagination flags are edited on its carrier band — `_bandInspector`
 appends `_groupSection` on the group's header, or its footer when there is no header — and
 `selectGroup` has no caller in `lib/` at all, so that arm is reached only by a host.
 

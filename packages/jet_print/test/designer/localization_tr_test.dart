@@ -241,4 +241,18 @@ void main() {
         contains('Renk seç'));
     sem.dispose();
   });
+
+  // At the narrowest desktop width, where the side panel is tightest.
+  testWidgets('the group pagination switches are localized and fit', (
+    WidgetTester tester,
+  ) async {
+    final JetReportDesignerController c = await pumpDesignerWith(tester,
+        size: const Size(1024, 900), locale: const Locale('tr'));
+    c.createGroupBoundToField(c.definition.body.root.id, 'city');
+    await openPropertiesTab(tester);
+
+    expect(find.text('Birlikte tut'), findsOneWidget);
+    expect(find.text('Başlığı her sayfada yinele'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
