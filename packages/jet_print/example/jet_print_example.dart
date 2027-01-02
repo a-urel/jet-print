@@ -39,7 +39,6 @@ const ReportDefinition greetingsReport = ReportDefinition(
             TextElement(
               id: 'greeting',
               bounds: JetRect(x: 0, y: 0, width: 300, height: 20),
-              text: '', // replaced per row by the expression
               expression: r'"Hello, " + $F{name} + "!"',
             ),
           ],

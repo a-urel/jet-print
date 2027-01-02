@@ -288,14 +288,14 @@ held.
     *`src/rendering/fill/report_filler.dart`;
     `src/domain/report_validation.dart` → I2, retired.*
 
-15. **`text` is required even when `expression` is non-null.** Thirty of the
-    pilot's thirty-six text elements carry both; every placeholder is discarded
-    by every render. The house idiom is to repeat the field name, which reads as
-    duplication to anyone who has not been told why.
-
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. Dropping `required` from a parameter that gains a default breaks
-    no caller.
+15. **`text` was required even when `expression` is non-null.** *Fixed*, in
+    `2.0.0`: an element with an `expression` can leave `text` out, and it is
+    then empty. Thirty of the pilot's thirty-six text elements carried both, and
+    every render discarded every placeholder. The house idiom was to repeat the
+    field name, which reads as duplication to anyone who has not been told why.
+    An element with neither is a mistake the compiler used to catch; an
+    assertion catches it now.
+    *`src/domain/elements/text_element.dart` → `TextElement`.*
 
 16. **The smallest report is five nested constructors.** `ReportDefinition` →
     `ReportBody` → `DetailScope` → `BandNode` → `Band`, by hand, before a single
@@ -430,7 +430,7 @@ No entry is left without a verdict.
 | 12 — three spellings of one schema | Default fixed; conversions a known cost | [#99](https://github.com/a-urel/jet-print/issues/99) |
 | 13 — no group label in expressions | Known cost | — |
 | 14 — `GroupLevel` id against name | Fixed | [#100](https://github.com/a-urel/jet-print/issues/100) |
-| 15 — `text` required beside `expression` | Known cost | — |
+| 15 — `text` required beside `expression` | Fixed since, in `2.0.0` | entry 15 above |
 | 16 — five constructors for the smallest report | Known cost (a public builder) | — |
 | 17 — page variables are magic strings | Fixed since, in `2.0.0`: constants; a footer helper a known cost | entry 17 above |
 | 18 — format pattern and locale apart | Fixed by documentation; a money pattern a known cost | this review |

@@ -333,6 +333,27 @@ void main() {
     expect(outcome('{"schemaVersion": '), 'restore');
   });
 
+  test('a TextElement with an expression needs no placeholder text', () {
+    const TextElement bound = TextElement(
+      id: 'name',
+      bounds: JetRect(x: 0, y: 0, width: 200, height: 16),
+      expression: r'$F{name}',
+    );
+    expect(bound.text, '');
+    expect(
+        bound,
+        const TextElement(
+          id: 'name',
+          bounds: JetRect(x: 0, y: 0, width: 200, height: 16),
+          text: '',
+          expression: r'$F{name}',
+        ),
+        reason: 'the same element, and the same file, as with an empty text');
+    expect(() => TextElement(id: 'empty', bounds: bound.bounds),
+        throwsAssertionError,
+        reason: 'neither a text nor an expression is a mistake');
+  });
+
   test('JetPageVariables names the page variables of an expression', () {
     // Consts, so a const report can use them. The names are what saved reports
     // spell, so they cannot change.

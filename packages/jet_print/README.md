@@ -101,7 +101,6 @@ const ReportDefinition greetingsReport = ReportDefinition(
             TextElement(
               id: 'greeting',
               bounds: JetRect(x: 0, y: 0, width: 300, height: 20),
-              text: '', // replaced per row by the expression
               expression: r'"Hello, " + $F{name} + "!"',
             ),
           ],
@@ -282,7 +281,6 @@ GroupLevel(
       TextElement(
         id: 'regionName',
         bounds: JetRect(x: 0, y: 0, width: 200, height: 20),
-        text: '',
         expression: r'$F{region}',
         style: JetTextStyle(weight: JetFontWeight.bold),
       ),
@@ -296,7 +294,6 @@ GroupLevel(
       TextElement(
         id: 'subtotal',
         bounds: JetRect(x: 300, y: 0, width: 100, height: 20),
-        text: '',
         expression: r'SUM($F{amount})',
         format: '#,##0.00',
       ),

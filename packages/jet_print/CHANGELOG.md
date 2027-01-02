@@ -92,6 +92,9 @@ What the upgrade asks of you is under *Migration*.
   `sectionPageCount`. Expressions read as before.
 - **Justified text, from the designer.** The alignment control has a fourth
   button, *Justify*.
+- **A `TextElement` with an `expression` needs no `text`.** The expression's
+  result replaced it in every print, so code had to pass a placeholder that
+  nobody saw. An element with neither fails an assertion.
 
 ### Changed
 

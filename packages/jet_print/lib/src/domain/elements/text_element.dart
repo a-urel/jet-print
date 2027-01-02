@@ -11,22 +11,24 @@ import '../value_equality.dart';
 /// Renders [text] within its [bounds] using [style]. For this iteration [text]
 /// is a literal string; expression binding arrives with the expression engine.
 class TextElement extends ReportElement with ValueEquality {
-  /// Creates a text element. [expression] (005a syntax), when non-null, is
-  /// evaluated per row by Fill (007b) and replaces [text]; when null the literal
-  /// [text] is used.
+  /// Creates a text element. Give [text] for a fixed text, or [expression] for
+  /// one computed from each row: its result replaces [text], which can then be
+  /// left out.
   const TextElement({
     required super.id,
     required super.bounds,
-    required this.text,
+    String? text,
     this.style = JetTextStyle.fallback,
     this.expression,
     this.format,
     super.name,
     super.visible,
-  });
+  })  : assert(text != null || expression != null,
+            'A TextElement needs a text or an expression.'),
+        text = text ?? '';
 
   /// The literal text to render (the resolved value after Fill, or the authored
-  /// literal when [expression] is null).
+  /// literal when [expression] is null). Empty when it was left out.
   final String text;
 
   /// Text appearance.

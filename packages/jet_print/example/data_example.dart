@@ -68,7 +68,6 @@ const ReportDefinition salesByRegion = ReportDefinition(
         TextElement(
           id: 'pageNumber',
           bounds: JetRect(x: 0, y: 0, width: 200, height: 16),
-          text: '',
           expression: r'"Page " + $V{PAGE_NUMBER} + " of " + $V{PAGE_COUNT}',
         ),
       ],
@@ -90,7 +89,6 @@ const ReportDefinition salesByRegion = ReportDefinition(
               TextElement(
                 id: 'regionName',
                 bounds: JetRect(x: 0, y: 0, width: 200, height: 20),
-                text: '',
                 expression: r'$F{region}',
                 style: JetTextStyle(weight: JetFontWeight.bold),
               ),
@@ -104,7 +102,6 @@ const ReportDefinition salesByRegion = ReportDefinition(
               TextElement(
                 id: 'subtotal',
                 bounds: JetRect(x: 300, y: 0, width: 100, height: 20),
-                text: '',
                 expression: r'SUM($F{amount})',
                 format: '#,##0.00',
               ),
@@ -121,13 +118,11 @@ const ReportDefinition salesByRegion = ReportDefinition(
             TextElement(
               id: 'customer',
               bounds: JetRect(x: 16, y: 0, width: 200, height: 16),
-              text: '',
               expression: r'$F{customer}',
             ),
             TextElement(
               id: 'amount',
               bounds: JetRect(x: 300, y: 0, width: 100, height: 16),
-              text: '',
               expression: r'$F{amount}',
               format: '#,##0.00',
             ),
@@ -143,7 +138,6 @@ const ReportDefinition salesByRegion = ReportDefinition(
         TextElement(
           id: 'grandTotal',
           bounds: JetRect(x: 300, y: 0, width: 100, height: 20),
-          text: '',
           expression: r'SUM($F{amount})',
           format: '#,##0.00',
           style: JetTextStyle(weight: JetFontWeight.bold),
