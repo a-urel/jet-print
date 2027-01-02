@@ -993,6 +993,9 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get propertiesVisibleClear => 'Sichtbarkeitsausdruck löschen';
 
   @override
+  String get propertiesPrintable => 'Element drucken';
+
+  @override
   String get propertiesWatermark => 'Wasserzeichen';
 
   @override

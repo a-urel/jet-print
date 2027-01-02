@@ -227,7 +227,11 @@ class ElementResolver {
       diagnostics.error('Expression parse failed: ${e.message}',
           elementId: el.id);
       return TextElement(
-          id: el.id, bounds: el.bounds, text: '!ERR', style: el.style);
+          id: el.id,
+          bounds: el.bounds,
+          text: '!ERR',
+          style: el.style,
+          printable: el.printable);
     }
     // Schema-aware unresolved-binding check: a reference to a
     // field the data source does not declare renders the (localizable) token.
@@ -247,7 +251,8 @@ class ElementResolver {
             id: el.id,
             bounds: el.bounds,
             text: unresolvedFieldToken,
-            style: el.style);
+            style: el.style,
+            printable: el.printable);
       }
     }
     final JetValue value = parsed.evaluate(ctx);
@@ -259,7 +264,11 @@ class ElementResolver {
       );
       // Preserve the authored text; clear the (illegal) expression.
       return TextElement(
-          id: el.id, bounds: el.bounds, text: el.text, style: el.style);
+          id: el.id,
+          bounds: el.bounds,
+          text: el.text,
+          style: el.style,
+          printable: el.printable);
     }
     // Once per element and message for the whole fill: the same error on every
     // row (a `1 / 0`, an unparseable variable it prints) is one problem, and a
@@ -279,7 +288,8 @@ class ElementResolver {
         id: el.id,
         bounds: el.bounds,
         text: jetStringify(formatted),
-        style: el.style);
+        style: el.style,
+        printable: el.printable);
   }
 
   ImageElement _resolveImage(ImageElement el, DataRow? row) {
@@ -316,7 +326,8 @@ class ElementResolver {
       source: BytesImageSource(bytes),
       fit: el.fit,
       name: el.name,
-      visible: el.visible);
+      visible: el.visible,
+      printable: el.printable);
 
   BarcodeElement _resolveBarcode(BarcodeElement el, DataRow? row) {
     String value = el.data;

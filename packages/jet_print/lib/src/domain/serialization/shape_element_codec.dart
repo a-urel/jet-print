@@ -36,6 +36,7 @@ class ShapeElementCodec extends ElementCodec<ShapeElement> {
           ? BoolProperty.fromJson(
               (json['visible']! as Map).cast<String, Object?>())
           : const BoolProperty(),
+      printable: json['printable'] as bool? ?? true,
     );
   }
 
@@ -51,5 +52,6 @@ class ShapeElementCodec extends ElementCodec<ShapeElement> {
         if (element.name != null) 'name': element.name,
         if (element.visible != const BoolProperty())
           'visible': element.visible.toJson(),
+        if (!element.printable) 'printable': false,
       };
 }

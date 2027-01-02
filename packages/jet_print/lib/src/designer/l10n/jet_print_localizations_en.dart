@@ -990,6 +990,9 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
   String get propertiesVisibleClear => 'Clear visibility expression';
 
   @override
+  String get propertiesPrintable => 'Print this element';
+
+  @override
   String get propertiesWatermark => 'Watermark';
 
   @override

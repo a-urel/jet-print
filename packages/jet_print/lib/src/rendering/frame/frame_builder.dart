@@ -16,9 +16,19 @@ class FrameBuilder {
 
   final List<FramePrimitive> _primitives = <FramePrimitive>[];
 
+  final List<int> _designOnly = <int>[];
+
+  /// Whether what is added now belongs on the exported page. The layouter sets
+  /// it per element, so no renderer has to know about it.
+  bool printable = true;
+
   /// Appends [primitive] in paint order.
-  void add(FramePrimitive primitive) => _primitives.add(primitive);
+  void add(FramePrimitive primitive) {
+    if (!printable) _designOnly.add(_primitives.length);
+    _primitives.add(primitive);
+  }
 
   /// Snapshots the accumulated primitives into an immutable [PageFrame].
-  PageFrame build() => PageFrame(page: page, primitives: _primitives);
+  PageFrame build() =>
+      PageFrame(page: page, primitives: _primitives, designOnly: _designOnly);
 }

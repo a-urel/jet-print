@@ -18,6 +18,7 @@ class ImageElement extends ReportElement with ValueEquality {
     this.fit = JetBoxFit.contain,
     super.name,
     super.visible,
+    super.printable,
   });
 
   /// Where the image comes from.
@@ -39,6 +40,7 @@ class ImageElement extends ReportElement with ValueEquality {
     JetBoxFit? fit,
     String? Function()? name,
     BoolProperty? visible,
+    bool? printable,
   }) =>
       ImageElement(
         id: id,
@@ -47,6 +49,7 @@ class ImageElement extends ReportElement with ValueEquality {
         fit: fit ?? this.fit,
         name: pick(name, this.name),
         visible: visible ?? this.visible,
+        printable: printable ?? this.printable,
       );
 
   @override
@@ -57,6 +60,9 @@ class ImageElement extends ReportElement with ValueEquality {
 
   @override
   ImageElement withVisible(BoolProperty visible) => copyWith(visible: visible);
+
+  @override
+  ImageElement withPrintable(bool printable) => copyWith(printable: printable);
 
   @override
   List<Object?> get props => <Object?>[...baseProps, source, fit];

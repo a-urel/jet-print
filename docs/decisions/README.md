@@ -77,6 +77,7 @@ the anchor loudly, a moved line points silently at the wrong code.
 | 0010 | [A watermark's text can be an expression over the parameters](0010-a-watermark-can-be-an-expression.md) | Accepted 2026-12-16 |
 | 0011 | [A page header or footer can total its page and carry a total forward](0011-page-totals-and-carried-forward.md) | Accepted 2027-01-02 |
 | 0012 | [A group header can show its own group's totals](0012-totals-in-a-group-header.md) | Accepted 2027-01-02 |
+| 0013 | [Printing on pre-printed forms: copies, design-only elements, a print adjustment](0013-pre-printed-forms.md) | Accepted 2027-01-02 |
 
 The directory itself is authoritative; this table is a convenience, and a record
 that is present but unlisted is still in force.

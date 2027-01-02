@@ -168,6 +168,7 @@ export 'src/rendering/engine/rendered_report.dart'
 // text and embedded fonts. Headless: bytes in, bytes out; the host owns
 // saving/sharing. ---
 export 'src/rendering/export/jet_report_exporter.dart' show JetReportExporter;
+export 'src/rendering/export/print_adjustment.dart' show PrintAdjustment;
 // The names of the page variables, for building a `$V{…}` page footer in code.
 export 'src/rendering/fill/page_variables.dart' show JetPageVariables;
 export 'src/rendering/fill/report_diagnostics.dart'

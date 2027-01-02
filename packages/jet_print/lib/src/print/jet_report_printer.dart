@@ -15,6 +15,7 @@ import 'package:printing/printing.dart';
 import '../domain/page_format.dart';
 import '../rendering/engine/rendered_report.dart';
 import '../rendering/export/jet_report_exporter.dart';
+import '../rendering/export/print_adjustment.dart';
 import 'browser_print_stub.dart'
     if (dart.library.js_interop) 'browser_print_web.dart';
 
@@ -68,11 +69,17 @@ class JetReportPrinter {
   /// template's true page size.
   ///
   /// [jobName] defaults to the non-empty [RenderedReport.title], then
-  /// `'Report'`. Returns `true` when the job was handed to the OS and
+  /// `'Report'`. [adjustment] corrects for how the chosen printer feeds its
+  /// paper, as in [JetReportExporter.toPdf]. Returns `true` when the job was handed to the OS and
   /// `false` when the user cancelled (not an error). Throws
   /// [PrintUnavailableException] where the platform cannot print.
-  Future<bool> printReport(RenderedReport report, {String? jobName}) async {
-    final Uint8List pdfBytes = await const JetReportExporter().toPdf(report);
+  Future<bool> printReport(
+    RenderedReport report, {
+    String? jobName,
+    PrintAdjustment adjustment = PrintAdjustment.none,
+  }) async {
+    final Uint8List pdfBytes =
+        await const JetReportExporter().toPdf(report, adjustment: adjustment);
     final PageFormat page = frameOf(report.pageAt(0)).page;
     final String name =
         jobName ?? (report.title.isNotEmpty ? report.title : 'Report');

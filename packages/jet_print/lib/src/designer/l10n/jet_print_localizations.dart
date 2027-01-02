@@ -1985,6 +1985,12 @@ abstract class JetPrintLocalizations {
   /// **'Clear visibility expression'**
   String get propertiesVisibleClear;
 
+  /// Properties panel toggle label: off makes the element design-only, shown in the designer and preview but left out of the PDF, PNG and print job.
+  ///
+  /// In en, this message translates to:
+  /// **'Print this element'**
+  String get propertiesPrintable;
+
   /// Properties panel section label for the report watermark.
   ///
   /// In en, this message translates to:

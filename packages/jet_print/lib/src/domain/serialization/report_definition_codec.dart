@@ -1,6 +1,6 @@
 /// Versioned JSON (de)serialization for [ReportDefinition] — the reified report
-/// model (schema v2, v3 for a report on roll paper, and v4 for one with a
-/// chart).
+/// model (schema v2, v3 for a report on roll paper, and v4 for one that 1.x
+/// would print another way).
 ///
 /// Mirrors the legacy [encodeTemplate]/[decodeTemplate] codec but walks the
 /// section tree (furniture + body + scopes) and routes every band's elements
@@ -38,7 +38,8 @@ import 'report_format_exception.dart';
 ///
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
 /// version 4 marks a report that 1.x would print another way: one with a chart,
-/// a watermark expression or a total in a group header. A document is stamped with the lowest version
+/// a watermark expression, a total in a group header or a design-only element.
+/// A document is stamped with the lowest version
 /// that holds it ([schemaVersionFor]), so a report that uses none of these is
 /// still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
@@ -56,22 +57,25 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 
 /// The version of a report that 1.x would open but print another way, since
 /// 2.0.0: one with a chart, whose look changed (`docs/decisions/0008`), with a
-/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), or with
-/// an aggregate in a group header, where 1.x prints the first row's value for
-/// `MIN` and `MAX` (`docs/decisions/0012`).
+/// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
+/// aggregate in a group header, where 1.x prints the first row's value for
+/// `MIN` and `MAX` (`docs/decisions/0012`), or with a design-only element, which
+/// 1.x prints (`docs/decisions/0013`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
 /// The lowest schema version that holds [def]: 4 when it has a chart, a
-/// watermark expression or an aggregate in a root group header, else 3 when its page is continuous, otherwise
+/// watermark expression, an aggregate in a root group header or an element that
+/// is not [ReportElement.printable], else 3 when its page is continuous, otherwise
 /// [kReportDefinitionBaselineSchemaVersion].
 ///
 /// A chart inside an [UnknownScopeNode] is not seen, so a document whose only
 /// chart is in one is written at a lower version. An older build that opens it
 /// does not draw that node either, and keeps it verbatim as this one does.
 int schemaVersionFor(ReportDefinition def) {
-  final bool hasChart = bandsOf(def).any((Band band) =>
-      band.elements.any((ReportElement element) => element is ChartElement));
-  if (hasChart ||
+  final bool hasNewElement = bandsOf(def).any((Band band) => band.elements.any(
+      (ReportElement element) =>
+          element is ChartElement || !element.printable));
+  if (hasNewElement ||
       def.furniture.watermark?.expression != null ||
       def.body.root.groups.any(_headerHasAggregate)) {
     return kReportDefinitionRelease2SchemaVersion;
@@ -238,7 +242,7 @@ ReportDefinition decodeDefinition(
     );
   }
   // Versions 2 to 4 share one shape (3 only adds an optional page key, 4 adds
-  // none), so only a document older than the baseline needs migrating.
+  // optional keys), so only a document older than the baseline needs migrating.
   final Map<String, Object?> upgraded =
       rawVersion < kReportDefinitionBaselineSchemaVersion
           ? runMigrations(
