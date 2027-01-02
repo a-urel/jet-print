@@ -120,7 +120,7 @@ ReportDefinition invoiceSampleDefinition() => const ReportDefinition(
           elements: <ReportElement>[
             TextElement(
               id: 'broughtLabel',
-              bounds: JetRect(x: 300, y: 0, width: 120, height: 16),
+              bounds: JetRect(x: 180, y: 0, width: 150, height: 16),
               text: 'Brought forward',
               style: JetTextStyle(
                   align: JetTextAlign.right, weight: JetFontWeight.bold),
@@ -128,7 +128,7 @@ ReportDefinition invoiceSampleDefinition() => const ReportDefinition(
             ),
             TextElement(
               id: 'brought',
-              bounds: JetRect(x: 430, y: 0, width: 110, height: 16),
+              bounds: JetRect(x: 340, y: 0, width: 200, height: 16),
               text: 'brought',
               style: JetTextStyle(
                   align: JetTextAlign.right, weight: JetFontWeight.bold),
@@ -145,7 +145,7 @@ ReportDefinition invoiceSampleDefinition() => const ReportDefinition(
           elements: <ReportElement>[
             TextElement(
               id: 'carriedLabel',
-              bounds: JetRect(x: 300, y: 4, width: 120, height: 16),
+              bounds: JetRect(x: 180, y: 4, width: 150, height: 16),
               text: 'Carried forward',
               style: JetTextStyle(
                   align: JetTextAlign.right, weight: JetFontWeight.bold),
@@ -153,7 +153,7 @@ ReportDefinition invoiceSampleDefinition() => const ReportDefinition(
             ),
             TextElement(
               id: 'carried',
-              bounds: JetRect(x: 430, y: 4, width: 110, height: 16),
+              bounds: JetRect(x: 340, y: 4, width: 200, height: 16),
               text: 'carried',
               style: JetTextStyle(
                   align: JetTextAlign.right, weight: JetFontWeight.bold),
