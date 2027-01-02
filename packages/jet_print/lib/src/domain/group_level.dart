@@ -1,5 +1,5 @@
-/// A first-class group level: a master-level reset boundary that *owns* its
-/// header/footer bands and pagination flags.
+/// A first-class group level of a scope that *owns* its header/footer bands and
+/// pagination flags.
 ///
 /// Part of the reified report model. Replaces [ReportGroup] +
 /// loose `groupHeader`/`groupFooter` bands: the group is a single addressable
@@ -52,9 +52,10 @@ class GroupLevel with ValueEquality {
 
   /// The band printed when the group opens, or null.
   ///
-  /// On a root group, an aggregate such as `SUM($F{amount})` here is the total
-  /// of the whole group, as in [footer]. Every other field and variable has its
-  /// value from the group's first row.
+  /// An aggregate such as `SUM($F{amount})` here is the total of the whole group,
+  /// as in [footer]. Every other field has its value from the group's first row,
+  /// and so has every variable in a root group; a variable does not change
+  /// within a nested list.
   final Band? header;
 
   /// The band printed when the group closes, or null.
@@ -66,8 +67,12 @@ class GroupLevel with ValueEquality {
   /// Reprint [header] atop each continuation page the group spans.
   final bool reprintHeaderOnEachPage;
 
-  /// Start every instance after the first on a fresh page (the 023 feature, now
-  /// owned here).
+  /// Start every instance after the first on a fresh page.
+  ///
+  /// For a group of a nested list that is the first of each parent record, so
+  /// the first VAT rate stays below its invoice's heading. Only a root group's
+  /// page starts a new section, where carried totals and section page numbers
+  /// start over.
   final bool startNewPage;
 
   /// Returns a copy with the given fields replaced.

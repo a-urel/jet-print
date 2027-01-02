@@ -103,6 +103,16 @@ may still end a page; a `startNewPage` break that could not move above it; and a
 run that would not fit on a fresh page with what follows, where a break gains
 nothing.
 
+**A nested list's groups come with their ranges.** The pre-pass infers where a
+root group ends from the next band of its level. That fails for a group inside a
+list, where any band can follow: the list's footer, another list, the next order.
+So fill records each one as a `NestedGroupSpan`, from its header to the index past
+its last band, and the loop takes `keepExtent`, the break before it and the end of
+its open-group entry from there. `pageStart` names the outermost header that opened
+with a group that starts a page, and is never set for the first of a list. From
+there on the same code runs, `startsTogether` and `strandsOuterHeader` included
+([`decisions/0015`](decisions/0015-groups-in-a-nested-list.md)).
+
 One shape skips the loop entirely: when `domain/report_definition.dart` → `soleDetailBand`
 carries a `ColumnLayout`, the layouter lays a uniform label grid at a fixed pitch.
 
@@ -208,15 +218,18 @@ which `PageEvalContext` falls back to. Settling it there is what keeps pages
 lazy, since page 7 then needs nothing from page 6.
 
 Two things come out of that pass. A **section** is the run of pages from one
-`startNewPage` break to the next; `SECTION_PAGE_NUMBER` and `SECTION_PAGE_COUNT`
-place a page in it. And each **page aggregate** (page 02, route 5) gets three
+root group's `startNewPage` break to the next; `SECTION_PAGE_NUMBER` and
+`SECTION_PAGE_COUNT` place a page in it. A break by a nested list's group starts
+none, because the list lies inside one record: an invoice with a page per VAT rate
+is one section. And each **page aggregate** (page 02, route 5) gets three
 values per page: the rows on it, the rows up to its end, and the rows before it.
 The last two start over with each section
 ([`decisions/0011`](decisions/0011-page-totals-and-carried-forward.md)).
 
 A row belongs to the page of the first band it printed, so fill records band
 *indexes* and layout turns them into pages. Anything that inserts bands after the
-rows were read must shift those indexes, as `planAndSpliceCrosstabs` does.
+rows were read must shift those indexes, and the nested groups' ranges, as
+`planAndSpliceCrosstabs` does.
 
 ## Why it is like this, and the alternative rejected
 

@@ -10,6 +10,7 @@
 library;
 
 import '../../expression/aggregate/aggregate_functions.dart';
+import '../../expression/ast.dart';
 import '../../expression/expression.dart';
 import '../../expression/expression_exception.dart';
 import '../band.dart';
@@ -39,8 +40,8 @@ import 'report_format_exception.dart';
 /// Version 3 is version 2 plus roll paper (`PageFormat.continuous`), and
 /// version 4 marks a report that 1.x would print another way
 /// ([kReportDefinitionRelease2SchemaVersion]). A document is stamped with the
-/// lowest version that holds it ([schemaVersionFor]), so a report that uses none of these is
-/// still written at
+/// lowest version that holds it ([schemaVersionFor]), so a report that uses
+/// none of these is still written at
 /// [kReportDefinitionBaselineSchemaVersion] and opens unchanged in builds that
 /// read only version 2, while one that does is refused by an older build,
 /// instead of losing its roll on save or printing another picture.
@@ -59,8 +60,11 @@ const int kReportDefinitionRollPaperSchemaVersion = 3;
 /// watermark expression, whose key 1.x ignores (`docs/decisions/0010`), with an
 /// aggregate in a group header, where 1.x prints the first row's value for
 /// `MIN` and `MAX` (`docs/decisions/0012`), with a design-only element, which
-/// 1.x prints (`docs/decisions/0013`), or with a column header, column footer or
-/// background band, which 1.x leaves out (`docs/decisions/0014`).
+/// 1.x prints (`docs/decisions/0013`), with a column header, column footer or
+/// background band, which 1.x leaves out (`docs/decisions/0014`), with a nested
+/// list whose groups have a band, which 1.x leaves out, or with an aggregate inside a larger expression
+/// in a nested list's footer, where 1.x prints an error or the parent record's
+/// field (both `docs/decisions/0015`).
 const int kReportDefinitionRelease2SchemaVersion = 4;
 
 /// The lowest schema version that holds [def]: 4 when it has anything
@@ -79,7 +83,11 @@ int schemaVersionFor(ReportDefinition def) {
       def.furniture.columnHeader != null ||
       def.furniture.columnFooter != null ||
       def.furniture.background != null ||
-      def.body.root.groups.any(_headerHasAggregate)) {
+      def.body.root.groups.any(_headerHasAggregate) ||
+      _nestedScopesOf(def.body.root).any((DetailScope s) =>
+          s.groups
+              .any((GroupLevel g) => g.header != null || g.footer != null) ||
+          _footerHasPartialAggregate(s))) {
     return kReportDefinitionRelease2SchemaVersion;
   }
   if (def.page.continuous) return kReportDefinitionRollPaperSchemaVersion;
@@ -87,16 +95,33 @@ int schemaVersionFor(ReportDefinition def) {
 }
 
 bool _headerHasAggregate(GroupLevel group) =>
-    group.header?.elements.any((ReportElement e) {
+    _anyText(group.header, (Expr e) => aggregatesIn(e).isNotEmpty);
+
+/// 1.x computes an aggregate that is the whole expression, and only that.
+bool _footerHasPartialAggregate(DetailScope scope) => _anyText(scope.footer,
+    (Expr e) => topLevelAggregate(e) == null && aggregatesIn(e).isNotEmpty);
+
+/// Whether [test] holds for a text of [band] that parses.
+bool _anyText(Band? band, bool Function(Expr) test) =>
+    band?.elements.any((ReportElement e) {
       final String? source = e is TextElement ? e.expression : null;
       if (source == null) return false;
       try {
-        return aggregatesIn(Expression.parse(source).root).isNotEmpty;
+        return test(Expression.parse(source).root);
       } on ExpressionException {
         return false;
       }
     }) ??
     false;
+
+/// Every nested list below [scope], at any depth.
+Iterable<DetailScope> _nestedScopesOf(DetailScope scope) sync* {
+  for (final ScopeNode node in scope.children) {
+    if (node is! NestedScope) continue;
+    yield node.scope;
+    yield* _nestedScopesOf(node.scope);
+  }
+}
 
 /// Encodes [def] to a JSON-safe map, stamping [schemaVersionFor] it and
 /// routing each element through [registry].

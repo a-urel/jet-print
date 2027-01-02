@@ -17,6 +17,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabInvoice => 'Fatura';
 
   @override
+  String get tabVatInvoice => 'KDV\'li fatura';
+
+  @override
   String get tabLabel => 'Etiket';
 
   @override

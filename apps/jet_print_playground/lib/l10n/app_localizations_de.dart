@@ -17,6 +17,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tabInvoice => 'Rechnung';
 
   @override
+  String get tabVatInvoice => 'Rechnung nach MwSt.';
+
+  @override
   String get tabLabel => 'Etikett';
 
   @override

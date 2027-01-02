@@ -9,6 +9,7 @@ import '../expression.dart';
 import '../expression_exception.dart';
 import '../function_registry.dart';
 import '../value.dart';
+import 'group_breaks.dart';
 import 'variable_accumulator.dart';
 
 /// Builds an [EvalContext] for one evaluation. Fill injects this so variable and
@@ -50,6 +51,7 @@ class VariableCalculator {
         _groups = List<ReportGroup>.unmodifiable(groups),
         _functions = functions,
         _contextFactory = contextFactory ?? RowEvalContext.new,
+        _breaks = GroupBreaks(groups.length),
         _accumulators = <VariableAccumulator>[
           for (final ReportVariable v in variables)
             VariableAccumulator(v.calculation),
@@ -88,15 +90,9 @@ class VariableCalculator {
   final EvalContextFactory _contextFactory;
 
   final Map<String, JetValue> _values = <String, JetValue>{};
-  List<JetValue>? _prevKeys;
+  final GroupBreaks _breaks;
+  bool _started = false;
   Set<String> _brokenGroups = const <String>{};
-
-  /// Per group level, the key values seen since its parent group last broke
-  /// (the whole run, for the outermost level): a key found here again means
-  /// the source is not ordered by that level's key (api-friction entry 5).
-  final List<Set<JetValue>> _seenKeys = <Set<JetValue>>[];
-  String? _reappearedGroup;
-  JetValue? _reappearedKey;
 
   /// (Re)initializes all accumulators and clears group state.
   void start() {
@@ -107,13 +103,9 @@ class VariableCalculator {
     for (final ReportVariable v in _variables) {
       _values[v.name] = const JetNull();
     }
-    _prevKeys = null;
+    _breaks.start();
+    _started = false;
     _brokenGroups = const <String>{};
-    _seenKeys
-      ..clear()
-      ..addAll(<Set<JetValue>>[for (final _ in _groups) <JetValue>{}]);
-    _reappearedGroup = null;
-    _reappearedKey = null;
   }
 
   /// Processes one [row] (with optional [params]), updating all variable values.
@@ -136,34 +128,14 @@ class VariableCalculator {
         e == null ? const JetNull() : e.evaluate(ctx()),
     ];
 
-    // 2. Detect the outermost broken group; all inner groups break too.
-    _brokenGroups = <String>{};
-    final List<JetValue>? prev = _prevKeys;
-    int outermostBroken = prev == null ? 0 : _groups.length;
-    if (prev != null) {
-      for (int i = 0; i < _groups.length; i++) {
-        if (keys[i] != prev[i]) {
-          outermostBroken = i;
-          for (int j = i; j < _groups.length; j++) {
-            _brokenGroups.add(_groups[j].name);
-          }
-          break;
-        }
-      }
-    }
-
-    // 2b. Track keys per level within the current parent instance. Only the
-    // outermost broken level can see a repeat: every level inside it has a
-    // parent that just broke, so its seen keys start over.
-    _reappearedGroup = null;
-    _reappearedKey = null;
-    for (int j = outermostBroken; j < _groups.length; j++) {
-      if (j > outermostBroken) _seenKeys[j].clear();
-      if (!_seenKeys[j].add(keys[j]) && j == outermostBroken) {
-        _reappearedGroup = _groups[j].name;
-        _reappearedKey = keys[j];
-      }
-    }
+    // 2. Every group from the outermost broken one inward breaks. The first
+    // row opens them all and breaks none.
+    final int opened = _breaks.advance(keys);
+    _brokenGroups = <String>{
+      if (_started)
+        for (int i = opened; i < _groups.length; i++) _groups[i].name,
+    };
+    _started = true;
 
     // 3. Reset group-scoped variables whose group broke (before folding).
     if (_brokenGroups.isNotEmpty) {
@@ -191,8 +163,6 @@ class VariableCalculator {
       _accumulators[k].fold(e.evaluate(ctx()));
       _values[_variables[k].name] = _accumulators[k].value;
     }
-
-    _prevKeys = keys;
   }
 
   /// The current value of [variableName] (or [JetNull] if undeclared).
@@ -214,10 +184,13 @@ class VariableCalculator {
   /// within the whole run, for the outermost group), or null. That happens
   /// only when the source is not ordered by the key, and it prints the group
   /// a second time. At most one group per row: see [reappearedKey].
-  String? get reappearedGroup => _reappearedGroup;
+  String? get reappearedGroup => switch (_breaks.repeatedLevel) {
+        null => null,
+        final int level => _groups[level].name,
+      };
 
   /// The key value [reappearedGroup] took again, or null.
-  JetValue? get reappearedKey => _reappearedKey;
+  JetValue? get reappearedKey => _breaks.repeatedKey;
 
   /// The lifetime total of wrong-type inputs dropped across all of this
   /// calculator's aggregates (spec E2). Monotonic — group-break resets do not

@@ -11,6 +11,11 @@
     "description": "Tab label for the invoice designer demo (the live report)."
   },
 
+  "tabVatInvoice": "VAT invoice",
+  "@tabVatInvoice": {
+    "description": "Tab label for the demo of an invoice whose lines are grouped by VAT rate."
+  },
+
   "tabLabel": "Label",
   "@tabLabel": {
     "description": "Tab label for the label-printing report demo (placeholder)."

@@ -50,16 +50,17 @@ import 'watermark_expression.dart';
 ///   folded, not bound, so only the fields outside every aggregate count) ·
 ///   I5 band `type` consistent with its slot · I6 root/nested `collectionField`
 ///   rule — reported as **errors/warnings**.
-/// * I7 representable-but-not-yet-rendered shapes (per-scope grouping; multiple
-///   per-row bands) — reported as **info**.
+/// * I7 is retired (`docs/decisions/0015`): the shapes it named, groups and
+///   several per-row bands in a nested scope, print.
 /// * I8 inline aggregates (`SUM`/`AVG`/… top-level calls) appear only in the
-///   summary band, a root group header or footer, a nested-scope footer (a collection
-///   total), or the page furniture (a page total); anywhere else is an error,
-///   because only those bands are expanded by the aggregate synthesizer. A scope `footer` is slot-checked
-///   (`groupFooter`) and is forbidden on the root (which has no collection).
+///   summary band, a group's header or footer, a nested-scope footer (a
+///   collection total), or the page furniture (a page total); anywhere else
+///   is an error, because only those bands compute one. A scope `footer` is
+///   slot-checked (`groupFooter`) and is forbidden on the root (which has no
+///   collection).
 /// * I9 report variables: each expression parses, names are unique and outside
 ///   the `__` namespace the aggregate synthesizer reserves, and a group-scoped
-///   variable resets on a group that exists, named by its id — reported as
+///   variable resets on a root group that exists, named by its id — reported as
 ///   **errors**.
 /// * I10 an inline aggregate in the column header or footer of a label grid with
 ///   several columns is an **error**: it would be the page's total under one
@@ -177,9 +178,8 @@ List<Diagnostic> validate(ReportDefinition def,
     }
   }
 
-  // Inline aggregates are only computed in the summary band and root group
-  // headers and footers (the synthesizer expands only those). Flag an aggregate authored in
-  // any other band — it would never be computed and silently error at fill.
+  // Flag an aggregate authored in a band that computes none (I8): it would
+  // silently error at fill.
   void aggregateBand(Band? band, {required bool supported}) {
     if (band == null || supported) return;
     for (final ReportElement el in band.elements) {
@@ -288,12 +288,6 @@ List<Diagnostic> validate(ReportDefinition def,
       }
     }
 
-    // I7 — per-scope grouping is representable but not yet rendered.
-    if (!isRoot && scope.groups.isNotEmpty) {
-      out.add(Diagnostic(DiagnosticSeverity.info,
-          'per-scope grouping on scope "${scope.id}" is not yet rendered'));
-    }
-
     // I3 — group keys parse. A group is keyed by its id, claimed above like
     // every other id; its name is a display label and may repeat (#100).
     for (final GroupLevel g in scope.groups) {
@@ -306,23 +300,20 @@ List<Diagnostic> validate(ReportDefinition def,
       }
       slotBand(g.header, BandType.groupHeader);
       slotBand(g.footer, BandType.groupFooter);
-      // Only a ROOT group's bands are aggregate sinks (the header since decision
-      // 0012); a nested scope's groups are not expanded.
-      aggregateBand(g.header, supported: isRoot);
-      aggregateBand(g.footer, supported: isRoot);
-      // Schema-aware operand check for root groups (master scope fields).
-      if (isRoot && schema != null) {
-        checkOperands(g.header, schema.fields);
-        checkOperands(g.footer, schema.fields);
+      // Both bands are aggregate sinks at every level (decisions 0012, 0015)
+      // and total the rows of their own scope.
+      if (schema != null) {
+        final List<FieldDef> scopeFields =
+            fieldsInScopeForChain(schema, <DetailScope>[...chain, scope]);
+        checkOperands(g.header, scopeFields);
+        checkOperands(g.footer, scopeFields);
       }
     }
 
-    // Children: I5 per-row band type, I7 multiple per-row bands, recurse scopes.
-    int bandNodes = 0;
+    // Children: I5 per-row band type, recurse scopes.
     for (final ScopeNode node in scope.children) {
       switch (node) {
         case BandNode(band: final Band b):
-          bandNodes++;
           slotBand(b, BandType.detail);
           aggregateBand(b, supported: false);
         case NestedScope(scope: final DetailScope s):
@@ -345,12 +336,6 @@ List<Diagnostic> validate(ReportDefinition def,
               '${kind == null ? '(none)' : '"$kind"'} is not rendered by '
               'this build'));
       }
-    }
-    if (bandNodes > 1) {
-      out.add(Diagnostic(
-          DiagnosticSeverity.info,
-          'scope "${scope.id}" has $bandNodes per-row bands; multiple per-row '
-          'bands are not yet rendered'));
     }
   }
 
@@ -476,13 +461,32 @@ void _validateVariables(ReportDefinition def, List<Diagnostic> out) {
       // A reset names its group by id; a group's name is not a reference
       // (#100).
       if (ref == null || !groups.any((GroupLevel g) => g.id == ref)) {
+        // A nested list's groups end inside one main row, where a variable has
+        // one value (`docs/decisions/0015`, point 5).
+        final String? list = _nestedListGroupedBy(def.body.root, ref);
         out.add(Diagnostic(
             DiagnosticSeverity.error,
             'variable "${v.name}" resets on group "${ref ?? ''}", '
-            'which is not a group id of the report'));
+            '${list == null ? 'which is not a group id of the report' : 'which '
+                'groups the nested list "$list"; a variable follows the main '
+                "rows, so write the total into the group's header or footer "
+                'instead'}'));
       }
     }
   }
+}
+
+/// The id of the nested scope below [scope] that has the group [id], or null.
+String? _nestedListGroupedBy(DetailScope scope, String? id) {
+  for (final ScopeNode node in scope.children) {
+    if (node is! NestedScope) continue;
+    if (node.scope.groups.any((GroupLevel g) => g.id == id)) {
+      return node.scope.id;
+    }
+    final String? below = _nestedListGroupedBy(node.scope, id);
+    if (below != null) return below;
+  }
+  return null;
 }
 
 /// I11 — `CARRIED` and `BROUGHT` wrap one aggregate, in the page furniture

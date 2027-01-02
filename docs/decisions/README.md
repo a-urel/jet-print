@@ -79,6 +79,7 @@ the anchor loudly, a moved line points silently at the wrong code.
 | 0012 | [A group header can show its own group's totals](0012-totals-in-a-group-header.md) | Accepted 2027-01-02 |
 | 0013 | [Printing on pre-printed forms: copies, design-only elements, a print adjustment](0013-pre-printed-forms.md) | Accepted 2027-01-02 |
 | 0014 | [Column header, column footer and background print](0014-column-and-background-bands.md) | Accepted 2027-01-02 |
+| 0015 | [The groups of a nested list print like the report's own](0015-groups-in-a-nested-list.md) | Accepted 2027-01-02 |
 
 The directory itself is authoritative; this table is a convenience, and a record
 that is present but unlisted is still in force.
