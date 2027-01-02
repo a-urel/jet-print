@@ -59,7 +59,9 @@ class TextLine {
     required this.top,
     required this.baseline,
     required this.height,
-  });
+    this.placedPieces,
+    double? paintedWidth,
+  }) : paintedWidth = paintedWidth ?? width;
 
   /// The line's literal characters (no whitespace collapse or trim).
   final String text;
@@ -78,6 +80,21 @@ class TextLine {
   /// Line-box height, in points.
   final double height;
 
+  /// Where layout put the pieces of a justified line, or null for a line that
+  /// is drawn in one piece. Painters read [pieces].
+  final List<PlacedText>? placedPieces;
+
+  /// The width the line's ink covers once drawn, and so the length of its
+  /// underline. Equals [width] except in justified text, where a full line
+  /// covers the whole wrap width.
+  final double paintedWidth;
+
+  /// What a painter draws, and where: the one piece of an ordinary line, or
+  /// the words of a justified one and the spaces between them. Joined, the
+  /// pieces are [text].
+  List<PlacedText> get pieces =>
+      placedPieces ?? <PlacedText>[PlacedText(text, 0)];
+
   @override
   bool operator ==(Object other) =>
       other is TextLine &&
@@ -85,12 +102,63 @@ class TextLine {
       other.width == width &&
       other.top == top &&
       other.baseline == baseline &&
-      other.height == height;
+      other.height == height &&
+      other.paintedWidth == paintedWidth &&
+      _samePieces(other.pieces, pieces);
 
   @override
-  int get hashCode => Object.hash(text, width, top, baseline, height);
+  int get hashCode => Object.hash(
+      text, width, top, baseline, height, paintedWidth, Object.hashAll(pieces));
+
+  static bool _samePieces(List<PlacedText> a, List<PlacedText> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
   String toString() =>
       'TextLine("$text", w: ${_d(width)}, top: ${_d(top)}, base: ${_d(baseline)})';
+}
+
+/// A piece of a [TextLine] and where it starts.
+///
+/// Layout decides [x] and [stretch] once, so no painter spaces words by itself
+/// and the canvas and the PDF cannot disagree about a justified line.
+class PlacedText {
+  /// Places [text] at [x].
+  const PlacedText(this.text, this.x, {this.stretch = 1});
+
+  /// The characters to draw.
+  final String text;
+
+  /// Start of the piece relative to the start of its line, in points. Negative
+  /// for a line that begins with the space it was wrapped at: that space hangs
+  /// outside the edge.
+  final double x;
+
+  /// How many times its natural width the piece takes up: 1 for a word, more
+  /// for a widened space. A space leaves no ink, so the canvas ignores this;
+  /// the PDF applies it, because a program that reads the text of a PDF takes
+  /// an unexplained gap after a space for a second space.
+  final double stretch;
+
+  /// Whether the piece leaves no ink.
+  bool get isBlank => text.trim().isEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlacedText &&
+      other.text == text &&
+      other.x == x &&
+      other.stretch == stretch;
+
+  @override
+  int get hashCode => Object.hash(text, x, stretch);
+
+  @override
+  String toString() => 'PlacedText("$text", ${_d(x)}'
+      '${stretch == 1 ? '' : ', stretch: ${_d(stretch)}'})';
 }

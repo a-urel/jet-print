@@ -658,6 +658,9 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get alignRightTooltip => 'Sağa hizala';
 
   @override
+  String get alignJustifyTooltip => 'İki yana yasla';
+
+  @override
   String get propertiesColor => 'Renk';
 
   @override

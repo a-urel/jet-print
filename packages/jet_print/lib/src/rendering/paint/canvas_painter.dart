@@ -22,6 +22,7 @@ import '../../domain/styles/text_style.dart';
 import '../frame/page_frame.dart';
 import '../frame/primitive.dart';
 import '../text/font_registry.dart';
+import '../text/text_measurer.dart';
 import '../text/ui_font_family.dart';
 import '../text/underline_metrics.dart';
 import 'image_fit.dart';
@@ -199,33 +200,37 @@ class CanvasPainter implements ReportPainter {
     final ui.Color color = ui.Color(p.style.color.argb);
     for (final line in p.lines) {
       if (line.text.isEmpty) continue;
-      // Placement is computed before the paragraph exists, so the only
-      // statements between `build()` and the `try` are the assignment itself:
-      // `layout` runs INSIDE the guard, because a paragraph that throws while
-      // laying out is exactly the handle the `finally` exists to release.
       final double extra = p.bounds.width - line.width;
       final double dx = switch (p.style.align) {
         JetTextAlign.center => p.bounds.x + extra / 2,
         JetTextAlign.right => p.bounds.x + extra,
+        // Layout has already spaced the words of a justified line.
         JetTextAlign.left || JetTextAlign.justify => p.bounds.x,
       };
-      final ui.ParagraphBuilder pb = ui.ParagraphBuilder(ui.ParagraphStyle(
-        fontFamily: uiFamily,
-        fontSize: p.style.fontSize,
-      ))
-        ..pushStyle(ui.TextStyle(
-            color: color, fontFamily: uiFamily, fontSize: p.style.fontSize))
-        ..addText(line.text);
-      final ui.Paragraph para = pb.build();
-      try {
-        assert(() {
-          _paragraphs.add(para);
-          return true;
-        }());
-        para.layout(const ui.ParagraphConstraints(width: double.infinity));
-        _canvas.drawParagraph(para, ui.Offset(dx, p.bounds.y + line.top));
-      } finally {
-        para.dispose();
+      for (final PlacedText piece in line.pieces) {
+        if (line.placedPieces != null && piece.isBlank) continue;
+        final ui.ParagraphBuilder pb = ui.ParagraphBuilder(ui.ParagraphStyle(
+          fontFamily: uiFamily,
+          fontSize: p.style.fontSize,
+        ))
+          ..pushStyle(ui.TextStyle(
+              color: color, fontFamily: uiFamily, fontSize: p.style.fontSize))
+          ..addText(piece.text);
+        // `layout` runs INSIDE the guard, and nothing stands between `build()`
+        // and the `try`: a paragraph that throws while laying out is exactly
+        // the handle the `finally` exists to release.
+        final ui.Paragraph para = pb.build();
+        try {
+          assert(() {
+            _paragraphs.add(para);
+            return true;
+          }());
+          para.layout(const ui.ParagraphConstraints(width: double.infinity));
+          _canvas.drawParagraph(
+              para, ui.Offset(dx + piece.x, p.bounds.y + line.top));
+        } finally {
+          para.dispose();
+        }
       }
       if (p.style.underline) {
         // An explicit stroked segment from the shared geometry helper — NOT
@@ -236,7 +241,7 @@ class CanvasPainter implements ReportPainter {
         final double y = p.bounds.y + line.baseline + u.offset;
         _canvas.drawLine(
           ui.Offset(dx, y),
-          ui.Offset(dx + line.width, y),
+          ui.Offset(dx + line.paintedWidth, y),
           ui.Paint()
             ..color = color
             ..strokeWidth = u.thickness

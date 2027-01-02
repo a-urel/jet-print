@@ -659,6 +659,9 @@ class JetPrintLocalizationsDe extends JetPrintLocalizations {
   String get alignRightTooltip => 'Rechtsbündig';
 
   @override
+  String get alignJustifyTooltip => 'Blocksatz';
+
+  @override
   String get propertiesColor => 'Farbe';
 
   @override

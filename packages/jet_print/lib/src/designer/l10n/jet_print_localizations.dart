@@ -1361,6 +1361,12 @@ abstract class JetPrintLocalizations {
   /// **'Align right'**
   String get alignRightTooltip;
 
+  /// Accessible name for the justified horizontal-alignment segment.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get alignJustifyTooltip;
+
   /// Row label for a color editor (text color, barcode color) in the Properties panel.
   ///
   /// In en, this message translates to:

@@ -72,10 +72,11 @@ different halves of that:
 
 ```dart
 // rendering/paint/canvas_painter.dart → drawTextRun
-_canvas.drawParagraph(para, ui.Offset(dx, p.bounds.y + line.top));
+_canvas.drawParagraph(
+    para, ui.Offset(dx + piece.x, p.bounds.y + line.top));
 // rendering/export/pdf_painter.dart → drawTextRun
-g.drawString(font, p.style.fontSize, line.text, dx,
-    _mapY(p.bounds.y + line.baseline));
+g.drawString(font, p.style.fontSize, piece.text, dx + piece.x,
+    _mapY(p.bounds.y + line.baseline), ...);
 ```
 
 The canvas hands the engine a one-line paragraph laid out at infinite width —
@@ -92,6 +93,16 @@ Horizontal placement is the honest exception. `dx` — distributing the unused w
 written out twice, once per backend, the PDF copy commented as the canvas's math. What
 holds the two copies together is a test.
 
+**Justified text takes the other way.** Where each word goes is decided once, by
+`MetricsTextMeasurer`, and both backends draw `TextLine.pieces` at the `x` they
+carry; an ordinary line is one piece at 0. A full line has a piece per word and
+one per gap. The canvas skips the gaps. The PDF draws each as a space stretched
+over the whole gap, because a space of natural width with a hole after it
+extracts as two spaces in some readers. The line breaks stay those of
+left-aligned text, so alignment cannot move a page break.
+`test/rendering/text/justified_text_test.dart` reads the positions back from
+both backends.
+
 ## PDF: what is shared, and what is rebuilt
 
 [`rendering/export/pdf_painter.dart`](../packages/jet_print/lib/src/rendering/export/pdf_painter.dart)
@@ -105,8 +116,8 @@ lines, `FontRegistry` byte-for-byte, `rendering/paint/image_fit.dart` →
 `computeImageFit`, and `rendering/text/underline_metrics.dart` → `underlineFor`.
 
 What it produces is a real document, not a picture of one. Each measured line
-becomes its own PDF text object against the embedded TTF, so exported text is
-selectable and searchable at exactly the baselines the preview drew — the
+becomes its own PDF text object (a justified one, an object per piece) against
+the embedded TTF, so exported text is selectable and searchable at exactly the baselines the preview drew — the
 one-text-object-per-line structure the parity test counts.
 
 What it rebuilds is what the medium forces. PDF's origin is bottom-left, so every
@@ -122,7 +133,7 @@ document ID, no `/Info` dictionary, no clock, randomness or locale read.
 ## Underlines are stroked, never decorated
 
 Both backends draw an underline as an explicit segment at the offset and thickness
-`underlineFor` computes from the font size, spanning the measured line width.
+`underlineFor` computes from the font size, spanning `TextLine.paintedWidth`.
 Neither uses `dart:ui`'s `TextDecoration` — because there would be no second
 implementation to agree with it. PDF has no text-decoration property at the
 graphics level (`package:pdf` exposes underline only in its widgets layer, which
