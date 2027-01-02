@@ -406,6 +406,52 @@ void main() {
       expect(_problems(result.diagnostics), isEmpty);
     });
 
+    test('an inner group that starts a page opens the section with its outer',
+        () {
+      GroupLevel level(String id, {bool start = false}) => GroupLevel(
+            id: id,
+            name: id,
+            key: '\$F{$id}',
+            startNewPage: start,
+            header: Band(
+              id: '${id}h',
+              type: BandType.groupHeader,
+              height: 20,
+              elements: <ReportElement>[_text('$id.text', '\$F{$id}')],
+            ),
+          );
+      final result = _print(
+        _report(
+          root:
+              _flat(groups: <GroupLevel>[level('r'), level('c', start: true)]),
+          footer: <ReportElement>[
+            _text('carried', _carried),
+            _text('where',
+                r'$V{SECTION_PAGE_NUMBER} + "/" + $V{SECTION_PAGE_COUNT}'),
+          ],
+        ),
+        <Map<String, Object?>>[
+          for (final (String r, String c, num v) in <(String, String, num)>[
+            ('A', 'x', 1.5),
+            ('A', 'y', 2.5),
+            ('B', 'z', 4.5),
+          ])
+            <String, Object?>{'r': r, 'c': c, 'v': v},
+        ],
+        fields: const <FieldDef>[
+          FieldDef('r'),
+          FieldDef('c'),
+          FieldDef('v', type: JetFieldType.double),
+        ],
+      );
+      expect(result.pages.map((Map<String, String> p) => p['r.text']),
+          <String?>['A', null, 'B']);
+      expect(_numbers(result.pages, 'carried'), <double>[1.5, 2.5, 4.5]);
+      expect(_numbers(result.pages, 'brought'), <double>[0, 0, 0]);
+      expect(result.pages.map((Map<String, String> p) => p['where']),
+          <String>['1/1', '1/1', '1/1']);
+    });
+
     test('a group that flows on does not start over', () {
       final result = _print(
           _report(

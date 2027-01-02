@@ -87,13 +87,15 @@ List<List<String>> _pages(
 }
 
 /// A group level whose bands the stream of [_layOut] carries.
-GroupLevel _plain(String id, {bool keep = false, bool reprint = false}) =>
+GroupLevel _plain(String id,
+        {bool keep = false, bool reprint = false, bool start = false}) =>
     GroupLevel(
       id: id,
       name: id,
       key: '\$F{$id}',
       keepTogether: keep,
       reprintHeaderOnEachPage: reprint,
+      startNewPage: start,
       header: Band(id: '${id}H', type: BandType.groupHeader, height: 1),
     );
 
@@ -540,6 +542,133 @@ void main() {
           ),
           <List<String>>[
             <String>['regionH', 'cityH', 'regionH', 'cityH', 'row'],
+          ]);
+    });
+  });
+
+  group('an inner group that starts a new page takes its outer header along',
+      () {
+    List<List<String>> pages(List<GroupLevel> groups, List<String> stream,
+            {bool continuous = false}) =>
+        _layOut(
+            groups: groups,
+            bodyHeight: 200,
+            continuous: continuous,
+            stream: <(String, double)>[for (final String b in stream) (b, 20)]);
+
+    const List<String> stream = <String>[
+      'title', 'regionH', 'cityH', 'row', //
+      'cityH', 'row', //
+      'regionH', 'cityH', 'row',
+    ];
+    const List<List<String>> expected = <List<String>>[
+      <String>['title', 'regionH', 'cityH', 'row'],
+      <String>['cityH', 'row'],
+      <String>['regionH', 'cityH', 'row'],
+    ];
+
+    test('where both open on one row, and only there', () {
+      expect(
+          pages(<GroupLevel>[_plain('region'), _plain('city', start: true)],
+              stream),
+          expected);
+    });
+
+    test('once, when the outer group starts a new page too', () {
+      expect(
+          pages(<GroupLevel>[
+            _plain('region', start: true),
+            _plain('city', start: true)
+          ], stream),
+          expected);
+    });
+
+    test('once, when two inner groups start a new page', () {
+      expect(
+          pages(<GroupLevel>[
+            _plain('land'),
+            _plain('region', start: true),
+            _plain('city', start: true),
+          ], <String>[
+            'landH', 'regionH', 'cityH', 'row', //
+            'landH', 'regionH', 'cityH', 'row',
+          ]),
+          <List<String>>[
+            <String>['landH', 'regionH', 'cityH', 'row'],
+            <String>['landH', 'regionH', 'cityH', 'row'],
+          ]);
+    });
+
+    test('on roll paper as well', () {
+      expect(
+          pages(<GroupLevel>[
+            _plain('region'),
+            _plain('city', start: true)
+          ], stream, continuous: true),
+          expected);
+    });
+
+    test('a repeated outer header prints once on that page', () {
+      expect(
+          pages(<GroupLevel>[
+            _plain('region', reprint: true),
+            _plain('city', start: true)
+          ], stream),
+          <List<String>>[
+            <String>['title', 'regionH', 'cityH', 'row'],
+            <String>['regionH', 'cityH', 'row'],
+            <String>['regionH', 'cityH', 'row'],
+          ]);
+    });
+
+    test('from the outermost header that opens, and from no further out', () {
+      expect(
+          pages(<GroupLevel>[
+            _plain('land'),
+            _plain('region'),
+            _plain('city', start: true),
+          ], <String>[
+            'landH', 'regionH', 'cityH', 'row', //
+            'regionH', 'cityH', 'row', //
+            'landH', 'regionH', 'cityH', 'row',
+          ]),
+          <List<String>>[
+            <String>['landH', 'regionH', 'cityH', 'row'],
+            <String>['regionH', 'cityH', 'row'],
+            <String>['landH', 'regionH', 'cityH', 'row'],
+          ]);
+    });
+
+    test('not when a kept inner group leaves no room for it', () {
+      // Above the break, the outer header would be alone on its page.
+      expect(
+          _layOut(
+            groups: <GroupLevel>[
+              _plain('region'),
+              _plain('city', start: true, keep: true)
+            ],
+            bodyHeight: 100,
+            stream: <(String, double)>[
+              for (final String b in <String>[
+                'regionH', 'cityH', 'row', //
+                'regionH', 'cityH', 'row', 'row', 'row', 'row',
+              ])
+                (b, 20),
+            ],
+          ),
+          <List<String>>[
+            <String>['regionH', 'cityH', 'row', 'regionH'],
+            <String>['cityH', 'row', 'row', 'row', 'row'],
+          ]);
+    });
+
+    test('a group inside the one that starts the page changes nothing', () {
+      expect(
+          pages(<GroupLevel>[_plain('region', start: true), _plain('city')],
+              stream),
+          <List<String>>[
+            <String>['title', 'regionH', 'cityH', 'row', 'cityH', 'row'],
+            <String>['regionH', 'cityH', 'row'],
           ]);
     });
   });

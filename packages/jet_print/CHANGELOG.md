@@ -10,7 +10,7 @@ Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
 to the report. Other reports print and save exactly as with `1.1.0`, except one
 with a `MIN` or `MAX` in a group header, one whose groups break across pages
-in one of two ways, and one that holds a column header, column footer or
+in one of three ways, and one that holds a column header, column footer or
 background band, which `1.1.0` ignored (see *Changed*).
 What the upgrade asks of you is under *Migration*.
 
@@ -169,8 +169,16 @@ What the upgrade asks of you is under *Migration*.
   pages can shift. Only reports with at least two group levels on the main rows
   are affected, and only where a header was left behind like this. These print
   as before: the header of a single or innermost group with its first row on the
-  next page, an inner group with *start new page*, and two groups that do not
-  fit on one page together.
+  next page, and two groups that do not fit on one page together.
+
+- **Breaking (output): a page that an inner group starts begins with the outer
+  group's header.** When an outer group and an inner group with *start new page*
+  open on the same row, the break now comes before the outer header. It used to
+  come between the two headers, which left the outer one under the previous
+  group's rows, or alone on a page when the outer group starts a new page too.
+  A page that the inner group starts within the same outer group is unchanged,
+  and so is the break before an inner group with `keepTogether` that does not
+  fit on one page together with the outer header.
 
 - **Breaking (output): a report that holds a column header, column footer or
   background band prints it.** `1.1.0` left the band out, so the column bands

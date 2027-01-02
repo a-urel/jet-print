@@ -74,8 +74,10 @@ cursorY += mb.height;
 page: at the top of a fresh page there is nowhere better to go, so an over-tall
 band is placed anyway, overflows, and is diagnosed. The three `GroupLevel`
 pagination flags reach into this same loop. `startNewPage` breaks before every
-group instance *after the first*. Every group header is pushed onto an open-group
-stack as it is placed; `reprintHeaderOnEachPage` rides along on that entry and
+group instance *after the first*. The break comes above the headers of the outer
+groups that opened together with it (`outermostHeaderAt`), so none of them stays
+behind, unless the new page has no room for them all (`startsTogether`). Every
+group header is pushed onto an open-group stack as it is placed; `reprintHeaderOnEachPage` rides along on that entry and
 decides only whether `breakPage` re-emits it at the next page's top.
 `keepTogether` needs a group's total extent before reaching its end, so a pre-pass
 walks the stream with a cumulative-height table and a span stack, recording each
@@ -91,7 +93,7 @@ tolerance there would move breaks in reports that keep nothing together.
 another level inside it, it follows the run of outer headers to the first band
 below them, and breaks before the run if that band would open the next page and
 both fit there. It leaves three cases alone: the innermost group's header, which
-may still end a page; a `startNewPage` break, which the report asked for; and a
+may still end a page; a `startNewPage` break that could not move above it; and a
 run that would not fit on a fresh page with what follows, where a break gains
 nothing.
 

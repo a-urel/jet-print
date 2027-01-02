@@ -764,6 +764,9 @@ class ReportLayouter {
       final Map<int, ({double extent, int end})> keepExtent =
           <int, ({double extent, int end})>{};
       final Set<int> startNewPageAt = <int>{};
+      // By the first of the outer headers that open together with such headers:
+      // those headers. Their break goes there when all fit on the new page.
+      final Map<int, List<int>> startNewPageAbove = <int, List<int>>{};
       final Set<String> seenStartNewPageGroup = <String>{};
       final List<_Span> spanStack = <_Span>[];
       void finalizeSpan(_Span s, int exitIndex) {
@@ -771,6 +774,28 @@ class ReportLayouter {
           keepExtent[s.openIndex] =
               (extent: cum[exitIndex] - cum[s.openIndex], end: exitIndex);
         }
+      }
+
+      /// The first of the outer groups' headers directly above the header at
+      /// [k], or [k] itself. Those opened together with it, so a page that
+      /// starts for the inner group starts above them all. A crosstab's own
+      /// groups are not authored levels, and keep their break.
+      int outermostHeaderAt(int k) {
+        int first = k;
+        int level = levelOf[filled.bands[k].group]!;
+        if (level >= definitionGroups.length) return k;
+        while (first > 0) {
+          final FilledBand above = filled.bands[first - 1];
+          final int? outer = levelOf[above.group];
+          if (above.type != BandType.groupHeader ||
+              outer == null ||
+              outer >= level) {
+            break;
+          }
+          first--;
+          level = outer;
+        }
+        return first;
       }
 
       String? spanPrevHeader;
@@ -789,6 +814,8 @@ class ReportLayouter {
           if (groupById[band.group]!.startNewPage &&
               !seenStartNewPageGroup.add(band.group!)) {
             startNewPageAt.add(k);
+            final int first = outermostHeaderAt(k);
+            if (first < k) (startNewPageAbove[first] ??= <int>[]).add(k);
           }
           while (spanStack.isNotEmpty && spanStack.last.level >= level) {
             finalizeSpan(spanStack.removeLast(), k);
@@ -851,6 +878,32 @@ class ReportLayouter {
           }
         }
         return height;
+      }
+
+      /// Whether a page that starts with the header at [first] has room for the
+      /// header at [last] too, and for its group when `keepTogether` holds it.
+      bool startsTogether(int first, int last) {
+        if (continuous) return true;
+        double repeated = repeatedHeight();
+        double y = bodyTop + repeated;
+        for (int j = first; j <= last; j++) {
+          final double height = measured[j].height;
+          if (j > first) {
+            final double? kept = keepExtent[j]?.extent;
+            final bool moves = kept != null &&
+                kept <= bodyCapacity - repeated + _kKeepTogetherTolerance;
+            if (moves
+                ? y + kept > bodyBottom + _kKeepTogetherTolerance
+                : y + height > bodyBottom) {
+              return false;
+            }
+          }
+          y += height;
+          if (groupById[filled.bands[j].group]!.reprintHeaderOnEachPage) {
+            repeated += height;
+          }
+        }
+        return true;
       }
 
       /// Whether the header at [i], of a group with another one inside it,
@@ -935,6 +988,14 @@ class ReportLayouter {
           openStack.clear();
         }
 
+        // An inner group's break is taken above the outer headers when the new
+        // page holds them both, and then not a second time at its own header.
+        for (final int inner in startNewPageAbove[i] ?? const <int>[]) {
+          if (!startsTogether(i, inner)) break;
+          startNewPageAt
+            ..remove(inner)
+            ..add(i);
+        }
         if (startNewPageAt.contains(i) && cursorY > bodyTop) {
           while (openStack.isNotEmpty && openStack.last.level >= level) {
             openStack.removeLast();
