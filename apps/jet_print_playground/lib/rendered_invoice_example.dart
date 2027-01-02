@@ -11,6 +11,7 @@
 /// integration lines beyond the example).
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -19,7 +20,7 @@ import 'package:jet_print/jet_print.dart';
 
 import 'invoice_sample.dart';
 
-/// Three invoice records, each with a nested `lines` collection
+/// Four invoice records, each with a nested `lines` collection
 /// (master/detail), matching [invoiceSchema]. Use `JetJsonDataSource` for a
 /// JSON payload or `JetObjectDataSource<T>` for domain objects — identical
 /// output.
@@ -29,7 +30,8 @@ import 'invoice_sample.dart';
 /// `grandTotal == total + tax + shipping + discount` (with `discount` stored
 /// negative). All amounts are chosen as "dyadic" values (multiples of 0.25/0.5)
 /// so those sums are exact in IEEE-754 and the three sources render
-/// byte-identically.
+/// byte-identically. The last invoice runs over three pages, with its total
+/// carried from one to the next.
 JetDataSource invoiceDataSource() =>
     JetInMemoryDataSource(<Map<String, Object?>>[
       <String, Object?>{
@@ -95,6 +97,7 @@ JetDataSource invoiceDataSource() =>
             'reporting-platform rollout.',
         'lines': _lines1044,
       },
+      _invoice1045,
     ]);
 
 /// The same logical invoices as [invoiceDataSource], supplied as a JSON
@@ -153,7 +156,8 @@ JetDataSource invoiceJsonDataSource() => JetJsonDataSource.parse(
       '{"description":"Onboarding","qty":1,"unitPrice":75.0,"lineTotal":75.0},'
       '{"description":"Custom integration","qty":5,"unitPrice":40.0,"lineTotal":200.0},'
       '{"description":"Training workshop","qty":1,"unitPrice":80.0,"lineTotal":80.0},'
-      '{"description":"Priority support (mo)","qty":1,"unitPrice":45.0,"lineTotal":45.0}]}]',
+      '{"description":"Priority support (mo)","qty":1,"unitPrice":45.0,"lineTotal":45.0}]},'
+      '${jsonEncode(_invoice1045)}]',
     );
 
 /// The same logical invoices again, supplied as domain objects with a field
@@ -161,8 +165,8 @@ JetDataSource invoiceJsonDataSource() => JetJsonDataSource.parse(
 /// shared with [invoiceDataSource] via top-level constants so the two variants
 /// can never drift.
 JetDataSource invoiceObjectDataSource() => JetObjectDataSource<Invoice>(
-      const <Invoice>[
-        Invoice(
+      <Invoice>[
+        const Invoice(
           invoiceNo: 'INV-1042',
           customerName: 'Acme GmbH',
           billingAddress: 'Industriestraße 12\n80331 München\nGermany',
@@ -183,7 +187,7 @@ JetDataSource invoiceObjectDataSource() => JetObjectDataSource<Invoice>(
               'certified to DIN EN ISO 9001.',
           lines: _lines1042,
         ),
-        Invoice(
+        const Invoice(
           invoiceNo: 'INV-1043',
           customerName: 'Globex SARL',
           billingAddress: '14 Rue de l’Industrie\n69002 Lyon\nFrance',
@@ -202,7 +206,7 @@ JetDataSource invoiceObjectDataSource() => JetObjectDataSource<Invoice>(
               'conveyor maintenance contract (ref. GLX-2026-114).',
           lines: _lines1043,
         ),
-        Invoice(
+        const Invoice(
           invoiceNo: 'INV-1044',
           customerName: 'Initech Ltd',
           billingAddress:
@@ -223,6 +227,7 @@ JetDataSource invoiceObjectDataSource() => JetObjectDataSource<Invoice>(
               'reporting-platform rollout.',
           lines: _lines1044,
         ),
+        Invoice.fromMap(_invoice1045),
       ],
       fields: invoiceSchema.fields,
       row: (Invoice i) => <String, Object?>{
@@ -368,6 +373,75 @@ const List<Map<String, Object?>> _lines1044 = <Map<String, Object?>>[
   },
 ];
 
+/// The products of the long invoice, with the price of one in oak.
+const Map<String, int> _products1045 = <String, int>{
+  'Shelf board 80 cm': 34,
+  'Shelf board 120 cm': 48,
+  'Shelf bracket, pair': 12,
+  'Drawer front 40 cm': 28,
+  'Drawer front 60 cm': 36,
+  'Cabinet door 40 cm': 62,
+  'Cabinet door 60 cm': 84,
+  'Glass door frame 60 cm': 96,
+  'Worktop 180 cm': 240,
+  'Worktop 240 cm': 312,
+  'Plinth 200 cm': 22,
+  'Cornice 200 cm': 30,
+  'End panel, base unit': 58,
+  'End panel, wall unit': 42,
+  'Wine rack, 12 bottles': 76,
+  'Bar stool': 118,
+};
+
+/// The woods of the long invoice, with what each adds to the price.
+const Map<String, int> _woods1045 = <String, int>{
+  'oak': 0,
+  'ash': 4,
+  'walnut': 16,
+  'birch': -4,
+};
+
+/// Every product in every wood: 64 lines, enough for three pages.
+final List<Map<String, Object?>> _lines1045 = <Map<String, Object?>>[
+  for (final (int p, MapEntry<String, int> product)
+      in _products1045.entries.indexed)
+    for (final (int w, MapEntry<String, int> wood)
+        in _woods1045.entries.indexed)
+      <String, Object?>{
+        'description': '${product.key}, ${wood.key}',
+        'qty': (p * 3 + w * 2) % 5 + 1,
+        'unitPrice': (product.value + wood.value).toDouble(),
+        'lineTotal':
+            ((p * 3 + w * 2) % 5 + 1) * (product.value + wood.value).toDouble(),
+      },
+];
+
+final Map<String, Object?> _invoice1045 = () {
+  final double total = _lines1045.fold(
+      0,
+      (double sum, Map<String, Object?> l) =>
+          sum + (l['lineTotal']! as double));
+  return <String, Object?>{
+    'invoiceNo': 'INV-1045',
+    'customerName': 'Nordlys Interiør ApS',
+    'billingAddress': 'Havnegade 21\n1058 København\nDenmark',
+    'date': '2026-05-22',
+    'total': total,
+    'discountLabel': 'Discount 0%',
+    'discount': 0.0,
+    'taxLabel': 'Moms 25%',
+    'tax': total / 4,
+    'shipping': 180.0,
+    'grandTotal': total + total / 4 + 180,
+    'paymentTerms': 'Net 30 — due 2026-06-21',
+    'shippingMethod': 'Freight, two pallets',
+    'notes': 'Please check the delivery within eight days.',
+    'invoiceDescription': 'Fronts, worktops and fittings in four woods for the '
+        'showroom kitchens in Copenhagen and Aarhus.',
+    'lines': _lines1045,
+  };
+}();
+
 /// A host domain object for the object-backed variant — the full invoice
 /// header plus its nested line items.
 class Invoice {
@@ -390,6 +464,27 @@ class Invoice {
     required this.invoiceDescription,
     required this.lines,
   });
+
+  /// An invoice record from the fields that [invoiceSchema] names.
+  Invoice.fromMap(Map<String, Object?> m)
+      : this(
+          invoiceNo: m['invoiceNo']! as String,
+          customerName: m['customerName']! as String,
+          billingAddress: m['billingAddress']! as String,
+          date: m['date']! as String,
+          total: m['total']! as double,
+          discountLabel: m['discountLabel']! as String,
+          discount: m['discount']! as double,
+          taxLabel: m['taxLabel']! as String,
+          tax: m['tax']! as double,
+          shipping: m['shipping']! as double,
+          grandTotal: m['grandTotal']! as double,
+          paymentTerms: m['paymentTerms']! as String,
+          shippingMethod: m['shippingMethod']! as String,
+          notes: m['notes']! as String,
+          invoiceDescription: m['invoiceDescription']! as String,
+          lines: m['lines']! as List<Map<String, Object?>>,
+        );
 
   /// The invoice number.
   final String invoiceNo;
@@ -452,6 +547,7 @@ RenderedReport renderInvoiceDefinition({
   ReportDefinition? definition,
   JetDataSource? source,
   List<JetFontFamily> fonts = const <JetFontFamily>[],
+  JetElementPrintCallback? onElementPrint,
 }) =>
     JetReportEngine().renderDefinition(
       definition ?? invoiceSampleDefinition(),
@@ -460,6 +556,7 @@ RenderedReport renderInvoiceDefinition({
         locale: const Locale('en'),
         knownFields: _schemaFieldNames(invoiceSchema.fields),
         fonts: fonts,
+        onElementPrint: onElementPrint,
       ),
     );
 

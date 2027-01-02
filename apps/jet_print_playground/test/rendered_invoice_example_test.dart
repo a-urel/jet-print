@@ -17,9 +17,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 void main() {
   test('the example renders the invoice without any diagnostic', () {
     final RenderedReport report = renderInvoiceDefinition();
-    // The invoice group sets startNewPage, so each of the three invoices lands
-    // on its own page.
-    expect(report.pageCount, 3);
+    // The invoice group sets startNewPage: three invoices of one page each, and
+    // one over three.
+    expect(report.pageCount, 6);
     expect(frameOf(report.pageAt(0)), isNotNull);
     expect(
       report.diagnostics.entries,
@@ -62,8 +62,45 @@ void main() {
               'subtotal + tax + shipping + discount');
       count++;
     }
-    expect(count, 3, reason: 'the sample now carries three invoices');
+    expect(count, 4, reason: 'the sample carries four invoices');
     ds.close();
+  });
+
+  test('a page carries its invoice\'s total so far to the next one', () {
+    final Map<String, Map<int, String>> printed = <String, Map<int, String>>{};
+    final Map<int, double> pageTotal = <int, double>{};
+    final RenderedReport report = renderInvoiceDefinition(
+      onElementPrint: (ReportElement e, ElementPrintContext c) {
+        if (e is TextElement) {
+          (printed[e.id] ??= <int, String>{})[c.pageNumber] = e.text;
+          if (e.id == 'lineTotal') {
+            pageTotal[c.pageNumber] = (pageTotal[c.pageNumber] ?? 0) +
+                double.parse(e.text.replaceAll(',', ''));
+          }
+        }
+        return e;
+      },
+    );
+    for (int p = 0; p < report.pageCount; p++) {
+      report.pageAt(p);
+    }
+    String money(double v) => NumberFormat('#,##0.00', 'en').format(v);
+    final String first = money(pageTotal[4]!);
+    final String second = money(pageTotal[4]! + pageTotal[5]!);
+    // Nothing on the invoices of one page, nor after the last page of the long
+    // one. It starts at zero, whatever the invoices before it came to.
+    expect(printed['carried'], <int, String>{4: first, 5: second});
+    expect(printed['brought'], <int, String>{5: first, 6: second});
+    expect(printed['subtotal']![6],
+        money(pageTotal[4]! + pageTotal[5]! + pageTotal[6]!));
+    expect(printed['pageNumber'], <int, String>{
+      1: 'Page 1 of 1',
+      2: 'Page 1 of 1',
+      3: 'Page 1 of 1',
+      4: 'Page 1 of 3',
+      5: 'Page 2 of 3',
+      6: 'Page 3 of 3',
+    });
   });
 
   test('in-memory, JSON, and object-backed variants render identically', () {
@@ -97,7 +134,7 @@ void main() {
 
     expect(find.byType(JetReportPreview), findsOneWidget);
     // The sample opens on the first page; the total page count depends on how
-    // the three invoices paginate, so assert the "Page 1 of N" indicator
+    // the invoices paginate, so assert the "Page 1 of N" indicator
     // without pinning N.
     expect(find.textContaining('Page 1 of '), findsOneWidget);
 

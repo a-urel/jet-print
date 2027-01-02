@@ -81,16 +81,24 @@ const JetColor _accent = JetColor(0xFF2F5C8A);
 /// The content width the bands span, in points (matches the element columns).
 const double _contentWidth = 540;
 
+/// Every page of an invoice but its first has a total brought forward, and every
+/// page but its last one to carry. The section variables hold text.
+const BoolProperty _notFirstPage =
+    BoolProperty(expression: r'$V{SECTION_PAGE_NUMBER} != "1"');
+const BoolProperty _notLastPage = BoolProperty(
+    expression: r'$V{SECTION_PAGE_NUMBER} != $V{SECTION_PAGE_COUNT}');
+
 /// The **same invoice, authored in the reified band model** instead
 /// of the flat [ReportTemplate] above — built entirely through the public API.
 ///
 /// This is what the new architecture looks like end to end: roles are *stated
 /// structurally*, not inferred from `type` + group-name + position.
 ///
-/// * [PageFurniture] holds the record-blind page chrome — just the
-///   [PageFurniture.pageFooter] `Page N of M`. There is no page header: each
-///   invoice starts a new page and already carries its own big `INVOICE`
-///   heading, so a running title would only repeat it.
+/// * [PageFurniture] holds the page chrome. An invoice that runs over several
+///   pages shows its total so far at the foot of a page (`CARRIED`) and again at
+///   the head of the next one (`BROUGHT`) — in Turkish *nakli yekûn*. Both start
+///   over with the next invoice, and so do the page numbers. There is no running
+///   title: each invoice already carries its own big `INVOICE` heading.
 /// * [ReportBody.root] is the master [DetailScope]. Its one [GroupLevel]
 ///   (`invoice`, keyed on `$F{invoiceNo}`) **owns** its header/footer bands and
 ///   its pagination flags ([GroupLevel.keepTogether] / [GroupLevel.startNewPage])
@@ -105,19 +113,62 @@ ReportDefinition invoiceSampleDefinition() => const ReportDefinition(
       name: 'Invoice',
       page: PageFormat.a4Portrait,
       furniture: PageFurniture(
-        pageFooter: Band(
-          id: 'pageFooter',
-          type: BandType.pageFooter,
+        pageHeader: Band(
+          id: 'pageHeader',
+          type: BandType.pageHeader,
           height: 20,
           elements: <ReportElement>[
             TextElement(
+              id: 'broughtLabel',
+              bounds: JetRect(x: 300, y: 0, width: 120, height: 16),
+              text: 'Brought forward',
+              style: JetTextStyle(
+                  align: JetTextAlign.right, weight: JetFontWeight.bold),
+              visible: _notFirstPage,
+            ),
+            TextElement(
+              id: 'brought',
+              bounds: JetRect(x: 430, y: 0, width: 110, height: 16),
+              text: 'brought',
+              style: JetTextStyle(
+                  align: JetTextAlign.right, weight: JetFontWeight.bold),
+              expression: r'BROUGHT(SUM($F{lineTotal}))',
+              format: '#,##0.00',
+              visible: _notFirstPage,
+            ),
+          ],
+        ),
+        pageFooter: Band(
+          id: 'pageFooter',
+          type: BandType.pageFooter,
+          height: 40,
+          elements: <ReportElement>[
+            TextElement(
+              id: 'carriedLabel',
+              bounds: JetRect(x: 300, y: 4, width: 120, height: 16),
+              text: 'Carried forward',
+              style: JetTextStyle(
+                  align: JetTextAlign.right, weight: JetFontWeight.bold),
+              visible: _notLastPage,
+            ),
+            TextElement(
+              id: 'carried',
+              bounds: JetRect(x: 430, y: 4, width: 110, height: 16),
+              text: 'carried',
+              style: JetTextStyle(
+                  align: JetTextAlign.right, weight: JetFontWeight.bold),
+              expression: r'CARRIED(SUM($F{lineTotal}))',
+              format: '#,##0.00',
+              visible: _notLastPage,
+            ),
+            TextElement(
               id: 'pageNumber',
-              bounds: JetRect(x: 0, y: 2, width: 540, height: 14),
+              bounds: JetRect(x: 0, y: 24, width: 540, height: 14),
               text: 'Page',
               style: JetTextStyle(
                   fontSize: 9, color: _grey, align: JetTextAlign.right),
-              expression:
-                  r'"Page " + $V{PAGE_NUMBER} + " of " + $V{PAGE_COUNT}',
+              expression: r'"Page " + $V{SECTION_PAGE_NUMBER} + " of " '
+                  r'+ $V{SECTION_PAGE_COUNT}',
             ),
           ],
         ),

@@ -9,10 +9,9 @@ import 'package:jet_print_playground/rendered_invoice_example.dart';
 void main() {
   test('the demo is authored in the reified band model', () {
     final ReportDefinition def = invoiceSampleDefinition();
-    // Page chrome lives in furniture (record-blind). There is no page header —
-    // each invoice starts a new page with its own INVOICE heading, so a running
-    // title would be redundant — but the page footer carries `Page N of M`.
-    expect(def.furniture.pageHeader, isNull);
+    // Page chrome lives in furniture: the page header brings a total forward,
+    // and the page footer carries it on, above `Page N of M`.
+    expect(def.furniture.pageHeader?.type, BandType.pageHeader);
     expect(def.furniture.pageFooter?.type, BandType.pageFooter);
     // One first-class master group owns its key, flags, and header/footer.
     expect(def.body.root.groups, hasLength(1));
@@ -32,9 +31,11 @@ void main() {
     expect(lines.children.single, isA<BandNode>());
   });
 
-  test('renderDefinition renders three invoices, one per page, cleanly', () {
+  test('renderDefinition renders four invoices, each on its own pages, cleanly',
+      () {
     final RenderedReport report = renderInvoiceDefinition();
-    expect(report.pageCount, 3, reason: 'startNewPage → one invoice per page');
+    expect(report.pageCount, 6,
+        reason: 'startNewPage → three invoices of one page, and one of three');
     expect(
       report.diagnostics.entries
           .where((Diagnostic d) => d.severity == DiagnosticSeverity.error),
