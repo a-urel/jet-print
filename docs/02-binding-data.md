@@ -205,13 +205,14 @@ not the mean of three subtotals — making the flat-fold property an assertion.
 ## Trap
 
 **Every number the engine prints must leave through `expression/value.dart` →
-`jetStringify`.** `JetNumber` always holds a `double`, and `_doubleToString`
-reproduces the Dart VM's representation by hand: a finite integer-valued double
-below the scientific-notation threshold is emitted as `toStringAsFixed(0)` with
-`.0` appended. This neutralizes the platform difference `AGENTS.md` records
-under *Traps*, whose entry also names the one CI leg that catches a regression
-here. A new display path reaching for `double.toString()` puts that difference
-straight back into rendered output.
+`jetStringify`, or `jetJoinText` inside a longer text.** `JetNumber` always
+holds a `double`, and `_doubleToString` reproduces the Dart VM's representation
+by hand: a finite integer-valued double below the scientific-notation threshold
+is emitted as `toStringAsFixed(0)` with `.0` appended. `jetJoinText`, behind
+`CONCAT` and `+`, leaves the `.0` off. This neutralizes the platform difference
+`AGENTS.md` records under *Traps*, whose entry also names the one CI leg that
+catches a regression here. A new display path reaching for `double.toString()`
+puts that difference straight back into rendered output.
 
 ## Next
 

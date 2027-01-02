@@ -51,8 +51,16 @@ void main() {
 
   test('CONCAT stringifies and joins any args', () {
     expect(_eval("CONCAT('a', 'b', 'c')"), const JetString('abc'));
-    expect(_eval("CONCAT('n=', 5)"), const JetString('n=5.0'));
     expect(_eval("CONCAT('x', null)"), const JetString('x'));
+  });
+
+  test('CONCAT writes a whole number without a decimal part', () {
+    expect(_eval("CONCAT('n=', 5)"), const JetString('n=5'));
+    expect(
+        _eval("CONCAT('n=', 1000000, '/', 0)"), const JetString('n=1000000/0'));
+    expect(_eval("CONCAT('n=', -3)"), const JetString('n=-3'));
+    expect(_eval("CONCAT('n=', 0 * -1)"), const JetString('n=0'));
+    expect(_eval("CONCAT('n=', 2.5)"), const JetString('n=2.5'));
   });
 
   test('SUBSTRING with start and optional length, clamped', () {
