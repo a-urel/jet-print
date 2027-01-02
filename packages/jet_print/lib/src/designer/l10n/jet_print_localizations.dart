@@ -1361,6 +1361,12 @@ abstract class JetPrintLocalizations {
   /// **'Align right'**
   String get alignRightTooltip;
 
+  /// Accessible name for the justified horizontal-alignment segment.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get alignJustifyTooltip;
+
   /// Row label for a color editor (text color, barcode color) in the Properties panel.
   ///
   /// In en, this message translates to:
@@ -1984,6 +1990,12 @@ abstract class JetPrintLocalizations {
   /// In en, this message translates to:
   /// **'Clear visibility expression'**
   String get propertiesVisibleClear;
+
+  /// Properties panel toggle label: off makes the element design-only, shown in the designer and preview but left out of the PDF, PNG and print job.
+  ///
+  /// In en, this message translates to:
+  /// **'Print this element'**
+  String get propertiesPrintable;
 
   /// Properties panel section label for the report watermark.
   ///

@@ -168,7 +168,7 @@ void main() {
     expect(_detailIds(c), <String>['d2']);
   });
 
-  testWidgets('the retype menu hides the reserved (not-laid-out) band types',
+  testWidgets('the retype menu offers every free slot',
       (WidgetTester tester) async {
     final JetReportDesignerController c =
         JetReportDesignerController(definition: _seed());
@@ -181,12 +181,11 @@ void main() {
     Finder option(String type) => find.byKey(
         ValueKey<String>('jet_print.designer.outline.band.d1.retype.$type'));
 
-    // A real, laid-out target is still offered...
-    expect(option('title'), findsOneWidget,
-        reason: 'sanity: the menu is open and offers laid-out slots');
-    // ...but the reserved types (columnHeader/columnFooter/background) are not.
-    expect(option('columnHeader'), findsNothing);
-    expect(option('columnFooter'), findsNothing);
-    expect(option('background'), findsNothing);
+    for (final String free in <String>[
+      'title', 'columnHeader', 'columnFooter', 'background', //
+    ]) {
+      expect(option(free), findsOneWidget, reason: free);
+    }
+    expect(option('pageHeader'), findsNothing, reason: 'occupied');
   });
 }

@@ -10,8 +10,7 @@ enum BandType {
   /// Repeated at the top of every page.
   pageHeader,
 
-  /// **Reserved**: meant to repeat above the detail section on each
-  /// page/column, but not laid out yet; `validate` rejects a band in its slot.
+  /// Repeated on every page below the page header, above each column.
   columnHeader,
 
   /// Printed when a group's key changes (before its details).
@@ -23,8 +22,7 @@ enum BandType {
   /// Printed when a group ends (after its details).
   groupFooter,
 
-  /// **Reserved**: meant to repeat below the detail section on each
-  /// page/column, but not laid out yet; `validate` rejects a band in its slot.
+  /// Repeated on every page above the page footer, below each column.
   columnFooter,
 
   /// Repeated at the bottom of every page.
@@ -33,9 +31,8 @@ enum BandType {
   /// Printed once at the very end of the report.
   summary,
 
-  /// **Reserved**: meant to draw behind every page (frames), but not laid out
-  /// yet; `validate` rejects a band in its slot. For a watermark use
-  /// `PageFurniture.watermark`.
+  /// Drawn behind everything else on every page, such as a frame or a
+  /// letterhead. For a watermark use `PageFurniture.watermark`.
   background,
 
   /// Printed instead of details when the data set is empty.

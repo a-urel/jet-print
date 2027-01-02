@@ -10,9 +10,17 @@ double _defaultBandHeight(BandType type) => switch (type) {
       BandType.title || BandType.summary => 32,
       BandType.noData => 40,
       BandType.detail => 80,
-      BandType.background => 200,
       _ => 24,
     };
+
+/// The default height of a new slot band on [page]. A background is a layer
+/// behind the whole page, so it is as tall as the printable area.
+double _defaultSlotHeight(BandType type, PageFormat page) =>
+    type == BandType.background
+        ? math.max(_defaultBandHeight(type),
+            page.height - page.margins.top - page.margins.bottom)
+        : _defaultBandHeight(type);
+
 String _typeKeyFor(DesignerToolType type) {
   switch (type) {
     case DesignerToolType.text:

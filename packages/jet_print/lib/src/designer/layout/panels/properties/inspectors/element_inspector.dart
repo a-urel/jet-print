@@ -85,6 +85,15 @@ extension _ElementInspector on _PropertiesPanelState {
             controller.setElementVisible(element.id, v),
         l10n: l10n,
       ),
+      const SizedBox(height: 8),
+      _LabeledRow(
+        label: l10n.propertiesPrintable,
+        child: ShadSwitch(
+          key: const ValueKey<String>('$_p.field.printable'),
+          value: element.printable,
+          onChanged: (bool v) => controller.setElementPrintable(element.id, v),
+        ),
+      ),
       if (element is TextElement) ...<Widget>[
         const SizedBox(height: 12),
         SectionLabel(l10n.propertiesValue),

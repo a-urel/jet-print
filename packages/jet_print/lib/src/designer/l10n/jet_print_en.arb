@@ -871,6 +871,10 @@
   "@alignRightTooltip": {
     "description": "Accessible name for the right horizontal-alignment segment."
   },
+  "alignJustifyTooltip": "Justify",
+  "@alignJustifyTooltip": {
+    "description": "Accessible name for the justified horizontal-alignment segment."
+  },
   "propertiesColor": "Color",
   "@propertiesColor": {
     "description": "Row label for a color editor (text color, barcode color) in the Properties panel."
@@ -1269,6 +1273,8 @@
   "@propertiesVisibleWhen": { "description": "Properties panel label for the boolean-expression that controls visibility." },
   "propertiesVisibleClear": "Clear visibility expression",
   "@propertiesVisibleClear": { "description": "Accessible name / tooltip for the button that clears the visibility expression, reverting to the static toggle." },
+  "propertiesPrintable": "Print this element",
+  "@propertiesPrintable": { "description": "Properties panel toggle label: off makes the element design-only, shown in the designer and preview but left out of the PDF, PNG and print job." },
 
   "propertiesWatermark": "Watermark",
   "@propertiesWatermark": { "description": "Properties panel section label for the report watermark." },

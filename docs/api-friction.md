@@ -63,8 +63,11 @@ held.
    `src/expression/value.dart` → `JetNumber`.*
 
 2. **`PageFurniture.columnHeader` was public, exported, and drew nothing.**
-   *Settled* in [#96](https://github.com/a-urel/jet-print/issues/96) by
-   rejecting it in `validate`. Repeating column captions on every page is the
+   *Fixed* in `2.0.0`
+   ([`0014`](decisions/0014-column-and-background-bands.md)): all three reserved
+   bands print. For `1.0`, [#96](https://github.com/a-urel/jet-print/issues/96)
+   had settled it by rejecting them in `validate`, and the rest of this entry
+   records that state. Repeating column captions on every page is the
    defining requirement of a tabular multi-page report. The slot exists,
    `BandType.columnHeader` and `columnFooter` exist, both are exported, and the
    layouter does not lay them out; each one present records an *info*
@@ -81,10 +84,8 @@ held.
    breaking. Implementing them now would have bought little, since in a
    single-column report a column header is a second page header; its point is
    multi-column pages, which do not exist yet. Removing them would have broken
-   the API for the same freedom. Their dartdocs and `BandType`'s now say they
-   are reserved and rejected.
-   *`src/domain/report_validation.dart` → I10;
-   `src/domain/report_definition.dart` → `PageFurniture.columnHeader`,
+   the API for the same freedom.
+   *`src/domain/report_definition.dart` → `PageFurniture.columnHeader`,
    `.columnFooter`, `.background`.*
 
 3. **A per-page subtotal cannot be expressed.** A Turkish mizan running to
@@ -262,14 +263,19 @@ held.
 
 ## Ergonomics
 
-13. **A group key has no label reachable from an expression.** `GroupLevel.name`
+13. **A group key has no label reachable from an expression.** *Settled* since,
+    in `2.0.0`, by [`0009`](decisions/0009-hosts-may-register-expression-functions.md),
+    without a new name in the expression language. `GroupLevel.name`
     is display-only and no expression can read it; a header or footer can only
     read fields off a row. To print "3 — Kısa Vadeli Yabancı Kaynaklar" the host
-    must denormalise the class and account names onto all 68 rows, where they
-    repeat a 6-entry and a 39-entry lookup.
-
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. A new variable or function.
+    had to denormalise the class and account names onto all 68 rows, where they
+    repeated a 6-entry and a 39-entry lookup. Now the host passes the lookup as
+    a function, and the header prints
+    `$F{class} + " — " + CLASSNAME($F{class})`, where the class is a text field.
+    A variable for the group's name would not have helped: the name belongs to
+    the level ("Class") and is the same for every group. A label expression on `GroupLevel` would need a schema
+    field and a reserved name, and the host would still supply the lookup.
+    *`test/rendering/engine/host_functions_test.dart`.*
 
 14. **`GroupLevel` had both an `id` and a `name`, and which one was the
     reference depended where you stood.** *Fixed* in
@@ -288,24 +294,24 @@ held.
     *`src/rendering/fill/report_filler.dart`;
     `src/domain/report_validation.dart` → I2, retired.*
 
-15. **`text` is required even when `expression` is non-null.** Thirty of the
-    pilot's thirty-six text elements carry both; every placeholder is discarded
-    by every render. The house idiom is to repeat the field name, which reads as
-    duplication to anyone who has not been told why.
+15. **`text` was required even when `expression` is non-null.** *Fixed*, in
+    `2.0.0`: an element with an `expression` can leave `text` out, and it is
+    then empty. Thirty of the pilot's thirty-six text elements carried both, and
+    every render discarded every placeholder. The house idiom was to repeat the
+    field name, which reads as duplication to anyone who has not been told why.
+    An element with neither is a mistake the compiler used to catch; an
+    assertion catches it now.
+    *`src/domain/elements/text_element.dart` → `TextElement`.*
 
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. Dropping `required` from a parameter that gains a default breaks
-    no caller.
-
-16. **The smallest report is five nested constructors.** `ReportDefinition` →
-    `ReportBody` → `DetailScope` → `BandNode` → `Band`, by hand, before a single
-    element. `test/support/report_builders.dart` has exactly the helper a
-    consumer wants and it is not public.
-    [`01-smallest-report.md`](01-smallest-report.md) names this cost from the
-    inside; it lands harder from outside.
-
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. A public builder is a new export.
+16. **The smallest report was five nested constructors.** *Fixed*, in `2.0.0`,
+    by `ReportDefinition.singleBand`. It was `ReportDefinition` → `ReportBody` →
+    `DetailScope` → `BandNode` → `Band`, by hand, before a single element.
+    `test/support/report_builders.dart` had exactly the helper a consumer wants
+    and it was not public. The factory covers that one shape and no more: a
+    title, a group or a page footer still means writing the tree, where each
+    level says something. It cannot be `const`, because a constant constructor
+    cannot build a list around its arguments.
+    *`src/domain/report_definition.dart` → `ReportDefinition.singleBand`.*
 
 17. **`$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` were magic strings.** *Fixed*, in
     `2.0.0`, by constants: `JetPageVariables.pageNumber` and
@@ -328,9 +334,12 @@ held.
     `RenderOptions.locale`. `#,##0.00` reads as comma-thousands and renders as
     dot-thousands under `tr`: correct, and surprising. The dartdoc now says the
     symbols are placeholders the locale fills, with that example, and that
-    the `FORMAT` function reads the same locale. An exported money pattern, so the string is
-    not repeated in every consumer, is *after 1.0, additive*.
-    *`src/domain/elements/text_element.dart` → `TextElement.format`.*
+    the `FORMAT` function reads the same locale. Since `2.0.0` the string itself
+    need not be repeated in every consumer: `JetFormatPatterns.decimal` is `#,##0.00`, which the pilot used, and
+    `JetFormatPatterns.currency` is `¤#,##0.00`. The designer's *Decimal* and
+    *Currency* presets read the same constants.
+    *`src/domain/elements/text_element.dart` → `TextElement.format`;
+    `src/domain/format_patterns.dart` → `JetFormatPatterns`.*
 
 19. **`onExportPdf` was a `VoidCallback` while `toPdf` is async.** *Fixed* in
     [#101](https://github.com/a-urel/jet-print/issues/101). The assignment
@@ -417,7 +426,7 @@ No entry is left without a verdict.
 | Entry | Verdict | Settled by |
 |---|---|---|
 | 1 — money is a `double` | Fixed where it showed (the `-0,00` sign); the `double` accepted | [#95](https://github.com/a-urel/jet-print/issues/95) |
-| 2 — reserved furniture slots drew nothing | Accepted as reserved; `validate` rejects them | [#96](https://github.com/a-urel/jet-print/issues/96) |
+| 2 — reserved furniture slots drew nothing | Fixed in 2.0.0: all three print | [`0014`](decisions/0014-column-and-background-bands.md) |
 | 3 — no per-page carried subtotal | Fixed in 2.0.0: page totals, `CARRIED` and `BROUGHT` | [`0011`](decisions/0011-page-totals-and-carried-forward.md) |
 | 4 — no total in a group header | Fixed in 2.0.0 | [`0012`](decisions/0012-totals-in-a-group-header.md) |
 | 5 — unsorted source failed silently | Fixed: documented, and render warns | this review |
@@ -428,12 +437,12 @@ No entry is left without a verdict.
 | 10 — decode failures indistinguishable | Fixed since, in `2.0.0`: exception subtypes | entry 10 above |
 | 11 — render does not validate | Accepted; `hasErrors` added | [#98](https://github.com/a-urel/jet-print/issues/98) |
 | 12 — three spellings of one schema | Default fixed; conversions a known cost | [#99](https://github.com/a-urel/jet-print/issues/99) |
-| 13 — no group label in expressions | Known cost | — |
+| 13 — no group label in expressions | Settled since, in `2.0.0`: a host function looks it up; no new name | [`0009`](decisions/0009-hosts-may-register-expression-functions.md), entry 13 above |
 | 14 — `GroupLevel` id against name | Fixed | [#100](https://github.com/a-urel/jet-print/issues/100) |
-| 15 — `text` required beside `expression` | Known cost | — |
-| 16 — five constructors for the smallest report | Known cost (a public builder) | — |
+| 15 — `text` required beside `expression` | Fixed since, in `2.0.0` | entry 15 above |
+| 16 — five constructors for the smallest report | Fixed since, in `2.0.0`: `ReportDefinition.singleBand` | entry 16 above |
 | 17 — page variables are magic strings | Fixed since, in `2.0.0`: constants; a footer helper a known cost | entry 17 above |
-| 18 — format pattern and locale apart | Fixed by documentation; a money pattern a known cost | this review |
+| 18 — format pattern and locale apart | Fixed by documentation; money patterns since, in `2.0.0` | this review, entry 18 above |
 | 19 — `onExportPdf` was a `VoidCallback` | Fixed | [#101](https://github.com/a-urel/jet-print/issues/101) |
 | 20 — `RenderedReport.fonts` exposed an unexported type | Fixed | [#102](https://github.com/a-urel/jet-print/issues/102) |
 | 21 — nothing public on where an aggregate goes | Fixed by documentation | this review |

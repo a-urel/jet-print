@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/declared_schema.dart';
 import '../../data/jet_data_source.dart';
+import '../../data/recorded_data_source.dart';
 import '../../domain/report_definition.dart';
 import '../../domain/report_parameter.dart';
 import '../../expression/format/apply_jet_format.dart';
@@ -87,41 +88,81 @@ class JetReportEngine {
     final JetFunctionRegistry functions = JetFunctionRegistry();
     registerBuiltInFunctions(functions);
     registerHostFunctions(functions, options.functions);
-    final ReportDiagnostics paramDiagnostics = ReportDiagnostics();
-    final Map<String, Object?> params =
-        _effectiveParameters(definition, options, paramDiagnostics);
     // Locale and currency symbol scope every pass that formats, including the
     // page builds that run after this returns.
     T scoped<T>(T Function() body) => _withLocale(
         localeTag, () => runWithCurrencySymbol(options.currencySymbol, body));
-    final FillResult fill = scoped(
-      () => ReportFiller(functions: functions).fillDefinition(
-        definition,
-        source,
-        params: params,
-        knownFields: options.knownFields ?? declaredFieldNames(source),
-        unresolvedFieldToken: options.unresolvedFieldToken,
-      ),
-    );
-    final LazyLayout lazy = scoped(
-      () => ReportLayouter(
-              measurer: MetricsTextMeasurer(fonts), functions: functions)
-          .layoutLazyDefinition(definition, fill.report,
-              onElementPrint: options.onElementPrint),
-    );
+    final Set<String>? knownFields =
+        options.knownFields ?? declaredFieldNames(source);
+
+    /// One whole report: its pages, and its diagnostics in pass order.
+    ({LazyLayout pages, List<ReportDiagnostics> diagnostics}) render(
+        JetDataSource source,
+        Map<String, Object?> params,
+        ReportDiagnostics paramDiagnostics) {
+      final FillResult fill = scoped(
+        () => ReportFiller(functions: functions).fillDefinition(
+          definition,
+          source,
+          params: params,
+          knownFields: knownFields,
+          unresolvedFieldToken: options.unresolvedFieldToken,
+        ),
+      );
+      final LazyLayout pages = scoped(
+        () => ReportLayouter(
+                measurer: MetricsTextMeasurer(fonts), functions: functions)
+            .layoutLazyDefinition(definition, fill.report,
+                onElementPrint: options.onElementPrint),
+      );
+      return (
+        pages: pages,
+        diagnostics: <ReportDiagnostics>[
+          paramDiagnostics,
+          fill.diagnostics,
+          pages.diagnostics,
+        ],
+      );
+    }
+
+    // Decision 0013: each copy is a report of its own, over the same rows.
+    final List<Map<String, Object?>> copies = options.copies.isEmpty
+        ? const <Map<String, Object?>>[<String, Object?>{}]
+        : options.copies;
+    JetDataSource rows = source;
+    final List<LazyLayout> layouts = <LazyLayout>[];
+    final List<ReportDiagnostics> firstDiagnostics = <ReportDiagnostics>[];
+    final List<ReportDiagnostics> copyDiagnostics = <ReportDiagnostics>[];
+    for (final Map<String, Object?> copy in copies) {
+      final ReportDiagnostics paramDiagnostics = ReportDiagnostics();
+      final Map<String, Object?> params = _effectiveParameters(definition,
+          <String, Object?>{...options.parameters, ...copy}, paramDiagnostics);
+      if (layouts.isEmpty && copies.length > 1) {
+        rows = scoped(() => RecordedDataSource(source, params));
+      }
+      final ({LazyLayout pages, List<ReportDiagnostics> diagnostics}) rendered =
+          render(rows, params, paramDiagnostics);
+      (layouts.isEmpty ? firstDiagnostics : copyDiagnostics)
+          .addAll(rendered.diagnostics);
+      layouts.add(rendered.pages);
+    }
     return renderedReportWithFonts(
       title: definition.name,
-      pageCount: lazy.pageCount,
+      pageCount: layouts.fold(0, (int n, LazyLayout l) => n + l.pageCount),
       fonts: fonts,
       // Lazy builds run later, outside render()'s scope — re-enter the render
       // locale and currency symbol per build so formatting in page chrome
       // stays deterministic.
-      buildFrame: (int index) => scoped(() => lazy.buildPage(index)),
-      diagnosticsSources: <ReportDiagnostics>[
-        paramDiagnostics,
-        fill.diagnostics,
-        lazy.diagnostics,
-      ],
+      buildFrame: (int index) {
+        int page = index;
+        int copy = 0;
+        while (page >= layouts[copy].pageCount) {
+          page -= layouts[copy++].pageCount;
+        }
+        return scoped(() => layouts[copy].buildPage(page));
+      },
+      diagnosticsSources: firstDiagnostics,
+      copyDiagnosticsSources: copyDiagnostics,
     );
   }
 
@@ -130,17 +171,17 @@ class JetReportEngine {
   static T _withLocale<T>(String localeTag, T Function() body) =>
       Intl.withLocale<T>(localeTag, body) as T;
 
-  /// The parameter values the render actually uses: the host-supplied map,
+  /// The parameter values the render actually uses: the [supplied] map,
   /// backfilled with declared defaults. A parameter the definition declares
   /// with neither a supplied value nor a default gets a diagnostic and
   /// resolves as empty.
   static Map<String, Object?> _effectiveParameters(
     ReportDefinition definition,
-    RenderOptions options,
+    Map<String, Object?> supplied,
     ReportDiagnostics diagnostics,
   ) {
     final Map<String, Object?> effective = <String, Object?>{
-      ...options.parameters,
+      ...supplied,
     };
     for (final ReportParameter parameter in definition.parameters) {
       if (effective.containsKey(parameter.name)) continue;

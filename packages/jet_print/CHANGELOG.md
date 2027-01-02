@@ -8,8 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Charts have a new layout, and it is the only one. **Every report with a bar,
 line or pie chart prints differently after this upgrade**, without any change
-to the report. Other reports print and save exactly as with `1.1.0`, except one
-with a `MIN` or `MAX` in a group header (see *Changed*).
+to the report. Other reports print and save exactly as with `1.1.0`, except for
+some totals in a group header or a nested list's footer, groups inside a nested
+list, justified text, groups that break across pages in one of three ways, and a
+column header, column footer or background band, which `1.1.0` ignored (see
+*Changed*).
 What the upgrade asks of you is under *Migration*.
 
 ### Added
@@ -47,6 +50,21 @@ What the upgrade asks of you is under *Migration*.
   nested list, also inside arithmetic and `FORMAT`. Every other field and
   variable in the header keeps its value from the group's first row. The data is
   still read once.
+- **The groups of a nested list print.** An invoice's lines can be grouped by
+  VAT rate: each rate prints its group header, its lines and its group footer,
+  and `{SUM([amount])}` in either band is the total of that rate. All five
+  aggregates work, groups can nest, and a list inside a list can have its own.
+  *Keep together*, *Reprint header on each page* and *Start on new page* work
+  too; the last starts a page for every group of a list after its first. The
+  designer already offered such groups, and `1.1.0` left them out of the print
+  without a word.
+  - The lines must be ordered by the group's key, as for any group; otherwise
+    the render warns.
+  - A nested group that starts a page does not start a new section: an invoice
+    with a page per VAT rate carries its total through and counts "Page 2 of 3".
+  - `validate` no longer reports groups in a nested list, or several bands per
+    record, as not yet rendered. The latter always printed. A report variable
+    still cannot reset on a nested group, and `validate` now says why.
 - **Page totals and totals carried forward** (#139), in Turkish *nakli yekûn*. An
   aggregate in a page header or footer now totals the rows on that page, and two
   new functions carry it on:
@@ -63,10 +81,45 @@ What the upgrade asks of you is under *Migration*.
     longer does. It now reports `CARRIED` or `BROUGHT` in any other band, and
     around anything but an aggregate.
   - `1.x` opens and saves such a report unchanged, and prints `!ERR` there.
+- **Column header, column footer and background bands print.** The model has had
+  these three bands since `1.0.0`, but they drew nothing and `validate` rejected
+  them. The designer now offers them in the Outline's *add* and *change type*
+  menus.
+  - The **column header** prints on every page below the page header, the
+    **column footer** above the page footer. In a label grid with several
+    columns each prints once over every column.
+  - The **background** prints on every page behind everything, the watermark
+    included, and takes no room: for a frame, a coloured area or a letterhead.
+    With the visibility condition `$V{PAGE_NUMBER} == "1"` it prints on the
+    first page only.
+  - They read what a page header reads: parameters, page numbers and page
+    totals. A column header or footer that prints over several columns is the
+    exception: a total there prints `!ERR`, and `validate` reports it.
+  - On the canvas the background lies behind the other bands. Select it by its
+    caption, which stands above all others, or in the Outline; what you drop on
+    the page while it is selected goes into it.
+
+  [Decision 0014](https://github.com/a-urel/jet-print/blob/main/docs/decisions/0014-column-and-background-bands.md)
+  has the details.
 - **Page numbers within a section.** `$V{SECTION_PAGE_NUMBER}` and
   `$V{SECTION_PAGE_COUNT}` count from the page a group with *start new page*
   opened, for "Page 2 of 3" on each invoice. Without such a group they equal
   `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}`.
+- **Copies in one job** (#139). `RenderOptions.copies` takes the parameter values
+  that differ in each copy, such as `[{'copyLabel': 'Original'}, {'copyLabel':
+  'Copy 1'}]`, and the report prints the label with `{$P{copyLabel}}`. The
+  copies follow one another in the preview, the PDF and the print job, and page
+  numbers start again in each. The label can be used in any band, in a
+  visibility condition and in a watermark. The data is read once for all copies.
+- **Design-only elements** (#139), for the scan of a pre-printed form. With
+  `ReportElement.printable` set to `false`, an element shows in the designer and
+  the preview and is left out of the PDF, the PNG and the print job. In the
+  designer it is the switch *Print this element* in the Properties panel, and in
+  code `setElementPrintable` or `withPrintable`.
+- **A correction for each printer** (#139). `JetReportExporter.toPdf` and
+  `JetReportPrinter.printReport` take a `PrintAdjustment`, such as
+  `PrintAdjustment.mm(x: 2, y: -1.5, scale: 0.99)`, which moves and scales what
+  is printed. It is not saved in the report.
 - The expression editor names an unknown function before you insert the
   expression. `1.1.0` showed it as valid.
 - **`showModeSwitch` hides the Designer | Preview switch.** Pass
@@ -90,6 +143,17 @@ What the upgrade asks of you is under *Migration*.
 - **`JetPageVariables` names the page variables** for an app that builds a page
   footer in code: `pageNumber`, `pageCount`, `sectionPageNumber` and
   `sectionPageCount`. Expressions read as before.
+- **Justified text, from the designer.** The alignment control has a fourth
+  button, *Justify*.
+- **A `TextElement` with an `expression` needs no `text`.** The expression's
+  result replaced it in every print, so code had to pass a placeholder that
+  nobody saw. An element with neither fails an assertion.
+- **`ReportDefinition.singleBand` builds the simplest report in one call:** a
+  name, a band height and the elements to print once per row. It stands for five
+  nested constructors and gives an ordinary definition. The page is A4 portrait
+  unless you pass another.
+- **`JetFormatPatterns` names the patterns for money:** `currency` and
+  `decimal`, the same as the designer's presets of those names.
 
 ### Changed
 
@@ -133,9 +197,62 @@ What the upgrade asks of you is under *Migration*.
   group's smallest and largest value.** `1.1.0` printed the first row's value
   there, without a warning. `SUM`, `AVG` and `COUNT` printed `!ERR`.
 
-- **Breaking (file format): a report with a chart, a watermark expression or a
-  total in a group header is written at schema version 4.** `1.x` refuses such a file with a
-  `ReportFormatException`, rather than opening it and printing something else.
+- **Breaking (output): justified text prints justified.** A text element whose
+  style has `JetTextAlign.justify` printed left-aligned in `1.1.0`. Now the
+  spaces of each wrapped line widen until it reaches both edges, the same in the
+  preview, the PNG and the PDF. The last line of each paragraph stays as it was,
+  and so does text in a right-to-left script. Lines still break at the same
+  words, so no height and no page break changes. Only a report built in code or
+  edited as JSON can have this alignment, since the designer could not set it.
+  To keep the old look, set `JetTextAlign.left`.
+
+- **Breaking (output): an aggregate that is only part of an expression in a nested
+  list's footer prints its total.** `{SUM([amount]) + 500}` and
+  `{ROUND(MAX([amount]), 2)}` under an order's lines printed `!ERR` in `1.1.0`,
+  and `MIN` and `MAX` could print the order's own field of that name without a
+  warning. Only an aggregate that was the whole expression worked.
+
+- **Breaking (output): a header or footer band of a group inside a nested list
+  now prints.** `1.1.0` left it out, so a report that has one gains those bands,
+  and its pages may break elsewhere. To print as before, delete the band.
+
+- **Breaking (output): a group with `keepTogether` that fills a page exactly is
+  no longer split.** With fractional band heights, such as a third of a page,
+  adding them up could miss the page height by a rounding error. The group was
+  then split, or moved off a page it fitted. It now counts as fitting when it
+  is at most a millionth of a point too tall. Nothing changes for a group
+  without `keepTogether`, or for one that misses by more.
+
+- **Breaking (output): the header of an outer group is no longer left alone at
+  the bottom of a page.** When the header or first row of the inner group below
+  it did not fit there, or `keepTogether` moved the inner group, the outer
+  header stayed behind. It now moves along, so that page ends earlier and later
+  pages can shift. Only reports with at least two group levels on the main rows
+  are affected, and only where a header was left behind like this. These print
+  as before: the header of a single or innermost group with its first row on the
+  next page, and two groups that do not fit on one page together.
+
+- **Breaking (output): a page that an inner group starts begins with the outer
+  group's header.** When an outer group and an inner group with *start new page*
+  open on the same row, the break now comes before the outer header. It used to
+  come between the two headers, which left the outer one under the previous
+  group's rows, or alone on a page when the outer group starts a new page too.
+  A page that the inner group starts within the same outer group is unchanged,
+  and so is the break before an inner group with `keepTogether` that does not
+  fit on one page together with the outer header.
+
+- **Breaking (output): a report that holds a column header, column footer or
+  background band prints it.** `1.1.0` left the band out, so the column bands
+  also take their height from the rows on each page. Only a report built in code
+  or by hand can hold one: the designer never offered them, and `validate`
+  reported them as an error. To print as before, remove the band.
+
+- **Breaking (file format): a report with a chart, a watermark expression, a
+  total in a group header, such a total in a list's footer, a header or footer
+  band of a group in a nested list, a column header, column footer or background
+  band, or a design-only element is written at schema version 4.** `1.x` refuses
+  such a file with a `ReportFormatException`, rather than opening it and printing
+  something else.
   Every other report is written as before. `2.0.0` opens every older file.
   `JetReportFormat.schemaVersion` is now `4`: the newest version this build
   reads and writes, not one every document carries.
@@ -178,11 +295,17 @@ What the upgrade asks of you is under *Migration*.
 - **`JetReportPreview.onBack`'s documentation matches what it does.** It said a
   null `onBack` shows no back button; the switch's Designer segment is in fact
   shown disabled.
+- **The designer's Turkish strings are corrected.** Wrong, literal and
+  misspelled ones are replaced, and the terms that varied are now uniform:
+  *Görsel* for an image, *detay bandı* for the detail band, *Özetleme* for an
+  aggregate.
 
 ### Migration
 
 - **No code changes.** Nothing in the public API of `1.1.0` was removed or
-  renamed.
+  renamed. Only an app with its own subclass of `JetReportExporter` or
+  `JetReportPrinter` must add the new optional parameter `adjustment` where it
+  overrides `toPdf` or `printReport`.
 - **No report needs editing.** Every saved report opens, and its charts take the
   new layout. Preview the reports that have charts before you ship the upgrade:
   look for a missing title or legend in a small chart, and for a line whose axis
@@ -191,10 +314,9 @@ What the upgrade asks of you is under *Migration*.
   example. The old layout is not available in `2.x`. A host that cannot accept
   the change stays on `1.1.0`.
 - **Upgrade every installation that shares reports.** Once `2.0.0` has saved a
-  report with a chart or with a total in a group header, `1.x` can no longer
-  open it. A chart report that `2.0.0`
-  has not saved yet still opens in both, and prints the old picture in one and
-  the new one in the other.
+  report that *Changed* lists under "file format", `1.x` can no longer open it.
+  A chart report that `2.0.0` has not saved yet still opens in both, and prints
+  the old picture in one and the new one in the other.
 
 ## 1.1.0
 

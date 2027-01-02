@@ -102,6 +102,13 @@ Map<String, ReportDefinition> _homes({bool chart = true}) {
   };
 }
 
+/// The [_homes] that 1.x does not print at all.
+const Set<String> _newIn2 = <String>{
+  'column header',
+  'column footer',
+  'background',
+};
+
 Object? _version(ReportDefinition def) =>
     JetReportFormat.encodeDefinition(def)['schemaVersion'];
 
@@ -119,9 +126,21 @@ void main() {
   test('a report without a chart is still written at version 2', () {
     for (final MapEntry<String, ReportDefinition> home
         in _homes(chart: false).entries) {
+      if (_newIn2.contains(home.key)) continue;
       expect(_version(home.value), 2, reason: home.key);
     }
   });
+
+  // 1.x opens these and prints the page without the band (decision 0014).
+  for (final String slot in _newIn2) {
+    test('a $slot band stamps version 4, and removing it returns to 2', () {
+      final ReportDefinition def = _homes(chart: false)[slot]!;
+      final Map<String, Object?> json = JetReportFormat.encodeDefinition(def);
+      expect(json['schemaVersion'], 4);
+      expect(JetReportFormat.decodeDefinition(json), def);
+      expect(_version(def.copyWith(furniture: const PageFurniture())), 2);
+    });
+  }
 
   test('a roll report with a chart is version 4, without one 3', () {
     final PageFormat roll = PageFormat.a4Portrait.copyWith(continuous: true);

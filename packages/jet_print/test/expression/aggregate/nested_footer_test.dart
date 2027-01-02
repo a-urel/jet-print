@@ -116,4 +116,26 @@ void main() {
     expect(t.name, 'Total qty');
     expect(t.format, '#,##0');
   });
+
+  test('an aggregate inside a larger expression is rewritten in place', () {
+    final band = const Band(id: 'f', type: BandType.groupFooter, height: 12)
+        .copyWith(elements: <ReportElement>[
+      _el('a', r'SUM($F{x}) + 500'),
+      _el('b', r'ROUND(MAX($F{x}), 2)'),
+      _el('c', r'SUM($F{x})'),
+      _el('d', r'MAX($F{x}, 2)'),
+    ]);
+    final prepared = prepareNestedFooter(band);
+    expect(
+        prepared.band.elements.map((e) => (e as TextElement).expression),
+        <String>[
+          r'$V{__nagg0} + 500',
+          r'ROUND($V{__nagg1}, 2)',
+          r'$V{__nagg0}',
+          r'MAX($F{x}, 2)',
+        ],
+        reason: 'the same total has one name');
+    expect(prepared.aggs.map((a) => a.calculation),
+        <JetCalculation>[JetCalculation.sum, JetCalculation.max]);
+  });
 }

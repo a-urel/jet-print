@@ -14,7 +14,9 @@ library;
 
 import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
+import '../../domain/column_bands.dart';
 import '../../domain/column_layout.dart';
+import '../../domain/detail_scope.dart';
 import '../../domain/elements/image_element.dart';
 import '../../domain/elements/image_source.dart';
 import '../../domain/elements/text_element.dart';
@@ -57,13 +59,15 @@ import 'band_measurer.dart';
 import 'page_eval_context.dart';
 
 /// One open group instance during pagination: its [name], nesting [level]
-/// (outermost = 0), the [headers] measured at its open (for reprint), and its
-/// [reprint] flag (008b).
+/// (outermost = 0), the [headers] measured at its open (for reprint), its
+/// [reprint] flag (008b), and, for a nested list's group, the index just past
+/// its last band. A root group has no [end]: the bands that follow close it.
 typedef _OpenGroup = ({
   String name,
   int level,
   List<MeasuredBand> headers,
   bool reprint,
+  int? end,
 });
 
 /// The tallest page, in points, a [PageFormat.continuous] report should
@@ -71,6 +75,12 @@ typedef _OpenGroup = ({
 /// implementation limit ISO 32000-1 (Annex C) records for Acrobat — so a taller
 /// roll page renders, but with a warning.
 const double _kMaxContinuousPageExtent = 14400;
+
+/// How far, in points, the bands of a `keepTogether` group may add up past the
+/// space they fill and still count as fitting it. Fractional heights that fill
+/// a page exactly on paper can miss it by a rounding error; no reader can see a
+/// millionth of a point.
+const double _kKeepTogetherTolerance = 1e-6;
 
 /// A [PageFormat.continuous] page as the boundary pass fitted it: the [page]
 /// grown to its content and the [bodyBottom] its footer hangs from.
@@ -84,6 +94,10 @@ typedef _Span = ({String name, int level, int openIndex});
 /// One body-band placement decided by the boundary pass: the measured [band] at
 /// page-absolute (`[x]`, `[y]`). Frame construction replays these on demand.
 typedef _PlacedBand = ({MeasuredBand band, double x, double y});
+
+/// One band of page furniture and the left edge of each place it prints at: one
+/// for most, one per column for a column header or footer (decision 0014).
+typedef _Furniture = ({Band band, List<double> lefts});
 
 /// The result of a layout: the paginated [pages] and collected [diagnostics].
 class LayoutResult {
@@ -113,14 +127,14 @@ class LazyLayout {
     required ElementRendererRegistry renderers,
     required RenderContext ctx,
     required JetFunctionRegistry functions,
-    required List<Band> headers,
-    required List<Band> footers,
+    required List<_Furniture> headers,
+    required List<_Furniture> footers,
+    required _Furniture? background,
     required Map<String, Expression> chromeExprs,
     required Set<String> chromeParseFailed,
     required Set<String> chromeFlagged,
     required Map<String, JetValue> params,
     required List<Map<String, JetValue>> pageVariables,
-    required double left,
     required double top,
     required double bodyBottom,
     required Map<String, String> groupNames,
@@ -135,12 +149,12 @@ class LazyLayout {
         _functions = functions,
         _headers = headers,
         _footers = footers,
+        _background = background,
         _chromeExprs = chromeExprs,
         _chromeParseFailed = chromeParseFailed,
         _chromeFlagged = chromeFlagged,
         _params = params,
         _pageVariables = pageVariables,
-        _left = left,
         _top = top,
         _bodyBottom = bodyBottom,
         _groupNames = groupNames,
@@ -154,8 +168,13 @@ class LazyLayout {
   final ElementRendererRegistry _renderers;
   final RenderContext _ctx;
   final JetFunctionRegistry _functions;
-  final List<Band> _headers;
-  final List<Band> _footers;
+
+  /// The bands above the body, top down: page header, then column header.
+  final List<_Furniture> _headers;
+
+  /// The bands below the body, top down: column footer, then page footer.
+  final List<_Furniture> _footers;
+  final _Furniture? _background;
   final Map<String, Expression> _chromeExprs;
   final Set<String> _chromeParseFailed;
   final Set<String> _chromeFlagged;
@@ -165,7 +184,6 @@ class LazyLayout {
   /// Settled by the boundary pass, so that any page can be built alone. Every
   /// page has the same names.
   final List<Map<String, JetValue>> _pageVariables;
-  final double _left;
   final double _top;
   final double _bodyBottom;
   final TextMeasurer _measurer;
@@ -241,6 +259,7 @@ class LazyLayout {
         }
         el = out;
       }
+      fb.printable = el.printable;
       _renderers.rendererFor(el).emit(
             el,
             _ctx,
@@ -253,6 +272,7 @@ class LazyLayout {
             fb,
           );
     }
+    fb.printable = true;
   }
 
   /// Per-page chrome substitution (008c). Render follows null-propagation:
@@ -370,9 +390,34 @@ class LazyLayout {
     ].join(' and ');
   }
 
-  /// Builds page [index]'s frame: the boundary pass's body placements in
-  /// order, then the page header/footer chrome with this page's substitution —
-  /// the identical primitive order the eager pass produced before 011.
+  /// Places [furniture] with its top at [y] on page [pageNumber], unless it is
+  /// hidden there.
+  ///
+  /// A hidden band still reserves its height, which is the caller's to add: the
+  /// body's capacity was fixed by the boundary pass, before any page was known.
+  void _placeFurniture(
+      _Furniture furniture, double y, int pageNumber, FrameBuilder fb) {
+    final Band band = furniture.band;
+    if (!_furnitureVisible(band.visible, band.id, pageNumber)) return;
+    final List<({ReportElement element, JetRect bounds})> boxes =
+        <({ReportElement element, JetRect bounds})>[
+      for (final ReportElement el in band.elements)
+        if (_furnitureVisible(el.visible, el.id, pageNumber))
+          (element: _substitute(el, pageNumber), bounds: el.bounds),
+    ];
+    for (final double x in furniture.lefts) {
+      _place(boxes, x, y, fb,
+          pageNumber: pageNumber,
+          bandType: band.type,
+          bandName: null,
+          fields: const <String, JetValue>{},
+          variables: const <String, JetValue>{});
+    }
+  }
+
+  /// Builds page [index]'s frame: the background band and the watermark, the
+  /// boundary pass's body placements in order, then the page and column
+  /// header/footer chrome with this page's substitution (decision 0014).
   ///
   /// On page 0 only: if a title band is present, it is rendered at [_top]
   /// (above the page header), and the page-header chrome is shifted down by
@@ -385,13 +430,19 @@ class LazyLayout {
     final _FittedPage? fitted = _fitted?[index];
     final PageFormat page = fitted?.page ?? _page;
     final FrameBuilder fb = FrameBuilder(page);
+    final int pageNumber = index + 1;
+
+    // The bottom of the z-order is the background, then the watermark: a filled
+    // background must not hide the mark.
+    final _Furniture? background = _background;
+    if (background != null) _placeFurniture(background, _top, pageNumber, fb);
 
     final Watermark? wmDef = _watermark;
     final FramePrimitive? wm = wmDef == null
         ? null
         : _watermarkByHeight.putIfAbsent(
             page.height, () => buildWatermarkPrimitive(wmDef, page, _measurer));
-    if (wm != null) fb.add(wm); // bottom of z-order: painted behind content
+    if (wm != null) fb.add(wm);
 
     // On page 0, detect the title band so the page-header chrome can be
     // shifted below it.  titleShift is 0 on every other page (or when there
@@ -421,52 +472,15 @@ class LazyLayout {
           fields: placed.band.source.fields,
           variables: placed.band.source.variables);
     }
-    final int pageNumber = index + 1;
     double y = _top + titleShift;
-    // A hidden furniture band still reserves its height: the body's capacity
-    // was fixed by the boundary pass, before any page was known.
-    for (final Band h in _headers) {
-      if (!_furnitureVisible(h.visible, h.id, pageNumber)) {
-        y += h.height;
-        continue;
-      }
-      _place(
-          <({ReportElement element, JetRect bounds})>[
-            for (final ReportElement el in h.elements)
-              if (_furnitureVisible(el.visible, el.id, pageNumber))
-                (element: _substitute(el, pageNumber), bounds: el.bounds),
-          ],
-          _left,
-          y,
-          fb,
-          pageNumber: pageNumber,
-          bandType: h.type,
-          bandName: null,
-          fields: const <String, JetValue>{},
-          variables: const <String, JetValue>{});
-      y += h.height;
+    for (final _Furniture h in _headers) {
+      _placeFurniture(h, y, pageNumber, fb);
+      y += h.band.height;
     }
     y = fitted?.bodyBottom ?? _bodyBottom;
-    for (final Band f in _footers) {
-      if (!_furnitureVisible(f.visible, f.id, pageNumber)) {
-        y += f.height;
-        continue;
-      }
-      _place(
-          <({ReportElement element, JetRect bounds})>[
-            for (final ReportElement el in f.elements)
-              if (_furnitureVisible(el.visible, el.id, pageNumber))
-                (element: _substitute(el, pageNumber), bounds: el.bounds),
-          ],
-          _left,
-          y,
-          fb,
-          pageNumber: pageNumber,
-          bandType: f.type,
-          bandName: null,
-          fields: const <String, JetValue>{},
-          variables: const <String, JetValue>{});
-      y += f.height;
+    for (final _Furniture f in _footers) {
+      _placeFurniture(f, y, pageNumber, fb);
+      y += f.band.height;
     }
     return fb.build();
   }
@@ -555,22 +569,36 @@ class ReportLayouter {
 
     final PageTotals? pageTotals = filled.pageTotals;
     final PageFurniture furniture = pageTotals?.furniture ?? def.furniture;
-    final List<Band> headers = <Band>[
-      if (furniture.pageHeader != null) furniture.pageHeader!,
+    final ColumnLayout? grid = multiColumnLayout(def);
+    final List<double> once = <double>[left];
+    final List<double> perColumn = <double>[
+      for (int c = 0; c < (grid?.columnCount ?? 1); c++)
+        left + c * ((grid?.columnWidth ?? 0) + (grid?.columnSpacing ?? 0)),
     ];
-    final List<Band> footers = <Band>[
-      if (furniture.pageFooter != null) furniture.pageFooter!,
+    final List<_Furniture> headers = <_Furniture>[
+      if (furniture.pageHeader case final Band band) (band: band, lefts: once),
+      if (furniture.columnHeader case final Band band)
+        (band: band, lefts: perColumn),
     ];
+    final List<_Furniture> footers = <_Furniture>[
+      if (furniture.columnFooter case final Band band)
+        (band: band, lefts: perColumn),
+      if (furniture.pageFooter case final Band band) (band: band, lefts: once),
+    ];
+    final _Furniture? background = switch (furniture.background) {
+      final Band band => (band: band, lefts: once),
+      null => null,
+    };
     final Set<String> pageVariableNames = <String>{
       ...kPageScopedVariables,
       for (int i = 0; i < (pageTotals?.tracks.length ?? 0); i++)
         for (final PageTotalSpan span in PageTotalSpan.values)
           PageAggregate.nameFor(i, span),
     };
-    double sumHeight(List<Band> bands) {
+    double sumHeight(List<_Furniture> bands) {
       double h = 0;
-      for (final Band b in bands) {
-        h += b.height;
+      for (final _Furniture f in bands) {
+        h += f.band.height;
       }
       return h;
     }
@@ -588,24 +616,16 @@ class ReportLayouter {
           'overlaps and body bands overflow');
     }
 
-    // Reserved furniture slots are not laid out yet (008b) — flag once each.
-    for (final (BandType, Band?) slot in <(BandType, Band?)>[
-      (BandType.columnHeader, def.furniture.columnHeader),
-      (BandType.columnFooter, def.furniture.columnFooter),
-      (BandType.background, def.furniture.background),
-    ]) {
-      if (slot.$2 != null) {
-        diagnostics
-            .info('${slot.$1.name} bands are not laid out in 008a; ignored');
-      }
-    }
-
     // Compile-and-classify chrome text expressions ONCE (008c §5).
     final Map<String, Expression> chromeExprs = <String, Expression>{};
     final Set<String> chromeParseFailed = <String>{};
     final Set<String> chromeFlagged = <String>{};
-    for (final Band band in <Band>[...headers, ...footers]) {
-      for (final ReportElement el in band.elements) {
+    for (final _Furniture f in <_Furniture>[
+      ...headers,
+      ...footers,
+      if (background != null) background,
+    ]) {
+      for (final ReportElement el in f.band.elements) {
         if (el is TextElement && el.expression != null) {
           final Expression expr;
           try {
@@ -673,19 +693,17 @@ class ReportLayouter {
       for (final GroupLevel g in filled.syntheticGroups) g.id,
     };
 
-    // Scoped to definitionGroups, not the unioned groups: its only consumer
-    // is the exemption loop below, which is itself scoped to definitionGroups
-    // (a synthetic group's header lives in the band stream, never on
-    // GroupLevel.header, so it could never appear in this set anyway).
-    final Set<String> groupsWithHeader = <String>{
-      for (final GroupLevel g in definitionGroups)
-        if (g.header != null) g.id,
-    };
-    // Synthetic groups carry their header bands in the stream, not in the
-    // model.
-    for (final GroupLevel g in definitionGroups) {
-      if ((g.keepTogether || g.reprintHeaderOnEachPage) &&
-          !groupsWithHeader.contains(g.id)) {
+    // The groups of nested lists are not among [groups]: their ids are absent
+    // from the tables above, so the band stream never opens or closes one.
+    // Fill says where each begins and ends (decision 0015).
+    final List<GroupLevel> nestedLevels = _nestedGroupsOf(def.body.root);
+    // Synthetic groups are left out: they carry their header bands in the
+    // stream, not in the model.
+    for (final GroupLevel g in <GroupLevel>[
+      ...definitionGroups,
+      ...nestedLevels,
+    ]) {
+      if ((g.keepTogether || g.reprintHeaderOnEachPage) && g.header == null) {
         diagnostics.info(
             'group "${g.name}" sets keepTogether/reprintHeaderOnEachPage but '
             'has no group-header band; the flag has no effect');
@@ -744,14 +762,43 @@ class ReportLayouter {
       for (final MeasuredBand mb in measured) {
         cum.add(cum.last + mb.height);
       }
-      final Map<int, double> keepExtent = <int, double>{};
+      // By the index of its opening header: how tall a kept group is, and the
+      // index just past its last band.
+      final Map<int, ({double extent, int end})> keepExtent =
+          <int, ({double extent, int end})>{};
       final Set<int> startNewPageAt = <int>{};
+      // By the first of the outer headers that open together with such headers:
+      // those headers. Their break goes there when all fit on the new page.
+      final Map<int, List<int>> startNewPageAbove = <int, List<int>>{};
       final Set<String> seenStartNewPageGroup = <String>{};
       final List<_Span> spanStack = <_Span>[];
       void finalizeSpan(_Span s, int exitIndex) {
         if (groupById[s.name]!.keepTogether) {
-          keepExtent[s.openIndex] = cum[exitIndex] - cum[s.openIndex];
+          keepExtent[s.openIndex] =
+              (extent: cum[exitIndex] - cum[s.openIndex], end: exitIndex);
         }
+      }
+
+      /// The first of the outer groups' headers directly above the header at
+      /// [k], or [k] itself. Those opened together with it, so a page that
+      /// starts for the inner group starts above them all. A crosstab's own
+      /// groups are not authored levels, and keep their break.
+      int outermostHeaderAt(int k) {
+        int first = k;
+        int level = levelOf[filled.bands[k].group]!;
+        if (level >= definitionGroups.length) return k;
+        while (first > 0) {
+          final FilledBand above = filled.bands[first - 1];
+          final int? outer = levelOf[above.group];
+          if (above.type != BandType.groupHeader ||
+              outer == null ||
+              outer >= level) {
+            break;
+          }
+          first--;
+          level = outer;
+        }
+        return first;
       }
 
       String? spanPrevHeader;
@@ -770,6 +817,8 @@ class ReportLayouter {
           if (groupById[band.group]!.startNewPage &&
               !seenStartNewPageGroup.add(band.group!)) {
             startNewPageAt.add(k);
+            final int first = outermostHeaderAt(k);
+            if (first < k) (startNewPageAbove[first] ??= <int>[]).add(k);
           }
           while (spanStack.isNotEmpty && spanStack.last.level >= level) {
             finalizeSpan(spanStack.removeLast(), k);
@@ -795,11 +844,62 @@ class ReportLayouter {
         finalizeSpan(spanStack.removeLast(), filled.bands.length);
       }
 
+      // By the index of its header: each nested list's group, and its level. It
+      // counts on from the root groups, and a list within a list from the
+      // groups it prints in, so that a deeper group always has a higher one.
+      final Map<int, NestedGroupSpan> nestedAt = <int, NestedGroupSpan>{};
+      final Map<int, int> nestedLevelAt = <int, int>{};
+      final List<int> enclosingEnds = <int>[];
+      for (final NestedGroupSpan span in filled.nestedGroups) {
+        while (enclosingEnds.isNotEmpty && enclosingEnds.last <= span.start) {
+          enclosingEnds.removeLast();
+        }
+        nestedAt[span.start] = span;
+        nestedLevelAt[span.start] = groups.length + enclosingEnds.length;
+        enclosingEnds.add(span.end);
+        final int? pageStart = span.pageStart;
+        if (pageStart != null) {
+          startNewPageAt.add(span.start);
+          if (pageStart < span.start) {
+            (startNewPageAbove[pageStart] ??= <int>[]).add(span.start);
+          }
+        }
+        if (span.level.keepTogether) {
+          keepExtent[span.start] =
+              (extent: cum[span.end] - cum[span.start], end: span.end);
+        }
+      }
+
+      /// The level of the group whose header is at [i], or -1 when that band is
+      /// no group header.
+      int headerLevelAt(int i) {
+        final FilledBand band = filled.bands[i];
+        if (band.type != BandType.groupHeader) return -1;
+        return nestedLevelAt[i] ?? levelOf[band.group] ?? -1;
+      }
+
+      /// Whether the header at [i] repeats on the pages its group runs over.
+      bool repeatsHeaderAt(int i) =>
+          (nestedAt[i]?.level ?? groupById[filled.bands[i].group]!)
+              .reprintHeaderOnEachPage;
+
+      /// Whether the band at [i] is the header of a group with another one
+      /// inside it.
+      bool isOuterHeader(int i) {
+        final NestedGroupSpan? nested = nestedAt[i];
+        if (nested != null) return nested.hasInner;
+        final int level = headerLevelAt(i);
+        return level >= 0 && level < definitionGroups.length - 1;
+      }
+
       final List<_OpenGroup> openStack = <_OpenGroup>[];
       final List<List<_PlacedBand>> linearPlans = <List<_PlacedBand>>[
         <_PlacedBand>[]
       ];
       double cursorY = bodyTop;
+      // Bands before this index belong to a kept group that fits this page, so
+      // a rounding error must not send the last of them to the next one.
+      int keptUntil = 0;
 
       void reEmitHeaders() {
         for (final _OpenGroup g in openStack) {
@@ -815,13 +915,99 @@ class ReportLayouter {
         bodyEnds.add(cursorY);
         linearPlans.add(<_PlacedBand>[]);
         cursorY = bodyTop;
+        keptUntil = 0;
         reEmitHeaders();
+      }
+
+      /// The height of the headers a page break would repeat now.
+      double repeatedHeight() {
+        double height = 0;
+        for (final _OpenGroup g in openStack) {
+          if (!g.reprint) continue;
+          for (final MeasuredBand hmb in g.headers) {
+            height += hmb.height;
+          }
+        }
+        return height;
+      }
+
+      /// Whether a page that starts with the header at [first] has room for the
+      /// header at [last] too, and for its group when `keepTogether` holds it.
+      bool startsTogether(int first, int last) {
+        if (continuous) return true;
+        double repeated = repeatedHeight();
+        double y = bodyTop + repeated;
+        for (int j = first; j <= last; j++) {
+          final double height = measured[j].height;
+          if (j > first) {
+            final double? kept = keepExtent[j]?.extent;
+            final bool moves = kept != null &&
+                kept <= bodyCapacity - repeated + _kKeepTogetherTolerance;
+            if (moves
+                ? y + kept > bodyBottom + _kKeepTogetherTolerance
+                : y + height > bodyBottom) {
+              return false;
+            }
+          }
+          y += height;
+          if (repeatsHeaderAt(j)) {
+            repeated += height;
+          }
+        }
+        return true;
+      }
+
+      /// Whether the header at [i], of a group with another one inside it,
+      /// would end this page with nothing of the inner group below it, and a
+      /// page break before it would bring the two together.
+      ///
+      /// Only the headers of outer groups are looked at. The innermost group's
+      /// header may still be the last band of a page, as may the header of a
+      /// report's only group; so may one that `startNewPage` parts from what
+      /// follows, since that break is asked for.
+      bool strandsOuterHeader(int i) {
+        // The groups that are open here enclose the one that opens at [i].
+        double repeated = repeatedHeight();
+        double here = cursorY;
+        double fresh = bodyTop + repeated;
+        int outer = -1;
+        for (int j = i; j < filled.bands.length; j++) {
+          final FilledBand band = filled.bands[j];
+          final int level = headerLevelAt(j);
+          if (j > i) {
+            final bool follows = band.type == BandType.groupHeader
+                ? level < 0 || level > outer
+                : band.type != BandType.groupFooter &&
+                    band.type != BandType.summary &&
+                    band.type != BandType.noData;
+            if (!follows || startNewPageAt.contains(j)) return false;
+            final double? kept = keepExtent[j]?.extent;
+            final bool moves = kept != null &&
+                kept <= bodyCapacity - repeated + _kKeepTogetherTolerance;
+            final double need = moves ? kept : measured[j].height;
+            final double limit =
+                moves ? bodyBottom + _kKeepTogetherTolerance : bodyBottom;
+            if (here + need > limit) return fresh + need <= limit;
+          }
+          if (!isOuterHeader(j)) return false;
+          outer = level;
+          here += measured[j].height;
+          fresh += measured[j].height;
+          if (repeatsHeaderAt(j)) {
+            repeated += measured[j].height;
+          }
+        }
+        return false;
       }
 
       String? prevHeaderGroup;
       for (int i = 0; i < filled.bands.length; i++) {
         final FilledBand band = filled.bands[i];
         final MeasuredBand mb = measured[i];
+        final NestedGroupSpan? nested = nestedAt[i];
+        while (openStack.isNotEmpty && (openStack.last.end ?? i + 1) <= i) {
+          openStack.removeLast();
+        }
         final bool isGroupBand = (band.type == BandType.groupHeader ||
                 band.type == BandType.groupFooter) &&
             band.group != null &&
@@ -853,35 +1039,58 @@ class ReportLayouter {
           openStack.clear();
         }
 
+        // An inner group's break is taken above the outer headers when the new
+        // page holds them both, and then not a second time at its own header.
+        for (final int inner in startNewPageAbove[i] ?? const <int>[]) {
+          if (!startsTogether(i, inner)) break;
+          startNewPageAt
+            ..remove(inner)
+            ..add(i);
+        }
         if (startNewPageAt.contains(i) && cursorY > bodyTop) {
-          while (openStack.isNotEmpty && openStack.last.level >= level) {
-            openStack.removeLast();
+          if (nested == null) {
+            while (openStack.isNotEmpty && openStack.last.level >= level) {
+              openStack.removeLast();
+            }
           }
           breakPage();
-          sectionStarts.add(linearPlans.length - 1);
+          // A nested list lies within one record, so its pages stay in one
+          // section (decision 0015, point 7).
+          if (nested == null) sectionStarts.add(linearPlans.length - 1);
         }
 
         bool broke = false;
         if (!continuous && keepExtent.containsKey(i)) {
-          final double extent = keepExtent[i]!;
-          double repeatedOuter = 0;
-          for (final _OpenGroup g in openStack) {
-            if (!g.reprint) continue;
-            for (final MeasuredBand hmb in g.headers) {
-              repeatedOuter += hmb.height;
+          final (:double extent, :int end) = keepExtent[i]!;
+          final double fresh = bodyCapacity - repeatedHeight();
+          if (extent <= fresh + _kKeepTogetherTolerance) {
+            if (cursorY + extent > bodyBottom + _kKeepTogetherTolerance &&
+                cursorY > bodyTop) {
+              breakPage();
+              broke = true;
             }
+            if (end > keptUntil) keptUntil = end;
           }
-          final double fresh = bodyCapacity - repeatedOuter;
-          if (extent <= fresh &&
-              cursorY + extent > bodyBottom &&
-              cursorY > bodyTop) {
-            breakPage();
-            broke = true;
-          }
+        }
+        // A run of outer headers is looked at once, from its first one.
+        if (!continuous &&
+            !broke &&
+            i >= keptUntil &&
+            isOuterHeader(i) &&
+            !(i > 0 &&
+                isOuterHeader(i - 1) &&
+                headerLevelAt(i - 1) < headerLevelAt(i)) &&
+            cursorY > bodyTop &&
+            strandsOuterHeader(i)) {
+          breakPage();
+          broke = true;
         }
         if (!continuous &&
             !broke &&
-            cursorY + mb.height > bodyBottom &&
+            cursorY + mb.height >
+                (i < keptUntil
+                    ? bodyBottom + _kKeepTogetherTolerance
+                    : bodyBottom) &&
             cursorY > bodyTop) {
           breakPage();
         }
@@ -893,7 +1102,15 @@ class ReportLayouter {
         pageOfBand.add(linearPlans.length - 1);
         cursorY += mb.height;
 
-        if (band.type == BandType.groupHeader && isGroupBand) {
+        if (nested != null) {
+          openStack.add((
+            name: nested.level.id,
+            level: nestedLevelAt[i]!,
+            headers: <MeasuredBand>[mb],
+            reprint: nested.level.reprintHeaderOnEachPage,
+            end: nested.end,
+          ));
+        } else if (band.type == BandType.groupHeader && isGroupBand) {
           if (continuesHeaderRun) {
             openStack.last.headers.add(mb);
           } else {
@@ -903,6 +1120,7 @@ class ReportLayouter {
               level: level,
               headers: <MeasuredBand>[mb],
               reprint: groupById[band.group]!.reprintHeaderOnEachPage,
+              end: null,
             ));
           }
         } else if (band.type == BandType.groupFooter && isGroupBand) {
@@ -958,6 +1176,7 @@ class ReportLayouter {
       functions: _functions,
       headers: headers,
       footers: footers,
+      background: background,
       chromeExprs: chromeExprs,
       chromeParseFailed: chromeParseFailed,
       chromeFlagged: chromeFlagged,
@@ -968,10 +1187,10 @@ class ReportLayouter {
         pageOfBand: pageOfBand,
         tracks: pageTotals?.tracks ?? const <PageTotalTrack>[],
       ),
-      left: left,
       top: top,
       bodyBottom: bodyBottom,
       groupNames: <String, String>{
+        for (final GroupLevel g in nestedLevels) g.id: g.name,
         for (final GroupLevel g in groups) g.id: g.name,
       },
       measurer: _measurer,
@@ -980,6 +1199,15 @@ class ReportLayouter {
       watermark: _resolveWatermark(def, filled.params, diagnostics),
     );
   }
+
+  /// The groups of every nested list below [scope], at any depth.
+  static List<GroupLevel> _nestedGroupsOf(DetailScope scope) => <GroupLevel>[
+        for (final ScopeNode node in scope.children)
+          if (node is NestedScope) ...<GroupLevel>[
+            ...node.scope.groups,
+            ..._nestedGroupsOf(node.scope),
+          ],
+      ];
 
   /// What each page's furniture can read beyond the page number: its place in
   /// its section, and every page aggregate over this page, up to its end and

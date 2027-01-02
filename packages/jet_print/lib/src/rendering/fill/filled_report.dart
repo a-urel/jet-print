@@ -81,6 +81,40 @@ class FilledBand {
       '${group == null ? '' : ' [$group]'}, ${elements.length} elements)';
 }
 
+/// Where one group of a nested list begins and ends in [FilledReport.bands]
+/// (decision 0015).
+///
+/// The bands alone do not say it. A root group runs until the next band of its
+/// level or the summary, but any band can follow a nested one: its list's
+/// footer, another list, the next order.
+class NestedGroupSpan {
+  /// Creates a span over the bands from [start] up to, not including, [end].
+  const NestedGroupSpan({
+    required this.level,
+    required this.start,
+    required this.end,
+    required this.hasInner,
+    required this.pageStart,
+  });
+
+  /// The group this is one instance of.
+  final GroupLevel level;
+
+  /// The index of the group's header band.
+  final int start;
+
+  /// The index after the group's last band.
+  final int end;
+
+  /// Whether its list has another group inside this one.
+  final bool hasInner;
+
+  /// Where the page this group starts begins: at the outermost header that opened
+  /// on the same record, or [start] when that is its own. Null when it starts
+  /// none, as on the first record of a list.
+  final int? pageStart;
+}
+
 /// The full resolved report: a [page] and an ordered list of [bands].
 class FilledReport {
   /// Creates a filled report.
@@ -90,9 +124,11 @@ class FilledReport {
     Map<String, JetValue> params = const <String, JetValue>{},
     List<GroupLevel> syntheticGroups = const <GroupLevel>[],
     this.pageTotals,
+    List<NestedGroupSpan> nestedGroups = const <NestedGroupSpan>[],
   })  : bands = List<FilledBand>.unmodifiable(bands),
         params = Map<String, JetValue>.unmodifiable(params),
-        syntheticGroups = List<GroupLevel>.unmodifiable(syntheticGroups);
+        syntheticGroups = List<GroupLevel>.unmodifiable(syntheticGroups),
+        nestedGroups = List<NestedGroupSpan>.unmodifiable(nestedGroups);
 
   /// The page the report lays out onto.
   final PageFormat page;
@@ -115,6 +151,11 @@ class FilledReport {
   /// The inputs of the page header's and footer's aggregates, or null when they
   /// have none. Excluded from `==`/`hashCode` like [syntheticGroups].
   final PageTotals? pageTotals;
+
+  /// Every group a nested list printed with a header, in band order and so the
+  /// outer before the inner. Excluded from `==`/`hashCode` like
+  /// [syntheticGroups].
+  final List<NestedGroupSpan> nestedGroups;
 
   @override
   bool operator ==(Object other) =>

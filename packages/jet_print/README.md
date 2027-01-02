@@ -27,8 +27,8 @@ themselves.
 - **What you design is what prints.** The canvas, the preview, page thumbnails,
   PDF and PNG are all drawn from the same recorded page, so they cannot
   disagree.
-- **Bands and groups.** Title, page header and footer, detail, group
-  header/footer and summary bands; nested master–detail lists; multi-column
+- **Bands and groups.** Title, page header and footer, column header and
+  footer, detail, group header/footer, summary and background bands; nested master–detail lists; multi-column
   label sheets.
 - **Expressions and totals.** `$F{field}`, `$P{parameter}` and
   `$V{PAGE_NUMBER}` references, functions, and `SUM`/`AVG`/`COUNT`/`MIN`/`MAX`
@@ -101,7 +101,6 @@ const ReportDefinition greetingsReport = ReportDefinition(
             TextElement(
               id: 'greeting',
               bounds: JetRect(x: 0, y: 0, width: 300, height: 20),
-              text: '', // replaced per row by the expression
               expression: r'"Hello, " + $F{name} + "!"',
             ),
           ],
@@ -109,6 +108,22 @@ const ReportDefinition greetingsReport = ReportDefinition(
       ],
     ),
   ),
+);
+```
+
+A report that is only a detail band, without a title, needs one constructor:
+
+```dart
+final ReportDefinition namesReport = ReportDefinition.singleBand(
+  name: 'Names',
+  height: 20,
+  elements: const <ReportElement>[
+    TextElement(
+      id: 'name',
+      bounds: JetRect(x: 0, y: 0, width: 300, height: 16),
+      expression: r'$F{name}',
+    ),
+  ],
 );
 ```
 
@@ -282,7 +297,6 @@ GroupLevel(
       TextElement(
         id: 'regionName',
         bounds: JetRect(x: 0, y: 0, width: 200, height: 20),
-        text: '',
         expression: r'$F{region}',
         style: JetTextStyle(weight: JetFontWeight.bold),
       ),
@@ -296,34 +310,41 @@ GroupLevel(
       TextElement(
         id: 'subtotal',
         bounds: JetRect(x: 300, y: 0, width: 100, height: 20),
-        text: '',
         expression: r'SUM($F{amount})',
-        format: '#,##0.00',
+        format: JetFormatPatterns.decimal,
       ),
     ],
   ),
 ),
 ```
 
+`JetFormatPatterns.decimal` prints `1,234.50`, with the separators of
+`RenderOptions.locale`. `JetFormatPatterns.currency` adds the currency, which
+`RenderOptions.currencySymbol` names.
+
 An aggregate (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`) totals the rows of the band
 it sits in. These bands compute one:
 
 - the **summary band**, over every row of the report;
-- the **header or footer of a group** in the report's top-level scope, over
-  that group's rows;
+- the **header or footer of a group**, over that group's rows;
 - the **footer of a nested scope**, such as an order's lines, over that scope's
   rows;
-- the **page header and footer**, over the rows on that page.
+- the **page header and footer**, over the rows on that page. So do the column
+  header and footer, except in a label grid with several columns, and the
+  background.
+
+A nested scope takes `groups` as the top-level scope does, so an invoice's lines
+can print by VAT rate with a subtotal each. Its rows must arrive ordered by the
+group's key.
 
 In all of them, an aggregate's argument can be an expression over several
-fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. Except in a nested
-scope's footer, the aggregate can also sit inside arithmetic or
-another function, as in `SUM($F{debit}) - SUM($F{credit})` or
-`ROUND(AVG($F{amount}), 2)`. In a nested scope's footer it must be the
-element's whole expression. Anywhere else, such as the title or a detail
-band, no aggregate is computed, and `validate` reports an element whose
-whole expression is one as an error. If the rows are not sorted by a group's
-key, render warns that the group prints more than once.
+fields of one row, as in `SUM($F{qty} * $F{unitPrice})`. The aggregate can also
+sit inside arithmetic or another function, as in
+`SUM($F{debit}) - SUM($F{credit})` or `ROUND(AVG($F{amount}), 2)`. Anywhere
+else, such as the title or a detail band, no aggregate is computed, and
+`validate` reports an element whose whole expression is one as an error. If the
+rows are not sorted by a group's key, render warns that the group prints more
+than once.
 
 In a group header, `SUM($F{amount})` is the whole group's total, already known
 when the header prints. A report variable there still has the value it had on the
@@ -332,13 +353,33 @@ group's first row, as every field does.
 In a page header or footer, `CARRIED(SUM($F{amount}))` is the total up to the end
 of the page and `BROUGHT(SUM($F{amount}))` the total before it: put the first in
 the footer and the second in the header, and the total is carried from page to
-page. Both start over where a group with `startNewPage` opens a page.
+page. Both start over where a group of the top-level scope with `startNewPage`
+opens a page. A page that a nested scope's group starts continues the count: an
+invoice with a page per VAT rate carries one total.
+
+The **column header and footer** print on every page, inside the page header and
+footer; in a label grid with several columns they print once over each column. The
+**background** prints on every page behind everything, and takes no room.
 
 Page numbers come from `$V{PAGE_NUMBER}` and `$V{PAGE_COUNT}` in a page header
 or footer. `$V{SECTION_PAGE_NUMBER}` and `$V{SECTION_PAGE_COUNT}` count within
 the pages of one such group instead. `JetPageVariables` has these names as
 constants.
 `validate(definition, schema: schema)` checks every binding before you render.
+
+## Print on pre-printed forms
+
+Three settings help when the paper already carries a form:
+
+- **Copies.** `RenderOptions(copies: [{'copyLabel': 'Original'}, {'copyLabel':
+  'Copy 1'}])` renders the report once per entry, with those parameter values,
+  into one document. The report prints the label with `{$P{copyLabel}}`.
+- **A scan as a guide.** An element with `printable: false` shows in the designer
+  and the preview, and is left out of the PDF, the PNG and the print job.
+- **The printer's own error.** `printReport(report, adjustment:
+  PrintAdjustment.mm(x: 2, y: -1.5))` moves what is printed 2 mm to the right and
+  1.5 mm up; `scale` shrinks or enlarges it. Keep one adjustment for each
+  printer in your app: the report does not store it. `toPdf` takes it too.
 
 ## What you can extend
 
@@ -351,7 +392,8 @@ Five seams are open to your app:
   PDF and print all draw with the same font files.
 - **Expression functions.** `RenderOptions.functions` takes your own
   `JetFunction`s, for what only your app can compute, such as a total in words:
-  `{INWORDS(SUM([total]))}`. Pass the same list to `JetReportDesigner.functions`
+  `{INWORDS(SUM([total]))}`, or a lookup, such as the name that belongs to a
+  group's key. Pass the same list to `JetReportDesigner.functions`
   or `JetReportWorkspace.functions`, so that the expression editor offers them.
   The report saves only the call, never the function.
 - **Elements as they print.** `RenderOptions.onElementPrint` is called for each

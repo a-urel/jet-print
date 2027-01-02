@@ -19,6 +19,7 @@ import '../expression/expression_exception.dart';
 import '../expression/host_functions.dart';
 import 'band.dart';
 import 'band_list.dart';
+import 'column_bands.dart';
 import 'column_layout.dart';
 import 'crosstab/crosstab.dart';
 import 'crosstab/crosstab_group.dart';
@@ -45,25 +46,27 @@ import 'watermark_expression.dart';
 /// * I1 unique ids (a group's id among them; its name may repeat — I2 is
 ///   retired, #100) · I3 parseable group keys ·
 ///   I4 record-blind furniture/title/summary/noData (no `$F{}`; in the
-///   summary, page header and page footer a field inside an inline aggregate call is folded, not bound,
-///   so only the fields outside every aggregate count) ·
+///   summary and page furniture a field inside an inline aggregate call is
+///   folded, not bound, so only the fields outside every aggregate count) ·
 ///   I5 band `type` consistent with its slot · I6 root/nested `collectionField`
 ///   rule — reported as **errors/warnings**.
-/// * I7 representable-but-not-yet-rendered shapes (per-scope grouping; multiple
-///   per-row bands) — reported as **info**.
+/// * I7 is retired (`docs/decisions/0015`): the shapes it named, groups and
+///   several per-row bands in a nested scope, print.
 /// * I8 inline aggregates (`SUM`/`AVG`/… top-level calls) appear only in the
-///   summary band, a root group header or footer, a nested-scope footer (a collection
-///   total), or the page header and footer (a page total); anywhere else is an error, because only those bands are
-///   expanded by the aggregate synthesizer. A scope `footer` is slot-checked
-///   (`groupFooter`) and is forbidden on the root (which has no collection).
+///   summary band, a group's header or footer, a nested-scope footer (a
+///   collection total), or the page furniture (a page total); anywhere else
+///   is an error, because only those bands compute one. A scope `footer` is
+///   slot-checked (`groupFooter`) and is forbidden on the root (which has no
+///   collection).
 /// * I9 report variables: each expression parses, names are unique and outside
 ///   the `__` namespace the aggregate synthesizer reserves, and a group-scoped
-///   variable resets on a group that exists, named by its id — reported as
+///   variable resets on a root group that exists, named by its id — reported as
 ///   **errors**.
-/// * I10 the reserved furniture slots (`columnHeader`, `columnFooter`,
-///   `background`) are not laid out, so a band in one is an **error**.
-/// * I11 `CARRIED` and `BROUGHT` wrap one aggregate, in the page header or
-///   footer; anything else is an **error**.
+/// * I10 an inline aggregate in the column header or footer of a label grid with
+///   several columns is an **error**: it would be the page's total under one
+///   column.
+/// * I11 `CARRIED` and `BROUGHT` wrap one aggregate, in the page furniture;
+///   anything else is an **error**.
 ///
 /// When [schema] is provided, an additional operand check is applied to each
 /// aggregate in a sink band: same-scope or unique-descend → no diagnostic;
@@ -175,9 +178,8 @@ List<Diagnostic> validate(ReportDefinition def,
     }
   }
 
-  // Inline aggregates are only computed in the summary band and root group
-  // headers and footers (the synthesizer expands only those). Flag an aggregate authored in
-  // any other band — it would never be computed and silently error at fill.
+  // Flag an aggregate authored in a band that computes none (I8): it would
+  // silently error at fill.
   void aggregateBand(Band? band, {required bool supported}) {
     if (band == null || supported) return;
     for (final ReportElement el in band.elements) {
@@ -286,12 +288,6 @@ List<Diagnostic> validate(ReportDefinition def,
       }
     }
 
-    // I7 — per-scope grouping is representable but not yet rendered.
-    if (!isRoot && scope.groups.isNotEmpty) {
-      out.add(Diagnostic(DiagnosticSeverity.info,
-          'per-scope grouping on scope "${scope.id}" is not yet rendered'));
-    }
-
     // I3 — group keys parse. A group is keyed by its id, claimed above like
     // every other id; its name is a display label and may repeat (#100).
     for (final GroupLevel g in scope.groups) {
@@ -304,23 +300,20 @@ List<Diagnostic> validate(ReportDefinition def,
       }
       slotBand(g.header, BandType.groupHeader);
       slotBand(g.footer, BandType.groupFooter);
-      // Only a ROOT group's bands are aggregate sinks (the header since decision
-      // 0012); a nested scope's groups are not expanded.
-      aggregateBand(g.header, supported: isRoot);
-      aggregateBand(g.footer, supported: isRoot);
-      // Schema-aware operand check for root groups (master scope fields).
-      if (isRoot && schema != null) {
-        checkOperands(g.header, schema.fields);
-        checkOperands(g.footer, schema.fields);
+      // Both bands are aggregate sinks at every level (decisions 0012, 0015)
+      // and total the rows of their own scope.
+      if (schema != null) {
+        final List<FieldDef> scopeFields =
+            fieldsInScopeForChain(schema, <DetailScope>[...chain, scope]);
+        checkOperands(g.header, scopeFields);
+        checkOperands(g.footer, scopeFields);
       }
     }
 
-    // Children: I5 per-row band type, I7 multiple per-row bands, recurse scopes.
-    int bandNodes = 0;
+    // Children: I5 per-row band type, recurse scopes.
     for (final ScopeNode node in scope.children) {
       switch (node) {
         case BandNode(band: final Band b):
-          bandNodes++;
           slotBand(b, BandType.detail);
           aggregateBand(b, supported: false);
         case NestedScope(scope: final DetailScope s):
@@ -344,12 +337,6 @@ List<Diagnostic> validate(ReportDefinition def,
               'this build'));
       }
     }
-    if (bandNodes > 1) {
-      out.add(Diagnostic(
-          DiagnosticSeverity.info,
-          'scope "${scope.id}" has $bandNodes per-row bands; multiple per-row '
-          'bands are not yet rendered'));
-    }
   }
 
   // Furniture (all record-blind).
@@ -358,24 +345,37 @@ List<Diagnostic> validate(ReportDefinition def,
   slotBand(def.furniture.pageFooter, BandType.pageFooter,
       isRecordBlind: true, aggregateSink: true);
 
-  // I10 — the reserved slots are not laid out, so a band in one is rejected
-  // whole (#96): one error, and none of the per-band checks above. Rejecting
-  // keeps a later implementation additive, since 0004's output promise covers
-  // only definitions validate accepts. The id still counts toward I1.
+  // I10 — in several columns a page's total would pass for the column's own, so
+  // a column header or footer carries none there (decision 0014).
+  final ColumnLayout? grid = multiColumnLayout(def);
   for (final (BandType slot, Band? band) in <(BandType, Band?)>[
     (BandType.columnHeader, def.furniture.columnHeader),
     (BandType.columnFooter, def.furniture.columnFooter),
-    (BandType.background, def.furniture.background),
   ]) {
-    if (band == null) continue;
-    claim(band.id);
-    out.add(Diagnostic(
-      DiagnosticSeverity.error,
-      'band "${band.id}" is in the ${slot.name} slot, which is reserved and '
-      'not laid out yet; remove it',
-      elementId: band.id,
-    ));
+    // A field inside a rejected total is not reported a second time.
+    slotBand(band, slot, isRecordBlind: true, aggregateSink: true);
+    if (band == null || grid == null) continue;
+    for (final ReportElement el in band.elements) {
+      if (_hasAggregate(el)) {
+        out.add(Diagnostic(
+          DiagnosticSeverity.error,
+          'element "${el.id}" uses an aggregate in band "${band.id}", which '
+          'prints over several columns; put the total in the page header or '
+          'footer',
+          elementId: el.id,
+        ));
+      }
+      if (el.bounds.x + el.bounds.width > grid.columnWidth) {
+        out.add(Diagnostic(
+            DiagnosticSeverity.warning,
+            'element "${el.id}" is wider than its column '
+            '(${grid.columnWidth} pt) and runs into the next one',
+            elementId: el.id));
+      }
+    }
   }
+  slotBand(def.furniture.background, BandType.background,
+      isRecordBlind: true, aggregateSink: true);
 
   if (def.furniture.watermark?.expression case final String source) {
     final String? problem = watermarkExpressionProblem(source);
@@ -390,11 +390,16 @@ List<Diagnostic> validate(ReportDefinition def,
     }
   }
 
-  // The page header and footer total their page's rows (decision 0011), and
-  // find an operand as the summary band does.
+  // The page furniture totals its page's rows (decision 0011), and finds an
+  // operand as the summary band does.
   if (schema != null) {
     checkOperands(def.furniture.pageHeader, schema.fields);
     checkOperands(def.furniture.pageFooter, schema.fields);
+    if (grid == null) {
+      checkOperands(def.furniture.columnHeader, schema.fields);
+      checkOperands(def.furniture.columnFooter, schema.fields);
+    }
+    checkOperands(def.furniture.background, schema.fields);
   }
   _validatePageTotals(def, out);
 
@@ -456,21 +461,46 @@ void _validateVariables(ReportDefinition def, List<Diagnostic> out) {
       // A reset names its group by id; a group's name is not a reference
       // (#100).
       if (ref == null || !groups.any((GroupLevel g) => g.id == ref)) {
+        // A nested list's groups end inside one main row, where a variable has
+        // one value (`docs/decisions/0015`, point 5).
+        final String? list = _nestedListGroupedBy(def.body.root, ref);
         out.add(Diagnostic(
             DiagnosticSeverity.error,
             'variable "${v.name}" resets on group "${ref ?? ''}", '
-            'which is not a group id of the report'));
+            '${list == null ? 'which is not a group id of the report' : 'which '
+                'groups the nested list "$list"; a variable follows the main '
+                "rows, so write the total into the group's header or footer "
+                'instead'}'));
       }
     }
   }
 }
 
-/// I11 — `CARRIED` and `BROUGHT` wrap one aggregate, in a page header or footer
+/// The id of the nested scope below [scope] that has the group [id], or null.
+String? _nestedListGroupedBy(DetailScope scope, String? id) {
+  for (final ScopeNode node in scope.children) {
+    if (node is! NestedScope) continue;
+    if (node.scope.groups.any((GroupLevel g) => g.id == id)) {
+      return node.scope.id;
+    }
+    final String? below = _nestedListGroupedBy(node.scope, id);
+    if (below != null) return below;
+  }
+  return null;
+}
+
+/// I11 — `CARRIED` and `BROUGHT` wrap one aggregate, in the page furniture
 /// (decision 0011). Anywhere else nothing computes them, and they print `!ERR`.
 void _validatePageTotals(ReportDefinition def, List<Diagnostic> out) {
   for (final Band b in bandsOf(def)) {
-    final bool furniture = identical(b, def.furniture.pageHeader) ||
-        identical(b, def.furniture.pageFooter);
+    final PageFurniture f = def.furniture;
+    final bool furniture = <Band?>[
+      f.pageHeader,
+      f.pageFooter,
+      f.columnHeader,
+      f.columnFooter,
+      f.background,
+    ].any((Band? slot) => identical(slot, b));
 
     void check(String owner, String id, String? source) {
       if (source == null) return;
@@ -723,6 +753,17 @@ void _validateCrosstab(
   }
 }
 
+/// Whether [el] prints an inline aggregate, wherever it sits in the expression.
+bool _hasAggregate(ReportElement el) {
+  final String? source = el is TextElement ? el.expression : null;
+  if (source == null) return false;
+  try {
+    return aggregatesIn(Expression.parse(source).root).isNotEmpty;
+  } on ExpressionException {
+    return false;
+  }
+}
+
 /// The data fields an element binds to (record-dependent). A malformed
 /// expression yields no field reference here (its parse failure surfaces via a
 /// group key or render diagnostic, not as a phantom binding).
@@ -797,8 +838,10 @@ void _validateColumns(ReportDefinition def, List<Diagnostic> out) {
     }
   }
 
-  final double headerH = def.furniture.pageHeader?.height ?? 0;
-  final double footerH = def.furniture.pageFooter?.height ?? 0;
+  final double headerH = (def.furniture.pageHeader?.height ?? 0) +
+      (def.furniture.columnHeader?.height ?? 0);
+  final double footerH = (def.furniture.pageFooter?.height ?? 0) +
+      (def.furniture.columnFooter?.height ?? 0);
   final double bodyCapacity = def.page.height -
       def.page.margins.top -
       def.page.margins.bottom -

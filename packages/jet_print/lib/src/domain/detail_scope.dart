@@ -76,8 +76,7 @@ final class CrosstabNode extends ScopeNode with ValueEquality {
 }
 
 /// An immutable data-iteration scope: the master/root (`collectionField` null)
-/// or a nested collection. Owns its [groups] (master-level on `root`) and an
-/// ordered list of [children].
+/// or a nested collection. Owns its [groups] and an ordered list of [children].
 class DetailScope with ValueEquality {
   /// Creates a scope identified by [id]. A non-null [collectionField] makes it a
   /// nested scope iterating that child collection.
@@ -96,8 +95,12 @@ class DetailScope with ValueEquality {
   /// The nested-collection field this scope iterates, or null for the root.
   final String? collectionField;
 
-  /// Group levels owned by this scope, outermost-first. (Rendered only on `root`
-  /// in this feature; per-scope grouping is representable but deferred.)
+  /// Group levels owned by this scope, outermost-first.
+  ///
+  /// They group this scope's own rows: the report's on the root, and on a nested
+  /// scope one parent record's, such as an invoice's lines by VAT rate. Those
+  /// start over with every parent record, and their rows must already be ordered
+  /// by [GroupLevel.key]. A `ReportVariable` can reset only on a root group.
   final List<GroupLevel> groups;
 
   /// Ordered, heterogeneous contents — per-row bands, nested scopes, and

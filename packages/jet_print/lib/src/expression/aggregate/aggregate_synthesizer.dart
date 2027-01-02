@@ -5,8 +5,8 @@
 ///
 /// Scope is inferred from the band: the **summary** band → report scope; a root
 /// **group header or footer** → that group. Only these master-scope bands are
-/// expanded; nested-collection aggregation is Phase B. Aggregates in
-/// any other band are left in place and flagged by validation, not expanded.
+/// expanded here; the bands of a nested list are `nested_footer.dart`'s.
+/// Aggregates in any other band are left in place and flagged by validation.
 ///
 /// Nested-field guard (Phase A): an aggregate over a field that lives in a
 /// nested collection (not the master row) is still expanded here, but the
@@ -22,6 +22,7 @@ import '../../data/aggregate_path.dart';
 import '../../data/field_def.dart';
 import '../../domain/band.dart';
 import '../../domain/bool_property.dart';
+import '../../domain/column_bands.dart';
 import '../../domain/elements/text_element.dart';
 import '../../domain/group_level.dart';
 import '../../domain/report_definition.dart';
@@ -109,6 +110,37 @@ ReportDefinition expandAggregates(ReportDefinition def) {
       root: def.body.root.copyWith(groups: groups),
     ),
   );
+}
+
+/// [band] with every inline aggregate in its texts rewritten to a `$V{name}`
+/// reference, each name obtained from [register] as in
+/// [_expandInlineAggregates]. An unparseable text is left as it is, and so is
+/// the band, identically, when nothing was lifted.
+Band liftBandAggregates(
+  Band band,
+  String? Function(JetCalculation calc, String inner) register,
+) {
+  bool changed = false;
+  final List<ReportElement> els = <ReportElement>[];
+  for (final ReportElement e in band.elements) {
+    if (e is TextElement && e.expression != null) {
+      final String expr = e.expression!;
+      try {
+        Expression.parse(expr);
+      } on ExpressionException {
+        els.add(e);
+        continue;
+      }
+      final String next = _expandInlineAggregates(expr, register);
+      if (next != expr) {
+        changed = true;
+        els.add(e.copyWith(expression: () => next));
+        continue;
+      }
+    }
+    els.add(e);
+  }
+  return changed ? band.copyWith(elements: els) : band;
 }
 
 /// Rewrites every inline aggregate call found anywhere in [expr] to a `$V{name}`
@@ -373,31 +405,8 @@ DescendantLift liftDescendantAggregates(
     };
   }
 
-  Band? rewriteBand(Band? band, VariableResetScope scope, String? group) {
-    if (band == null) return null;
-    bool changed = false;
-    final List<ReportElement> els = <ReportElement>[];
-    for (final ReportElement e in band.elements) {
-      if (e is TextElement && e.expression != null) {
-        final String expr = e.expression!;
-        try {
-          Expression.parse(expr);
-        } on ExpressionException {
-          els.add(e);
-          continue;
-        }
-        final String next =
-            _expandInlineAggregates(expr, registrar(scope, group));
-        if (next != expr) {
-          changed = true;
-          els.add(e.copyWith(expression: () => next));
-          continue;
-        }
-      }
-      els.add(e);
-    }
-    return changed ? band.copyWith(elements: els) : band;
-  }
+  Band? rewriteBand(Band? band, VariableResetScope scope, String? group) =>
+      band == null ? null : liftBandAggregates(band, registrar(scope, group));
 
   final Band? summary =
       rewriteBand(def.body.summary, VariableResetScope.report, null);
@@ -462,16 +471,16 @@ class PageAggregateLift {
   /// Creates a page-aggregate lift result.
   const PageAggregateLift(this.furniture, this.aggregates);
 
-  /// The furniture whose header and footer read the lifted names.
+  /// The furniture whose bands read the lifted names.
   final PageFurniture furniture;
 
   /// The aggregates to fold, in order of first appearance.
   final List<PageAggregate> aggregates;
 }
 
-/// Lifts every inline aggregate in [def]'s page header and footer, bare or
-/// wrapped in `CARRIED` / `BROUGHT`, in texts and in visibility conditions.
-/// Operands resolve against the main rows' [rootFields] as in the summary band.
+/// Lifts every inline aggregate in [def]'s page furniture, bare or wrapped in
+/// `CARRIED` / `BROUGHT`, in texts and in visibility conditions. Operands
+/// resolve against the main rows' [rootFields] as in the summary band.
 ///
 /// A `MIN` or `MAX` whose operand reads no field stays the scalar function it
 /// is, so `ROUND(MAX($P{a}), 0)` keeps its result. Pure.
@@ -548,13 +557,28 @@ PageAggregateLift liftPageAggregates(
         ],
       );
 
-  final Band? header = rewriteBand(def.furniture.pageHeader);
-  final Band? footer = rewriteBand(def.furniture.pageFooter);
+  // Under one of several columns a page's total would pass for the column's, so
+  // there an aggregate stays unresolved (decision 0014).
+  final bool inColumns = multiColumnLayout(def) != null;
+  final PageFurniture f = def.furniture;
+  final Band? pageHeader = rewriteBand(f.pageHeader);
+  final Band? pageFooter = rewriteBand(f.pageFooter);
+  final Band? columnHeader =
+      inColumns ? f.columnHeader : rewriteBand(f.columnHeader);
+  final Band? columnFooter =
+      inColumns ? f.columnFooter : rewriteBand(f.columnFooter);
+  final Band? background = rewriteBand(f.background);
   if (specs.isEmpty) {
-    return PageAggregateLift(def.furniture, const <PageAggregate>[]);
+    return PageAggregateLift(f, const <PageAggregate>[]);
   }
   return PageAggregateLift(
-    def.furniture.copyWith(pageHeader: () => header, pageFooter: () => footer),
+    f.copyWith(
+      pageHeader: () => pageHeader,
+      pageFooter: () => pageFooter,
+      columnHeader: () => columnHeader,
+      columnFooter: () => columnFooter,
+      background: () => background,
+    ),
     specs,
   );
 }

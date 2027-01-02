@@ -37,7 +37,7 @@ DetailScope _scopeOf(ScopeNode node) => switch (node) {
 
 void main() {
   group('v1 → v2 migration (lossless flat-bands → tree)', () {
-    test('every fixture migrates and re-stamps schemaVersion 2', () {
+    test('every fixture migrates and is stamped the version that holds it', () {
       for (final String name in <String>[
         'default',
         'invoice',
@@ -47,7 +47,9 @@ void main() {
         'furniture_reserved',
       ]) {
         final ReportDefinition def = _fixture(name);
-        expect(JetReportFormat.encodeDefinition(def)['schemaVersion'], 2,
+        // Its column bands and background print since 2.0.0 (decision 0014).
+        expect(JetReportFormat.encodeDefinition(def)['schemaVersion'],
+            name == 'furniture_reserved' ? 4 : 2,
             reason: name);
       }
     });
@@ -128,7 +130,8 @@ void main() {
       expect(def.body.root.children, hasLength(1));
     });
 
-    test('furniture_reserved: reserved slots map to reserved furniture', () {
+    test('furniture_reserved: column bands and background map to furniture',
+        () {
       final ReportDefinition def = _fixture('furniture_reserved');
       expect(def.furniture.background?.type, BandType.background);
       expect(def.furniture.columnHeader?.type, BandType.columnHeader);

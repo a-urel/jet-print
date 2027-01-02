@@ -30,8 +30,10 @@ import '../frame/primitive.dart';
 import '../paint/image_fit.dart';
 import '../paint/report_painter.dart';
 import '../text/font_registry.dart';
+import '../text/text_measurer.dart';
 import '../text/underline_metrics.dart';
 import 'pdf_cmap_runes.dart';
+import 'print_adjustment.dart';
 
 /// Paints [PageFrame]s into one PDF document; call [save] after the last page.
 ///
@@ -41,12 +43,16 @@ import 'pdf_cmap_runes.dart';
 /// origin PER DRAW CALL (`y' = pageHeight - y`) — never via a global negative
 /// CTM, which would mirror glyph outlines.
 class PdfPainter implements ReportPainter {
-  /// Creates a painter resolving font bytes via [fonts].
-  PdfPainter(FontRegistry fonts)
+  /// Creates a painter resolving font bytes via [fonts], which moves and scales
+  /// the content of every page by [adjustment].
+  PdfPainter(FontRegistry fonts,
+      {PrintAdjustment adjustment = PrintAdjustment.none})
       : _fonts = fonts,
+        _adjustment = adjustment,
         _document = _FixedIdPdfDocument();
 
   final FontRegistry _fonts;
+  final PrintAdjustment _adjustment;
   final PdfDocument _document;
 
   /// TTF programs already embedded, keyed by the registry's byte instance —
@@ -137,12 +143,21 @@ class PdfPainter implements ReportPainter {
       _document,
       pageFormat: PdfPageFormat(format.width, format.height),
     );
-    _graphics = page.getGraphics();
+    final PdfGraphics g = _graphics = page.getGraphics();
     _pageHeight = format.height;
+    final PrintAdjustment a = _adjustment;
+    if (a == PrintAdjustment.none) return;
+    // One matrix around the page, undone in endPage. PDF's origin is the bottom
+    // left, so keeping the top left corner in place lifts a shrunk page.
+    g.saveContext();
+    g.setTransform(Matrix4.identity()
+      ..translateByDouble(a.dx, _pageHeight * (1 - a.scale) - a.dy, 0, 1)
+      ..scaleByDouble(a.scale, a.scale, 1, 1));
   }
 
   @override
   void endPage() {
+    if (_adjustment != PrintAdjustment.none) _g.restoreContext();
     _graphics = null;
   }
 
@@ -170,6 +185,7 @@ class PdfPainter implements ReportPainter {
         final double dx = switch (p.style.align) {
           JetTextAlign.center => p.bounds.x + extra / 2,
           JetTextAlign.right => p.bounds.x + extra,
+          // Layout has already spaced the words of a justified line.
           JetTextAlign.left || JetTextAlign.justify => p.bounds.x,
         };
         // line.baseline is measured from the BLOCK top (= top + ascent), so
@@ -184,13 +200,18 @@ class PdfPainter implements ReportPainter {
         // so this is a shared *measurement*, not a shared placement rule. The
         // underline below does share one: both backends stroke from
         // line.baseline via `underlineFor`.
-        g.drawString(
-          font,
-          p.style.fontSize,
-          line.text,
-          dx,
-          _mapY(p.bounds.y + line.baseline),
-        );
+        for (final PlacedText piece in line.pieces) {
+          g.drawString(
+            font,
+            p.style.fontSize,
+            piece.text,
+            dx + piece.x,
+            _mapY(p.bounds.y + line.baseline),
+            // The scale outlives the text object, so every piece of such a
+            // line sets it; the last one is a word and leaves it at 1.
+            scale: line.placedPieces == null ? null : piece.stretch,
+          );
+        }
         if (p.style.underline) {
           // The same explicit segment CanvasPainter strokes, from the same
           // shared geometry helper.
@@ -199,7 +220,7 @@ class PdfPainter implements ReportPainter {
           final double y = _mapY(p.bounds.y + line.baseline + u.offset);
           g.setStrokeColor(_pdfColor(p.style.color));
           g.setLineWidth(u.thickness);
-          g.drawLine(dx, y, dx + line.width, y);
+          g.drawLine(dx, y, dx + line.paintedWidth, y);
           g.strokePath();
         }
       }

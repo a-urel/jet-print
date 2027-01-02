@@ -113,6 +113,12 @@ abstract class AppLocalizations {
   /// **'Invoice'**
   String get tabInvoice;
 
+  /// Tab label for the demo of an invoice whose lines are grouped by VAT rate.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT invoice'**
+  String get tabVatInvoice;
+
   /// Tab label for the label-printing report demo (placeholder).
   ///
   /// In en, this message translates to:

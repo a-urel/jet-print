@@ -17,6 +17,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabInvoice => 'Invoice';
 
   @override
+  String get tabVatInvoice => 'VAT invoice';
+
+  @override
   String get tabLabel => 'Label';
 
   @override

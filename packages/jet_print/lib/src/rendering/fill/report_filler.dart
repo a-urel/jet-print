@@ -24,6 +24,7 @@ import '../../domain/report_variable.dart';
 import '../../domain/scope_total.dart';
 import '../../expression/aggregate/aggregate_synthesizer.dart';
 import '../../expression/aggregate/descendant_aggregate.dart';
+import '../../expression/aggregate/group_breaks.dart';
 import '../../expression/aggregate/nested_footer.dart';
 import '../../expression/aggregate/scope_totals.dart';
 import '../../expression/aggregate/variable_accumulator.dart';
@@ -240,6 +241,13 @@ class ReportFiller {
       groupLabels: groupLabels,
     )..start();
     final Set<String> warnedUnsortedGroups = <String>{};
+    void warnUnsorted(String id, String name, JetValue key) {
+      if (!warnedUnsortedGroups.add(id)) return;
+      diagnostics.warning('group "$name" saw key "${jetStringify(key)}" again '
+          'after a different key: the data source is not sorted by this '
+          "group's key, so the group prints more than once");
+    }
+
     for (final String message in calc.compileErrors) {
       diagnostics.error(message);
     }
@@ -273,7 +281,7 @@ class ReportFiller {
       try {
         parsed = Expression.parse(expression);
       } on ExpressionException {
-        return; // reported once, by the calculator's compileErrors
+        return; // reported once, where it is compiled
       }
       parsed.evaluate(FillEvalContext(
         functions: _functions,
@@ -462,11 +470,45 @@ class ReportFiller {
     // `augmentForScope` can look each scope's specs up in O(1).
     final Map<String, List<ScopeAgg>> scopeAggsById =
         <String, List<ScopeAgg>>{};
+    // The same for the bands of each nested list: its footer and its groups.
+    // Keyed by identity, so that no duplicate id can mix two lists up.
+    final Map<DetailScope, _NestedList> nestedLists =
+        Map<DetailScope, _NestedList>.identity();
+    _NestedList prepareList(DetailScope scope) {
+      // Without a band, a group has nothing to print and nothing to break.
+      final bool grouped = scope.groups
+          .any((GroupLevel g) => g.header != null || g.footer != null);
+      final List<Expression?> keys = <Expression?>[];
+      if (grouped) {
+        for (final GroupLevel g in scope.groups) {
+          final String site = 'group "${g.name}"';
+          try {
+            keys.add(Expression.parse(g.key));
+          } on ExpressionException catch (e) {
+            diagnostics.error('$site failed to parse: ${e.message}');
+            keys.add(null);
+          }
+          scanPageScoped(g.key, site);
+        }
+      }
+      return _NestedList(
+        footer:
+            scope.footer == null ? null : prepareNestedFooter(scope.footer!),
+        levels: grouped ? scope.groups : const <GroupLevel>[],
+        keys: keys,
+        groups: <PreparedGroup>[
+          if (grouped)
+            for (final GroupLevel g in scope.groups) prepareNestedGroup(g),
+        ],
+      );
+    }
+
     void collectScopeAggs(DetailScope scope) {
       for (final ScopeNode node in scope.children) {
         if (node is! NestedScope) continue;
         final DetailScope cs = node.scope;
         scopeAggsById[cs.id] = prepareScopeTotals(cs.totals);
+        nestedLists[cs] = prepareList(cs);
         collectScopeAggs(cs);
       }
     }
@@ -572,6 +614,122 @@ class ReportFiller {
       );
     }
 
+    // The values of [aggs] over [rows], records of one nested list, by name. An
+    // operand of the record itself folds over [rows]; one of a list below folds
+    // flat over that list's records; one that could be either of two lists gets
+    // the unresolved fallback. What had to be skipped is reported under [key].
+    Map<String, JetValue> foldNested(
+        List<NestedAgg> aggs, List<DataRow> rows, Map<String, JetValue> vars,
+        {required String key, required String target}) {
+      final Map<String, JetValue> values = <String, JetValue>{};
+      if (aggs.isEmpty) return values;
+      final int instance = ++scopeInstance;
+      for (final NestedAgg a in aggs) {
+        final Set<String> refs = a.argument.references.fields;
+        final AggregatePath? path = refs.length == 1
+            ? resolveAggregatePath(rows.first.fields, refs.single)
+            : null;
+        if (path is Ambiguous) {
+          values[a.name] = JetValue.from(unresolvedFieldToken);
+          continue;
+        }
+        final VariableAccumulator acc = VariableAccumulator(a.calculation);
+        foldDescendantLeaves(
+          rows: rows,
+          path: path is DescendPath ? path.path : const <String>[],
+          acc: acc,
+          eval: (DataRow leaf) => a.argument.evaluate(contextFactory(
+            row: leaf,
+            params: params,
+            variables: vars,
+            functions: _functions,
+          )),
+          childRowsOf: childRowsOf,
+        );
+        _reportSkips(budget, '$key:${a.name}#$instance', target,
+            nonNumeric: acc.skippedNonNumeric, errors: acc.skippedErrors);
+        values[a.name] = acc.value;
+      }
+      return values;
+    }
+
+    final List<_OpenNestedGroup> nestedGroups = <_OpenNestedGroup>[];
+
+    // The groups of one nested list while it prints, or null when it has none.
+    // The whole list is in memory, so every key is read first: each run's end is
+    // known when it opens, and its header is added with its totals (decision
+    // 0015, point 3).
+    _NestedRuns? readRuns(_NestedList list, List<DataRow> rows) {
+      if (list.levels.isEmpty) return null;
+      final Map<String, JetValue> vars = calc.values;
+      final GroupBreaks breaks = GroupBreaks(list.levels.length)..start();
+      final List<int> opened = <int>[];
+      for (final DataRow row in rows) {
+        final EvalContext ctx = contextFactory(
+            row: row, params: params, variables: vars, functions: _functions);
+        opened.add(breaks.advance(<JetValue>[
+          for (final Expression? key in list.keys)
+            key == null ? const JetNull() : key.evaluate(ctx),
+        ]));
+        final int? repeated = breaks.repeatedLevel;
+        if (repeated != null) {
+          final GroupLevel level = list.levels[repeated];
+          warnUnsorted(level.id, level.name, breaks.repeatedKey!);
+        }
+      }
+      return _NestedRuns(list, rows, opened, vars);
+    }
+
+    // Ends every open group of [runs] from level [outermost] inward, innermost
+    // first, after the record at [last].
+    void closeRuns(_NestedRuns runs, int outermost, int last) {
+      for (int l = runs.list.levels.length - 1; l >= outermost; l--) {
+        final Band? footer = runs.list.groups[l].footer;
+        if (footer != null) {
+          addBand(footer, runs.rows[last], runs.totals[l]!,
+              group: runs.list.levels[l].id);
+        }
+        runs.open[l]?.end = bands.length;
+        runs.open[l] = null;
+      }
+    }
+
+    // Ends and opens the groups that change at the record at [index].
+    void advanceRuns(_NestedRuns runs, int index) {
+      final List<GroupLevel> levels = runs.list.levels;
+      final int opened = runs.opened[index];
+      if (opened == levels.length) return;
+      if (index > 0) closeRuns(runs, opened, index - 1);
+      // The outermost header this record prints.
+      int? outermost;
+      for (int l = opened; l < levels.length; l++) {
+        int end = index + 1;
+        while (end < runs.rows.length && runs.opened[end] > l) {
+          end++;
+        }
+        final PreparedGroup group = runs.list.groups[l];
+        final Map<String, JetValue> totals = <String, JetValue>{
+          ...runs.vars,
+          ...foldNested(group.aggs, runs.rows.sublist(index, end), runs.vars,
+              key: 'agg:group:${levels[l].id}',
+              target: 'an aggregate in group "${levels[l].name}"'),
+        };
+        runs.totals[l] = totals;
+        final int start = bands.length;
+        if (group.header != null &&
+            addBand(group.header!, runs.rows[index], totals,
+                group: levels[l].id)) {
+          outermost ??= start;
+          final _OpenNestedGroup open = _OpenNestedGroup(levels[l], start,
+              hasInner: l < levels.length - 1,
+              pageStart:
+                  index > 0 && levels[l].startNewPage ? outermost : null);
+          nestedGroups.add(open);
+          runs.open[l] = open;
+        }
+      }
+    }
+
     // A per-row band renders at the current scope row; a nested scope iterates
     // its collection and emits its own children per child row — mirroring the
     // legacy `emitDataBand` recursion exactly.
@@ -585,32 +743,11 @@ class ReportFiller {
           if (childRows.isEmpty) {
             break; // empty collection → no bands, no footer
           }
-          final PreparedFooter? footer =
-              s.footer == null ? null : prepareNestedFooter(s.footer!);
-          // Classify each footer aggregate operand once: same-scope folds over the
-          // immediate child rows; a descendant leaf folds over the whole
-          // subtree; an ambiguous operand renders the fallback.
-          final List<FieldDef> childFields = childRows.first.fields;
-          final List<List<String>?> descPaths =
-              <List<String>?>[]; // null → same-scope
-          final List<bool> ambiguousAgg = <bool>[];
-          if (footer != null) {
-            for (final NestedAgg a in footer.aggs) {
-              final Set<String> refs = a.argument.references.fields;
-              AggregatePath? resolved = refs.length == 1
-                  ? resolveAggregatePath(childFields, refs.single)
-                  : null;
-              descPaths.add(resolved is DescendPath ? resolved.path : null);
-              ambiguousAgg.add(resolved is Ambiguous);
-            }
-          }
-          final List<VariableAccumulator>? accs = footer == null
-              ? null
-              : <VariableAccumulator>[
-                  for (final NestedAgg a in footer.aggs)
-                    VariableAccumulator(a.calculation),
-                ];
-          for (final DataRow childRow in childRows) {
+          final _NestedList list = nestedLists[s]!;
+          final _NestedRuns? runs = readRuns(list, childRows);
+          for (int r = 0; r < childRows.length; r++) {
+            final DataRow childRow = childRows[r];
+            if (runs != null) advanceRuns(runs, r);
             final int firstBand = bands.length;
             for (final ScopeNode child in s.children) {
               emitNode(child, childRow);
@@ -618,56 +755,20 @@ class ReportFiller {
             for (final _PageTrack t in pageTracks) {
               if (t.scopeId == s.id) recordPageTotal(t, childRow, firstBand);
             }
-            if (footer != null) {
-              for (int k = 0; k < footer.aggs.length; k++) {
-                // Same-scope: fold over the immediate child rows.
-                if (descPaths[k] == null && !ambiguousAgg[k]) {
-                  accs![k].fold(footer.aggs[k].argument.evaluate(contextFactory(
-                    row: childRow,
-                    params: params,
-                    variables: calc.values,
-                    functions: _functions,
-                  )));
-                }
-              }
-            }
           }
+          if (runs != null) closeRuns(runs, 0, childRows.length - 1);
+          final PreparedFooter? footer = list.footer;
           if (footer != null) {
-            // Descendant folds run once over the whole subtree of this scope instance.
-            for (int k = 0; k < footer.aggs.length; k++) {
-              final List<String>? path = descPaths[k];
-              if (path != null) {
-                foldDescendantLeaves(
-                  rows: childRows,
-                  path: path,
-                  acc: accs![k],
-                  eval: (DataRow leaf) =>
-                      footer.aggs[k].argument.evaluate(contextFactory(
-                    row: leaf,
-                    params: params,
-                    variables: calc.values,
-                    functions: _functions,
-                  )),
-                  childRowsOf: childRowsOf,
-                );
-              }
-            }
-            final Map<String, JetValue> vars = <String, JetValue>{
-              ...calc.values,
-              for (int k = 0; k < footer.aggs.length; k++)
-                footer.aggs[k].name: ambiguousAgg[k]
-                    ? JetValue.from(unresolvedFieldToken)
-                    : accs![k].value,
-            };
-            // Name the nested scope (not the aggregate): footer.aggs[k].name is the synthesized $V{__naggN} name, not a user-facing id — naming the scope is robust and parse-free (spec E2).
-            final int instance = ++scopeInstance;
-            for (int k = 0; k < footer.aggs.length; k++) {
-              _reportSkips(budget, 'agg:footer:${s.id}:$k#$instance',
-                  'a footer aggregate in scope "${s.id}"',
-                  nonNumeric: accs![k].skippedNonNumeric,
-                  errors: accs[k].skippedErrors);
-            }
-            addBand(footer.band, scopeRow, vars);
+            final Map<String, JetValue> vars = calc.values;
+            addBand(footer.band, scopeRow, <String, JetValue>{
+              ...vars,
+              // Name the nested scope (not the aggregate): an aggregate's own
+              // name is the synthesized $V{__naggN} name, not a user-facing id
+              // — naming the scope is robust and parse-free (spec E2).
+              ...foldNested(footer.aggs, childRows, vars,
+                  key: 'agg:footer:${s.id}',
+                  target: 'a footer aggregate in scope "${s.id}"'),
+            });
           }
         case CrosstabNode():
           // PERMANENTLY a no-op — do not "finish" this arm. `emitNode` runs once
@@ -810,11 +911,9 @@ class ReportFiller {
       // group prints twice (api-friction entry 5). Warn once per group level:
       // the cause is the same on every later repeat.
       final String? repeated = calc.reappearedGroup;
-      if (repeated != null && warnedUnsortedGroups.add(repeated)) {
-        diagnostics.warning('group "${groupLabels[repeated] ?? repeated}" '
-            'saw key "${jetStringify(calc.reappearedKey!)}" again '
-            'after a different key: the data source is not sorted by this '
-            "group's key, so the group prints more than once");
+      if (repeated != null) {
+        warnUnsorted(
+            repeated, groupLabels[repeated] ?? repeated, calc.reappearedKey!);
       }
       final Set<String> broken = calc.brokenGroups;
       if (!hadRows) {
@@ -903,6 +1002,9 @@ class ReportFiller {
           for (final _PageTrack t in pageTracks) {
             t.track.shiftForInsertion(at, plan.bands.length);
           }
+          for (final _OpenNestedGroup g in nestedGroups) {
+            g.shiftForInsertion(at, plan.bands.length);
+          }
           insertedSoFar += plan.bands.length;
         }
       }
@@ -938,6 +1040,15 @@ class ReportFiller {
             e.key: JetValue.from(e.value),
         },
         syntheticGroups: syntheticGroups,
+        nestedGroups: <NestedGroupSpan>[
+          for (final _OpenNestedGroup g in nestedGroups)
+            NestedGroupSpan(
+                level: g.level,
+                start: g.start,
+                end: g.end,
+                hasInner: g.hasInner,
+                pageStart: g.pageStart),
+        ],
         pageTotals: pageTracks.isEmpty
             ? null
             : PageTotals(
@@ -1144,6 +1255,68 @@ class _OpenHeader {
   final int index;
   final DataRow? row;
   final RowMark mark;
+}
+
+/// What a nested list prints beside its records, read once from the definition:
+/// its own [footer], and its [groups] with the [levels] and parsed [keys] they
+/// come from. All three lists are empty when no group has a band. A key that
+/// does not parse is null: a constant, so its group never breaks.
+class _NestedList {
+  _NestedList({
+    required this.footer,
+    required this.levels,
+    required this.keys,
+    required this.groups,
+  });
+
+  final PreparedFooter? footer;
+  final List<GroupLevel> levels;
+  final List<Expression?> keys;
+  final List<PreparedGroup> groups;
+}
+
+/// The groups of a nested [list] over the [rows] of one parent record.
+class _NestedRuns {
+  _NestedRuns(this.list, this.rows, this.opened, this.vars)
+      : totals = List<Map<String, JetValue>?>.filled(list.levels.length, null),
+        open = List<_OpenNestedGroup?>.filled(list.levels.length, null);
+
+  final _NestedList list;
+  final List<DataRow> rows;
+
+  /// Per record, the outermost level that opens there ([GroupBreaks.advance]).
+  final List<int> opened;
+
+  /// The report's variables, which do not change within a list.
+  final Map<String, JetValue> vars;
+
+  /// Per level, the variables and totals its open group's bands read.
+  final List<Map<String, JetValue>?> totals;
+
+  /// Per level, its open group, when that printed a header.
+  final List<_OpenNestedGroup?> open;
+}
+
+/// A [NestedGroupSpan] in the making: its end is not known when it opens, and a
+/// crosstab can still be inserted before it.
+class _OpenNestedGroup {
+  _OpenNestedGroup(this.level, this.start,
+      {required this.hasInner, required this.pageStart});
+
+  final GroupLevel level;
+  int start;
+  late int end;
+  final bool hasInner;
+  int? pageStart;
+
+  /// Moves the span when [count] bands are inserted at [at].
+  void shiftForInsertion(int at, int count) {
+    if (start < at) return;
+    start += count;
+    end += count;
+    final int? page = pageStart;
+    if (page != null) pageStart = page + count;
+  }
 }
 
 /// A page-furniture aggregate during the fill: which scope's rows feed it, and

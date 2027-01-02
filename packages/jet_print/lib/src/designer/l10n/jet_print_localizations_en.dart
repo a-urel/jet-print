@@ -657,6 +657,9 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
   String get alignRightTooltip => 'Align right';
 
   @override
+  String get alignJustifyTooltip => 'Justify';
+
+  @override
   String get propertiesColor => 'Color';
 
   @override
@@ -988,6 +991,9 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
 
   @override
   String get propertiesVisibleClear => 'Clear visibility expression';
+
+  @override
+  String get propertiesPrintable => 'Print this element';
 
   @override
   String get propertiesWatermark => 'Watermark';

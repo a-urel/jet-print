@@ -40,7 +40,9 @@ import 'rendered_packing_slip_example.dart';
 import 'rendered_payroll_example.dart';
 import 'rendered_pivot_example.dart';
 import 'rendered_sales_chart_example.dart';
+import 'rendered_vat_invoice_example.dart';
 import 'sales_chart_sample.dart';
+import 'vat_invoice_sample.dart';
 
 Future<void> main() async {
   // Loading the bundled font assets needs the binding up before runApp.
@@ -220,6 +222,15 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
             (d) => renderInvoiceDefinition(definition: d, fonts: widget.fonts)),
       ),
       (
+        value: 'kdv-fatura',
+        icon: LucideIcons.receipt,
+        body: tab(
+            vatInvoiceDefinition(),
+            vatInvoiceSchema,
+            (d) =>
+                renderVatInvoiceDefinition(definition: d, fonts: widget.fonts)),
+      ),
+      (
         value: 'etiket',
         icon: LucideIcons.tag,
         body: tab(labelSampleDefinition(), labelSchema,
@@ -327,6 +338,7 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
     // stable instances from initState.
     final List<String> labels = <String>[
       l10n.tabInvoice,
+      l10n.tabVatInvoice,
       l10n.tabLabel,
       l10n.tabBarcode,
       'Symbologies',

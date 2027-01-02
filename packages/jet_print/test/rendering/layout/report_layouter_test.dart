@@ -430,22 +430,6 @@ void main() {
         'nd');
   });
 
-  test('column/background bands are ignored with an info each', () {
-    final ReportDefinition tpl = _tpl(
-        furniture: const PageFurniture(
-      background: Band(id: 'bg', type: BandType.background, height: 10),
-      columnHeader: Band(id: 'ch', type: BandType.columnHeader, height: 10),
-      columnFooter: Band(id: 'cf', type: BandType.columnFooter, height: 10),
-    ));
-    final LayoutResult r = ReportLayouter()
-        .layoutDefinition(tpl, _filled(<FilledBand>[_body(20)]));
-    expect(
-        r.diagnostics.entries
-            .where((Diagnostic d) => d.severity == DiagnosticSeverity.info)
-            .length,
-        3);
-  });
-
   test('filled.page differing from template.page warns and uses template.page',
       () {
     final FilledReport filled = FilledReport(

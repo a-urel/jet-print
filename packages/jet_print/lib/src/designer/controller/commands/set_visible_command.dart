@@ -1,4 +1,5 @@
-/// Commands that set an object's [visible] BoolProperty (visible property).
+/// Commands that set an object's [visible] BoolProperty (visible property), and
+/// whether an element is printed.
 library;
 
 import '../../../domain/band.dart';
@@ -22,6 +23,22 @@ class SetElementVisibleCommand extends ElementEditCommand<ReportElement> {
 
   @override
   ReportElement edit(ReportElement element) => element.withVisible(visible);
+}
+
+/// Sets whether the element with [id] is printed. No-op for an absent id or an
+/// already-equal value.
+class SetElementPrintableCommand extends ElementEditCommand<ReportElement> {
+  const SetElementPrintableCommand(
+      {required String id, required this.printable})
+      : super(id);
+
+  final bool printable;
+
+  @override
+  String get label => 'Set printed';
+
+  @override
+  ReportElement edit(ReportElement element) => element.withPrintable(printable);
 }
 
 /// Sets the [visible] property of the band with [bandId].
