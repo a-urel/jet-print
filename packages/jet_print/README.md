@@ -368,7 +368,8 @@ Five seams are open to your app:
   PDF and print all draw with the same font files.
 - **Expression functions.** `RenderOptions.functions` takes your own
   `JetFunction`s, for what only your app can compute, such as a total in words:
-  `{INWORDS(SUM([total]))}`. Pass the same list to `JetReportDesigner.functions`
+  `{INWORDS(SUM([total]))}`, or a lookup, such as the name that belongs to a
+  group's key. Pass the same list to `JetReportDesigner.functions`
   or `JetReportWorkspace.functions`, so that the expression editor offers them.
   The report saves only the call, never the function.
 - **Elements as they print.** `RenderOptions.onElementPrint` is called for each

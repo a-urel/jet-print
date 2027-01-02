@@ -262,14 +262,19 @@ held.
 
 ## Ergonomics
 
-13. **A group key has no label reachable from an expression.** `GroupLevel.name`
+13. **A group key has no label reachable from an expression.** *Settled* since,
+    in `2.0.0`, by [`0009`](decisions/0009-hosts-may-register-expression-functions.md),
+    without a new name in the expression language. `GroupLevel.name`
     is display-only and no expression can read it; a header or footer can only
     read fields off a row. To print "3 — Kısa Vadeli Yabancı Kaynaklar" the host
-    must denormalise the class and account names onto all 68 rows, where they
-    repeat a 6-entry and a 39-entry lookup.
-
-    **Triage** ([`0004`](decisions/0004-what-1-0-must-settle.md)): *after 1.0,
-    additive*. A new variable or function.
+    had to denormalise the class and account names onto all 68 rows, where they
+    repeated a 6-entry and a 39-entry lookup. Now the host passes the lookup as
+    a function, and the header prints
+    `$F{class} + " — " + CLASSNAME($F{class})`, where the class is a text field.
+    A variable for the group's name would not have helped: the name belongs to
+    the level ("Class") and is the same for every group. A label expression on `GroupLevel` would need a schema
+    field and a reserved name, and the host would still supply the lookup.
+    *`test/rendering/engine/host_functions_test.dart`.*
 
 14. **`GroupLevel` had both an `id` and a `name`, and which one was the
     reference depended where you stood.** *Fixed* in
@@ -431,7 +436,7 @@ No entry is left without a verdict.
 | 10 — decode failures indistinguishable | Fixed since, in `2.0.0`: exception subtypes | entry 10 above |
 | 11 — render does not validate | Accepted; `hasErrors` added | [#98](https://github.com/a-urel/jet-print/issues/98) |
 | 12 — three spellings of one schema | Default fixed; conversions a known cost | [#99](https://github.com/a-urel/jet-print/issues/99) |
-| 13 — no group label in expressions | Known cost | — |
+| 13 — no group label in expressions | Settled since, in `2.0.0`: a host function looks it up; no new name | [`0009`](decisions/0009-hosts-may-register-expression-functions.md), entry 13 above |
 | 14 — `GroupLevel` id against name | Fixed | [#100](https://github.com/a-urel/jet-print/issues/100) |
 | 15 — `text` required beside `expression` | Fixed since, in `2.0.0` | entry 15 above |
 | 16 — five constructors for the smallest report | Fixed since, in `2.0.0`: `ReportDefinition.singleBand` | entry 16 above |
