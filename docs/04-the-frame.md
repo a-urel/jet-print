@@ -48,6 +48,15 @@ primitives, and so does every primitive, so two frames built from the same input
 compare equal. That is what makes a frame assertable without pixels — which
 matters more than it sounds; see *Run it*.
 
+**It knows what is not for paper.** An element with `printable: false` is drawn by
+the designer and the preview and must be absent from every export. The layouter
+tells the builder before each `emit`, the frame keeps the indices of those
+primitives in `designOnly`, and `PageFrame.printed` is the same frame without
+them. `JetReportExporter` paints `printed`, for the PDF, the PNG and so the print
+job; everything on screen paints the frame itself. No renderer and no painter
+knows about it, and a frame with nothing to leave out returns itself
+([`decisions/0013`](decisions/0013-pre-printed-forms.md)).
+
 ## The five primitives
 
 `FramePrimitive` in
@@ -103,7 +112,7 @@ Named individually, because the list is the argument:
   **thumbnail rail** — `designer/preview/page_thumbnail_rail.dart` — both
   painting `frameOf(pageAt(index))`, at different sizes;
 - the **PNG rasterizer** — `rendering/paint/page_rasterizer.dart` →
-  `PageRasterizer`, that same recording at a chosen scale;
+  `PageRasterizer`, that same recording of `printed` at a chosen scale;
 - the **PDF painter** — `rendering/export/pdf_painter.dart` → `PdfPainter`, a
   pure-Dart backend over `package:pdf`.
 

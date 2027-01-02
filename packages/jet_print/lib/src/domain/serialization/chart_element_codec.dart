@@ -42,6 +42,7 @@ class ChartElementCodec extends ElementCodec<ChartElement> {
           ? BoolProperty.fromJson(
               (json['visible']! as Map).cast<String, Object?>())
           : const BoolProperty(),
+      printable: json['printable'] as bool? ?? true,
     );
   }
 
@@ -62,5 +63,6 @@ class ChartElementCodec extends ElementCodec<ChartElement> {
           'seriesColor': el.seriesColor.toJson(),
         if (el.name != null) 'name': el.name,
         if (el.visible != const BoolProperty()) 'visible': el.visible.toJson(),
+        if (!el.printable) 'printable': false,
       };
 }

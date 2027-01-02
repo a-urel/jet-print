@@ -19,6 +19,7 @@ class UnknownElement extends ReportElement {
           id: rawJson['id'] is String ? rawJson['id']! as String : '',
           bounds: _readBounds(rawJson['bounds']),
           name: rawJson['name'] is String ? rawJson['name']! as String : null,
+          printable: rawJson['printable'] != false,
         );
 
   @override
@@ -48,6 +49,10 @@ class UnknownElement extends ReportElement {
   /// unrecognized element is intentionally inert rather than lossy.
   @override
   UnknownElement withVisible(BoolProperty visible) => this;
+
+  /// A no-op, for the same reason as [withVisible].
+  @override
+  UnknownElement withPrintable(bool printable) => this;
 
   @override
   String toString() => 'UnknownElement($typeKey)';

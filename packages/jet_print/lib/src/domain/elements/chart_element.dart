@@ -81,6 +81,7 @@ class ChartElement extends ReportElement with ValueEquality {
     this.unknownChartType,
     super.name,
     super.visible,
+    super.printable,
   });
 
   /// The chart form (bar/line/pie).
@@ -142,6 +143,7 @@ class ChartElement extends ReportElement with ValueEquality {
     String? Function()? unknownChartType,
     String? Function()? name,
     BoolProperty? visible,
+    bool? printable,
   }) =>
       ChartElement(
         id: id,
@@ -160,6 +162,7 @@ class ChartElement extends ReportElement with ValueEquality {
             unknownChartType, chartType == null ? this.unknownChartType : null),
         name: pick(name, this.name),
         visible: visible ?? this.visible,
+        printable: printable ?? this.printable,
       );
 
   @override
@@ -173,6 +176,9 @@ class ChartElement extends ReportElement with ValueEquality {
 
   @override
   ChartElement withVisible(BoolProperty visible) => copyWith(visible: visible);
+
+  @override
+  ChartElement withPrintable(bool printable) => copyWith(printable: printable);
 
   @override
   List<Object?> get props => <Object?>[
