@@ -12,7 +12,7 @@ import 'package:jet_print/src/expression/host_functions.dart';
 import 'package:jet_print/src/expression/value.dart';
 
 void main() {
-  test('the reserved names are exactly those of 2.0.0', () {
+  test('the reserved names are exactly those the seam opened with', () {
     expect(reservedFunctionNames, <String>{
       'ABS', 'ROUND', 'CEIL', 'FLOOR', 'MIN', 'MAX', //
       'UPPER', 'LOWER', 'TRIM', 'LENGTH', 'CONCAT', 'SUBSTRING', //
@@ -22,7 +22,7 @@ void main() {
     });
   });
 
-  test('a host function wins over a built-in added after 2.0.0', () {
+  test('a host function wins over a later built-in', () {
     final JetFunctionRegistry registry = JetFunctionRegistry();
     registerBuiltInFunctions(registry);
     registry.register('LATER', (_, __) => const JetString('library'));
@@ -35,6 +35,22 @@ void main() {
     ]);
     expect(
         Expression.parse('LATER()')
+            .evaluate(RowEvalContext(functions: registry)),
+        const JetString('host'));
+  });
+
+  test('a host keeps its own WORDS, which the library has too', () {
+    final JetFunctionRegistry registry = JetFunctionRegistry();
+    registerBuiltInFunctions(registry);
+    registerHostFunctions(registry, <JetFunction>[
+      JetFunction(
+          name: 'WORDS',
+          minArgs: 1,
+          maxArgs: 1,
+          evaluate: (_) => const JetString('host')),
+    ]);
+    expect(
+        Expression.parse('WORDS(1)')
             .evaluate(RowEvalContext(functions: registry)),
         const JetString('host'));
   });

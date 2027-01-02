@@ -15,8 +15,8 @@ import 'value.dart';
 /// An expression function the host adds to the built-in ones, for what only its
 /// application knows how to compute.
 ///
-/// An invoice that prints its total in words, where `amountInWords` is the
-/// host's own code:
+/// An invoice that prints its total in words in a way the built-in `MONEYWORDS`
+/// does not, where `amountInWords` is the host's own code:
 ///
 /// ```dart
 /// final List<JetFunction> functions = <JetFunction>[
@@ -43,9 +43,9 @@ import 'value.dart';
 /// element reads `!ERR` and the render diagnostics name what is missing.
 ///
 /// **[name]** is what the expression calls: capital letters `A`–`Z`, digits and
-/// `_`, starting with a letter. The names of the built-in functions and
-/// aggregates of 2.0.0 (`ROUND`, `SUM`, …) are reserved. A built-in that a later
-/// 2.x release adds never takes a name away from a host: the host's function of
+/// `_`, starting with a letter. The names of the first built-in functions and of
+/// the aggregates (`ROUND`, `SUM`, …) are reserved. A built-in that came later,
+/// such as `WORDS`, never takes a name away from a host: the host's function of
 /// that name wins. A reserved or malformed name, a name listed twice or an
 /// argument range nothing can satisfy throws an [ArgumentError] when the render
 /// starts or the designer is built.
@@ -88,8 +88,8 @@ class JetFunction {
   final JetValue Function(List<JetValue> args) evaluate;
 }
 
-/// The names a host may not register: every built-in function and inline
-/// aggregate of 2.0.0.
+/// The names a host may not register: the built-in functions and inline
+/// aggregates there were when this seam opened.
 ///
 /// **Frozen for 2.x** (`docs/decisions/0009`). A built-in added later stays out
 /// of this set, so that an app whose own function already has that name keeps

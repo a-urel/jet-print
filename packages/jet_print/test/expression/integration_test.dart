@@ -28,7 +28,7 @@ JetValue _eval(String src, {DataRow? row, Map<String, Object?>? params}) {
 }
 
 void main() {
-  test('registerBuiltInFunctions wires all four families', () {
+  test('registerBuiltInFunctions wires every family', () {
     final JetFunctionRegistry r = JetFunctionRegistry();
     registerBuiltInFunctions(r);
     for (final String name in <String>[
@@ -36,6 +36,9 @@ void main() {
       'UPPER', 'LOWER', 'TRIM', 'LENGTH', 'CONCAT', 'SUBSTRING', // string
       'IF', 'COALESCE', 'ISNULL', // logic
       'FORMAT', // format
+      'WORDS', 'MONEYWORDS', 'ROMAN', // number words
+      'ADDDAYS', 'GETYEAR', 'DATEDIFFDAY', // date
+      'PADLEFT', 'REPLACE', 'CONTAINS', 'IIF', 'INRANGE',
     ]) {
       expect(r.lookup(name), isNotNull, reason: 'missing $name');
     }

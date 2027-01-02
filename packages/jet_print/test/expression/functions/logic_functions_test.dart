@@ -33,4 +33,23 @@ void main() {
     expect(_eval('ISNULL(null)'), const JetBool(true));
     expect(_eval('ISNULL(0)'), const JetBool(false));
   });
+
+  test('IIF takes the value of the first true condition', () {
+    expect(_eval("IIF(true, 'a', 'z')"), const JetString('a'));
+    expect(_eval("IIF(false, 'a', 'z')"), const JetString('z'));
+    expect(_eval("IIF(false, 'a', true, 'b', true, 'c', 'z')"),
+        const JetString('b'));
+    expect(_eval("IIF(1, 'a', 'z')"), isA<JetError>());
+    expect(_eval("IIF(true, 'a')"), isA<JetError>());
+    expect(_eval("IIF(true, 'a', true, 'b')"), isA<JetError>());
+  });
+
+  test('INRANGE includes the start and not the end', () {
+    expect(_eval('INRANGE(10, 10, 20)'), const JetBool(true));
+    expect(_eval('INRANGE(20, 10, 20)'), const JetBool(false));
+    expect(_eval('INRANGE(9, 10, 20)'), const JetBool(false));
+    expect(_eval("INRANGE('b', 'a', 'c')"), const JetBool(true));
+    expect(_eval("INRANGE(1, 'a', 'c')"), isA<JetError>());
+    expect(_eval('INRANGE(1, 2)'), isA<JetError>());
+  });
 }

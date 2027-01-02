@@ -391,8 +391,8 @@ Five seams are open to your app:
 - **Fonts.** `RenderOptions.fonts` adds your own font families. The preview,
   PDF and print all draw with the same font files.
 - **Expression functions.** `RenderOptions.functions` takes your own
-  `JetFunction`s, for what only your app can compute, such as a total in words:
-  `{INWORDS(SUM([total]))}`, or a lookup, such as the name that belongs to a
+  `JetFunction`s, for what only your app can compute, such as a check digit:
+  `{CHECKDIGIT([account])}`, or a lookup, such as the name that belongs to a
   group's key. Pass the same list to `JetReportDesigner.functions`
   or `JetReportWorkspace.functions`, so that the expression editor offers them.
   The report saves only the call, never the function.

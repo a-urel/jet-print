@@ -380,6 +380,15 @@ ReportDefinition invoiceSampleDefinition() => const ReportDefinition(
                     expression: r'$F{grandTotal}',
                     format: '#,##0.00',
                   ),
+                  // The same total in words, in the language of the render.
+                  TextElement(
+                    id: 'grandTotalWords',
+                    bounds: JetRect(x: 0, y: 104, width: 540, height: 13),
+                    text: 'grand total in words',
+                    style: JetTextStyle(
+                        fontSize: 9, align: JetTextAlign.right, color: _grey),
+                    expression: r"MONEYWORDS($F{grandTotal}, 'EUR')",
+                  ),
                   // Left column — payment and shipping terms, each section
                   // marked by a thin accent tick in the left margin.
                   ShapeElement(

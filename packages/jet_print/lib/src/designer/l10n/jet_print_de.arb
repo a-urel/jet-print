@@ -94,6 +94,7 @@
   "exprGroupString": "Text",
   "exprGroupMath": "Mathe",
   "exprGroupLogic": "Logik",
+  "exprGroupDate": "Datum",
   "exprGroupAggregate": "Aggregat",
   "exprGroupPage": "Seite",
   "exprGroupHost": "Anwendung",

@@ -33,6 +33,23 @@ What the upgrade asks of you is under *Migration*.
 - `validate` takes the same list as `functions`, and then reports every call to
   a function that is neither built in nor in the list. Without it, `validate`
   says nothing about function names, as before.
+- **An amount in words.** `{MONEYWORDS([total], "TRY")}` prints
+  `yirmibirbinikiyüzyeditürklirasıellikuruş` for 21,207.50. It knows the
+  currencies in circulation by their ISO 4217 codes, with their subunits, in
+  English, German and Turkish, and rounds to the decimals ISO gives the currency:
+  none for the yen, three for the Kuwaiti dinar. Turkish is one word, as on a
+  cheque. `WORDS(42)` writes a whole number in words and `ROMAN(14)` prints
+  `XIV`, also for a page number: `{ROMAN($V{PAGE_NUMBER})}`.
+  - The language follows `RenderOptions.locale`; a last argument such as `"tr"`
+    overrides it. A language without words prints `!ERR`.
+- **Functions for dates, texts and conditions**, named as in DevExpress
+  Reporting: `ADDDAYS`, `ADDMONTHS`, `ADDYEARS`, `GETDAY`, `GETMONTH`, `GETYEAR`,
+  `DATEDIFFDAY`, `DATEDIFFMONTH`, `PADLEFT`, `PADRIGHT`, `REPLACE`, `CONTAINS`,
+  `STARTSWITH`, `ENDSWITH`, `IIF` with any number of conditions, and `INRANGE`.
+  A due date is `{FORMAT(ADDDAYS([date], 30), "dd.MM.yyyy")}`, and a date may be
+  an ISO text, as JSON carries it. The expression editor has a group for dates.
+  - Their names and those of the functions above are not reserved: your own
+    function of the same name wins.
 - **A watermark chosen by a parameter** (#136). `Watermark.expression` takes an
   expression such as `$P{status}`, so one report prints "DRAFT", "CANCELLED" or
   "COPY" by what the host passes in `RenderOptions.parameters`. An empty result

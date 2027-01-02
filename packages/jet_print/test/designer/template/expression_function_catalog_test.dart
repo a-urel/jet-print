@@ -17,7 +17,7 @@ import 'package:jet_print/src/designer/template/expression_function_catalog.dart
 import 'package:jet_print/src/designer/template/value_template_compiler.dart';
 
 void main() {
-  test('catalog covers the five groups', () {
+  test('catalog covers the six groups', () {
     final Set<ExpressionFunctionGroup> groups = expressionFunctionCatalog
         .map((ExpressionFunction f) => f.group)
         .toSet();
@@ -25,6 +25,7 @@ void main() {
       ExpressionFunctionGroup.string,
       ExpressionFunctionGroup.math,
       ExpressionFunctionGroup.logic,
+      ExpressionFunctionGroup.date,
       ExpressionFunctionGroup.aggregate,
       ExpressionFunctionGroup.page,
     });

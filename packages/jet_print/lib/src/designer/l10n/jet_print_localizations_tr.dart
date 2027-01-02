@@ -251,6 +251,9 @@ class JetPrintLocalizationsTr extends JetPrintLocalizations {
   String get exprGroupLogic => 'Mantık';
 
   @override
+  String get exprGroupDate => 'Tarih';
+
+  @override
   String get exprGroupAggregate => 'Özetleme';
 
   @override

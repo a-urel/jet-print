@@ -93,6 +93,12 @@ void main() {
     expect(printed['brought'], <int, String>{5: first, 6: second});
     expect(printed['subtotal']![6],
         money(pageTotal[4]! + pageTotal[5]! + pageTotal[6]!));
+    // The grand total in words, where the grand total is, in the sample's EUR.
+    expect(printed['grandTotalWords']!.keys, printed['grandTotal']!.keys);
+    for (final String words in printed['grandTotalWords']!.values) {
+      expect(
+          words, matches(RegExp(r'^[a-z -]+ euros( and [a-z -]+ cents?)?$')));
+    }
     expect(printed['pageNumber'], <int, String>{
       1: 'Page 1 of 1',
       2: 'Page 1 of 1',

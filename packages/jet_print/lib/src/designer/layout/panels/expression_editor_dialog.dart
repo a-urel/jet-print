@@ -338,6 +338,7 @@ class _FunctionPalette extends StatelessWidget {
         ExpressionFunctionGroup.string => l10n.exprGroupString,
         ExpressionFunctionGroup.math => l10n.exprGroupMath,
         ExpressionFunctionGroup.logic => l10n.exprGroupLogic,
+        ExpressionFunctionGroup.date => l10n.exprGroupDate,
         ExpressionFunctionGroup.aggregate => l10n.exprGroupAggregate,
         ExpressionFunctionGroup.page => l10n.exprGroupPage,
         ExpressionFunctionGroup.host => l10n.exprGroupHost,

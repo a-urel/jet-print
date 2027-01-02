@@ -251,6 +251,9 @@ class JetPrintLocalizationsEn extends JetPrintLocalizations {
   String get exprGroupLogic => 'Logic';
 
   @override
+  String get exprGroupDate => 'Date';
+
+  @override
   String get exprGroupAggregate => 'Aggregate';
 
   @override

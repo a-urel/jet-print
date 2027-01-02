@@ -74,4 +74,31 @@ void main() {
     expect(_eval("LENGTH(5)"), isA<JetError>());
     expect(_eval("SUBSTRING('abc', 'x')"), isA<JetError>());
   });
+
+  test('PADLEFT / PADRIGHT', () {
+    expect(_eval("PADLEFT(42, 6, '0')"), const JetString('000042'));
+    expect(_eval("PADLEFT('ab', 4)"), const JetString('  ab'));
+    expect(_eval("PADRIGHT('ab', 4, '.')"), const JetString('ab..'));
+    expect(_eval("PADLEFT('abc', 2)"), const JetString('abc'));
+    expect(_eval("PADLEFT('a', 4, '--')"), isA<JetError>());
+    expect(_eval("PADLEFT('a', -1)"), isA<JetError>());
+    expect(_eval("PADLEFT('a', 1000000000)"), isA<JetError>());
+    expect(_eval('PADLEFT(true, 4)'), isA<JetError>());
+  });
+
+  test('REPLACE', () {
+    expect(_eval("REPLACE('a-b-c', '-', '')"), const JetString('abc'));
+    expect(_eval("REPLACE('aXa', 'x', 'y')"), const JetString('aXa'));
+    expect(_eval("REPLACE('a', '', 'b')"), isA<JetError>());
+    expect(_eval("REPLACE('a', 1, 'b')"), isA<JetError>());
+  });
+
+  test('CONTAINS / STARTSWITH / ENDSWITH are case-sensitive', () {
+    expect(_eval("CONTAINS('invoice', 'voi')"), const JetBool(true));
+    expect(_eval("CONTAINS('invoice', 'VOI')"), const JetBool(false));
+    expect(_eval("STARTSWITH('invoice', 'in')"), const JetBool(true));
+    expect(_eval("STARTSWITH('invoice', 'voi')"), const JetBool(false));
+    expect(_eval("ENDSWITH('invoice', 'ice')"), const JetBool(true));
+    expect(_eval("CONTAINS('invoice', 1)"), isA<JetError>());
+  });
 }

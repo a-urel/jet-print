@@ -17,7 +17,15 @@ import '../../expression/host_functions.dart';
 ///
 /// [host] holds the functions the host passed to the designer
 /// ([hostFunctionEntries]); the built-in catalog has no entry in it.
-enum ExpressionFunctionGroup { string, math, logic, aggregate, page, host }
+enum ExpressionFunctionGroup {
+  string,
+  math,
+  logic,
+  date,
+  aggregate,
+  page,
+  host
+}
 
 /// One palette entry: the registry [name], its [group], a human [signature]
 /// label, the friendly-syntax [insertSnippet] dropped into the editor, and the
@@ -69,6 +77,14 @@ final List<ExpressionFunction> expressionFunctionCatalog = <ExpressionFunction>[
     'SUBSTRING(text, start, len)',
   ),
   _fn('FORMAT', ExpressionFunctionGroup.string, 'FORMAT(value, pattern)'),
+  _fn('REPLACE', ExpressionFunctionGroup.string, 'REPLACE(text, from, to)'),
+  _fn('PADLEFT', ExpressionFunctionGroup.string, 'PADLEFT(text, width, char)'),
+  _fn('PADRIGHT', ExpressionFunctionGroup.string,
+      'PADRIGHT(text, width, char)'),
+  _fn('WORDS', ExpressionFunctionGroup.string, 'WORDS(number, language)'),
+  _fn('MONEYWORDS', ExpressionFunctionGroup.string,
+      'MONEYWORDS(amount, currency, language)'),
+  _fn('ROMAN', ExpressionFunctionGroup.string, 'ROMAN(number)'),
   // Math
   _fn('ABS', ExpressionFunctionGroup.math, 'ABS(number)'),
   _fn('ROUND', ExpressionFunctionGroup.math, 'ROUND(number, places)'),
@@ -80,6 +96,21 @@ final List<ExpressionFunction> expressionFunctionCatalog = <ExpressionFunction>[
   _fn('IF', ExpressionFunctionGroup.logic, 'IF(cond, then, else)'),
   _fn('COALESCE', ExpressionFunctionGroup.logic, 'COALESCE(a, b, …)'),
   _fn('ISNULL', ExpressionFunctionGroup.logic, 'ISNULL(value)'),
+  _fn('IIF', ExpressionFunctionGroup.logic, 'IIF(cond, value, …, otherwise)'),
+  _fn('INRANGE', ExpressionFunctionGroup.logic, 'INRANGE(value, from, to)'),
+  _fn('CONTAINS', ExpressionFunctionGroup.logic, 'CONTAINS(text, part)'),
+  _fn('STARTSWITH', ExpressionFunctionGroup.logic, 'STARTSWITH(text, part)'),
+  _fn('ENDSWITH', ExpressionFunctionGroup.logic, 'ENDSWITH(text, part)'),
+  // Date
+  _fn('ADDDAYS', ExpressionFunctionGroup.date, 'ADDDAYS(date, days)'),
+  _fn('ADDMONTHS', ExpressionFunctionGroup.date, 'ADDMONTHS(date, months)'),
+  _fn('ADDYEARS', ExpressionFunctionGroup.date, 'ADDYEARS(date, years)'),
+  _fn('GETDAY', ExpressionFunctionGroup.date, 'GETDAY(date)'),
+  _fn('GETMONTH', ExpressionFunctionGroup.date, 'GETMONTH(date)'),
+  _fn('GETYEAR', ExpressionFunctionGroup.date, 'GETYEAR(date)'),
+  _fn('DATEDIFFDAY', ExpressionFunctionGroup.date, 'DATEDIFFDAY(start, end)'),
+  _fn('DATEDIFFMONTH', ExpressionFunctionGroup.date,
+      'DATEDIFFMONTH(start, end)'),
   // Aggregate — names from the single-sourced vocabulary.
   for (final String n in const <String>['SUM', 'AVG', 'COUNT', 'MIN', 'MAX'])
     if (aggregateCalculationFor(n) != null)

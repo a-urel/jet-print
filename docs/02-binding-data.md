@@ -75,6 +75,27 @@ second language: `designer/template/value_template_compiler.dart` →
 `SUM($F{lineTotal})` stored on the element. Authoring-time presentation,
 unrelated to the fill-time aggregate expansion below and easy to confuse.
 
+## Functions
+
+A call is a name in capitals and its arguments. The expression editor lists
+them all; a host adds its own through `RenderOptions.functions`.
+
+| For | Functions |
+|---|---|
+| Text | `UPPER` `LOWER` `TRIM` `LENGTH` `CONCAT` `SUBSTRING` `REPLACE` `PADLEFT` `PADRIGHT` `FORMAT` |
+| Words | `WORDS` `MONEYWORDS` `ROMAN` |
+| Numbers | `ABS` `ROUND` `CEIL` `FLOOR` `MIN` `MAX` |
+| Conditions | `IF` `IIF` `COALESCE` `ISNULL` `INRANGE` `CONTAINS` `STARTSWITH` `ENDSWITH` |
+| Dates | `ADDDAYS` `ADDMONTHS` `ADDYEARS` `GETDAY` `GETMONTH` `GETYEAR` `DATEDIFFDAY` `DATEDIFFMONTH` |
+
+- A date argument is a `DateTime` or an ISO text such as `"2026-05-12"`.
+- `INRANGE(v, from, to)` leaves `to` out. `DATEDIFFDAY` counts midnights, not
+  hours.
+- There is no `TODAY()`: the same data must print the same report, so pass the
+  day as a parameter.
+- What the names follow, and which currencies `MONEYWORDS` knows:
+  [`decisions/0016`](decisions/0016-words-dates-and-more-functions.md).
+
 ## Master and detail
 
 A nested collection is a row value that is a `List` of maps, declared as a

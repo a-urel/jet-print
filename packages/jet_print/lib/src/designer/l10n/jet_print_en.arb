@@ -336,6 +336,10 @@
   "@exprGroupLogic": {
     "description": "Label for the logic-functions group in the expression editor."
   },
+  "exprGroupDate": "Date",
+  "@exprGroupDate": {
+    "description": "Label for the date-functions group in the expression editor."
+  },
   "exprGroupAggregate": "Aggregate",
   "@exprGroupAggregate": {
     "description": "Label for the aggregate-functions group in the expression editor."

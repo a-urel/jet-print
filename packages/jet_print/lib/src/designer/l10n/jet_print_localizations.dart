@@ -581,6 +581,12 @@ abstract class JetPrintLocalizations {
   /// **'Logic'**
   String get exprGroupLogic;
 
+  /// Label for the date-functions group in the expression editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get exprGroupDate;
+
   /// Label for the aggregate-functions group in the expression editor.
   ///
   /// In en, this message translates to:

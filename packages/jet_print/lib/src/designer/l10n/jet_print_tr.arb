@@ -94,6 +94,7 @@
   "exprGroupString": "Metin",
   "exprGroupMath": "Matematik",
   "exprGroupLogic": "Mantık",
+  "exprGroupDate": "Tarih",
   "exprGroupAggregate": "Özetleme",
   "exprGroupPage": "Sayfa",
   "exprGroupHost": "Uygulama",
