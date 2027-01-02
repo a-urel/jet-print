@@ -35,6 +35,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabLedger => 'Ledger';
 
   @override
+  String get tabAccountLedger => 'Account ledger';
+
+  @override
   String get tabPackingSlip => 'Packing slip';
 
   @override

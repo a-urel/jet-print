@@ -35,6 +35,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabLedger => 'Satışlar';
 
   @override
+  String get tabAccountLedger => 'Muavin defter';
+
+  @override
   String get tabPackingSlip => 'İrsaliye';
 
   @override

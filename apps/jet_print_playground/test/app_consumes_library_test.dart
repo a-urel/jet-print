@@ -68,6 +68,7 @@ void main() {
         'Empty',
         'Invoice',
         'VAT invoice',
+        'Pre-printed form',
         'Label',
         'Barcode',
         'Symbologies',
@@ -75,6 +76,7 @@ void main() {
         'Payroll',
         'List',
         'Ledger',
+        'Account ledger',
         'Menu',
         'Kitchen ticket',
         'Custom',
@@ -104,6 +106,7 @@ void main() {
 
       // Switching to the Empty tab changes the IndexedStack index — all designers
       // stay mounted; only the shown one changes.
+      await tester.ensureVisible(navItem('Empty'));
       await tester.tap(navItem('Empty'));
       await tester.pumpAndSettle();
 
@@ -136,6 +139,8 @@ void main() {
       // one only would shift every demo after it.
       for (final (String label, String report, String printed)
           in const <(String, String, String)>[
+        ('Pre-printed form', 'Matbu Fatura', 'MF-000417'),
+        ('Account ledger', 'Muavin Defter', 'Nakli yekûn'),
         ('Sales Chart', 'Sales Chart', 'Jan'),
         ('Sales Pivot', 'Sales Pivot', 'Q1'),
       ]) {
@@ -185,6 +190,7 @@ void main() {
       for (final String label in const <String>[
         'Invoice',
         'VAT invoice',
+        'Pre-printed form',
         'Label',
         'Barcode',
         'Symbologies',
@@ -192,6 +198,7 @@ void main() {
         'Payroll',
         'List',
         'Ledger',
+        'Account ledger',
         'Menu',
         'Kitchen ticket',
         'Custom',
@@ -227,6 +234,7 @@ void main() {
       expect(onstage().onOpenRequested, isNull);
 
       // The Empty tab wires the host persistence seam.
+      await tester.ensureVisible(navItem('Empty'));
       await tester.tap(navItem('Empty'));
       await tester.pumpAndSettle();
       expect(onstage().onSaveRequested, isNotNull,
@@ -250,6 +258,7 @@ void main() {
       expect(find.text('Save'), findsNothing);
 
       // The Empty tab wires the host persistence seam, so both appear.
+      await tester.ensureVisible(navItem('Empty'));
       await tester.tap(navItem('Empty'));
       await tester.pumpAndSettle();
       expect(find.text('Open'), findsOneWidget);
@@ -276,8 +285,10 @@ void main() {
           tester.state(find.byType(JetReportDesigner));
 
       // Switch away and back.
+      await tester.ensureVisible(navItem('Empty'));
       await tester.tap(navItem('Empty'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(navItem('Invoice'));
       await tester.tap(navItem('Invoice'));
       await tester.pumpAndSettle();
 

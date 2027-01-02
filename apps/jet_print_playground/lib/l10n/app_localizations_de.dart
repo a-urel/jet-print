@@ -35,6 +35,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tabLedger => 'Journal';
 
   @override
+  String get tabAccountLedger => 'Kontenblätter';
+
+  @override
   String get tabPackingSlip => 'Lieferschein';
 
   @override

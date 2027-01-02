@@ -149,6 +149,12 @@ abstract class AppLocalizations {
   /// **'Ledger'**
   String get tabLedger;
 
+  /// Tab label for the demo of a Turkish subsidiary ledger: accounts with totals in their headers, and totals carried from page to page.
+  ///
+  /// In en, this message translates to:
+  /// **'Account ledger'**
+  String get tabAccountLedger;
+
   /// Tab label for the packing-slip / delivery-note designer demo.
   ///
   /// In en, this message translates to:

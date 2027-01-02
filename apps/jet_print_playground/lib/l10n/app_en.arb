@@ -41,6 +41,11 @@
     "description": "Big-list sales-ledger demo tab label"
   },
 
+  "tabAccountLedger": "Account ledger",
+  "@tabAccountLedger": {
+    "description": "Tab label for the demo of a Turkish subsidiary ledger: accounts with totals in their headers, and totals carried from page to page."
+  },
+
   "tabPackingSlip": "Packing slip",
   "@tabPackingSlip": {
     "description": "Tab label for the packing-slip / delivery-note designer demo."

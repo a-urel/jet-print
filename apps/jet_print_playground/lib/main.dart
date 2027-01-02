@@ -14,6 +14,7 @@ import 'package:jet_print_google_fonts/jet_print_google_fonts.dart';
 import 'package:printing/printing.dart' show Printing;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'account_ledger_sample.dart';
 import 'barcode_gallery_sample.dart';
 import 'barcode_sample.dart';
 import 'custom_onprint_sample.dart';
@@ -29,6 +30,7 @@ import 'nested_list_sample.dart';
 import 'packing_slip_sample.dart';
 import 'payroll_sample.dart';
 import 'pivot_sample.dart';
+import 'rendered_account_ledger_example.dart';
 import 'rendered_barcode_example.dart';
 import 'rendered_barcode_gallery_example.dart';
 import 'rendered_form_invoice_example.dart';
@@ -293,6 +295,15 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
             (d) => renderLedgerDefinition(definition: d, fonts: widget.fonts)),
       ),
       (
+        value: 'muavin',
+        icon: LucideIcons.bookOpen,
+        body: tab(
+            accountLedgerDefinition(),
+            accountLedgerSchema,
+            (d) => renderAccountLedgerDefinition(
+                definition: d, fonts: widget.fonts)),
+      ),
+      (
         value: 'menu',
         icon: LucideIcons.image,
         body: tab(menuSampleDefinition(), menuSchema,
@@ -358,6 +369,7 @@ class _PlaygroundHomeState extends State<_PlaygroundHome> {
       l10n.tabPayroll,
       l10n.tabList,
       l10n.tabLedger,
+      l10n.tabAccountLedger,
       l10n.tabMenu,
       l10n.tabKitchenTicket,
       'Custom',
