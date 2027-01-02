@@ -243,4 +243,18 @@ void main() {
     expect(find.text('Keine passenden Felder'), findsOneWidget);
     expect(find.text('No matching fields'), findsNothing);
   });
+
+  // At the narrowest desktop width, where the side panel is tightest.
+  testWidgets('the group pagination switches are localized and fit', (
+    WidgetTester tester,
+  ) async {
+    final JetReportDesignerController c = await pumpDesignerWith(tester,
+        size: const Size(1024, 900), locale: const Locale('de'));
+    c.createGroupBoundToField(c.definition.body.root.id, 'city');
+    await openPropertiesTab(tester);
+
+    expect(find.text('Zusammenhalten'), findsOneWidget);
+    expect(find.text('Kopf auf jeder Seite wiederholen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
